@@ -4,14 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ScrimRank — Solo Build Cash Cup Tracker</title>
+<meta name="description" content="ScrimRank : enregistre tes scrims Solo Build, points officiels Cash Cup, classement mondial de 10 000+ joueurs, cadres et badges à débloquer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏆</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="bg-glow glow-1"></div>
-<div class="bg-glow glow-2"></div>
+<div class="bg-vignette"></div>
 
 <header class="topbar">
   <div class="logo">
@@ -21,14 +22,14 @@
       <div class="logo-sub">SOLO BUILD • CASH CUP</div>
     </div>
   </div>
-  <nav class="nav">
+  <nav class="nav" aria-label="Navigation principale">
     <button class="nav-btn active" data-view="dashboard">🏠 Tableau de bord</button>
     <button class="nav-btn" data-view="leaderboard">🏆 Classement</button>
     <button class="nav-btn" data-view="profile">👤 Mon profil</button>
     <button class="nav-btn" data-view="history">📜 Historique</button>
   </nav>
-  <div class="user-chip" id="user-chip" title="Aller au profil">
-    <div class="avatar avatar-sm frame-bronze" id="chip-avatar">J</div>
+  <div class="user-chip" id="user-chip" title="Aller au profil" role="button" tabindex="0">
+    <span id="chip-avatar-wrap"></span>
     <div class="chip-info">
       <div class="chip-name" id="chip-name">Joueur</div>
       <div class="chip-points"><span id="chip-points">0</span> pts • <span id="chip-division">Bronze</span></div>
@@ -41,31 +42,35 @@
   <!-- ============ DASHBOARD ============ -->
   <section id="view-dashboard" class="view active">
     <div class="hero">
-      <div>
+      <img class="hero-art" src="assets/hero-cup.jpg" alt="" aria-hidden="true">
+      <div class="hero-content">
         <div class="hero-badge">🎮 Fortnite • Solo Build • Scrims</div>
-        <h1>Bienvenue, <span id="hero-name">Joueur</span> !</h1>
-        <p>Rentres tes résultats de scrims, le site calcule tes points avec le <strong>vrai système Cash Cup Solo</strong> et te classe dans le monde.</p>
-      </div>
-      <div class="hero-rank-card">
-        <div class="hero-rank-label">TON RANG MONDIAL</div>
-        <div class="hero-rank-num">#<span id="hero-rank">—</span></div>
-        <div class="hero-rank-sub"><span id="hero-points">0</span> points • <span id="hero-division">Bronze</span></div>
-        <div class="progress-wrap">
-          <div class="progress-bar" id="division-progress"></div>
+        <h1>Bienvenue,<br><span id="hero-name" class="hero-name">Joueur</span> !</h1>
+        <p>Rentres tes résultats de scrims, le site calcule tes points avec le <strong>vrai système Cash Cup Solo</strong> et te classe parmi <strong>10 000+ joueurs</strong>.</p>
+        <div class="hero-rank-card">
+          <div class="hero-rank-label">TON RANG MONDIAL</div>
+          <div class="hero-rank-row">
+            <div class="hero-rank-num">#<span id="hero-rank">—</span></div>
+            <div class="hero-rank-side">
+              <div class="hero-rank-pts"><span id="hero-points">0</span><small>PTS</small></div>
+              <div class="hero-rank-div" id="hero-division">🥉 Bronze</div>
+            </div>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" id="division-progress"></div></div>
+          <div class="progress-label" id="division-progress-label">Plus que 500 pts pour Argent</div>
         </div>
-        <div class="progress-label" id="division-progress-label">Plus que 500 pts pour Argent</div>
       </div>
     </div>
 
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-icon">🎮</div><div class="stat-value" id="stat-games">0</div><div class="stat-label">Games jouées</div></div>
-      <div class="stat-card"><div class="stat-icon">👑</div><div class="stat-value" id="stat-top1">0</div><div class="stat-label">Victory Royales</div></div>
-      <div class="stat-card"><div class="stat-icon">🔥</div><div class="stat-value" id="stat-top10">0</div><div class="stat-label">Top 10</div></div>
-      <div class="stat-card"><div class="stat-icon">💀</div><div class="stat-value" id="stat-kills">0</div><div class="stat-label">Kills totaux</div></div>
-      <div class="stat-card"><div class="stat-icon">📍</div><div class="stat-value" id="stat-avg-place">—</div><div class="stat-label">Placement moyen</div></div>
-      <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-value" id="stat-avg-kills">—</div><div class="stat-label">Kills / game</div></div>
-      <div class="stat-card"><div class="stat-icon">📈</div><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">Win rate</div></div>
-      <div class="stat-card highlight"><div class="stat-icon">⭐</div><div class="stat-value" id="stat-points">0</div><div class="stat-label">Points totaux</div></div>
+      <div class="stat-card"><div class="stat-icon i-violet">🎮</div><div class="stat-value" id="stat-games">0</div><div class="stat-label">Games jouées</div></div>
+      <div class="stat-card"><div class="stat-icon i-gold">👑</div><div class="stat-value" id="stat-top1">0</div><div class="stat-label">Victory Royales</div></div>
+      <div class="stat-card"><div class="stat-icon i-orange">🔥</div><div class="stat-value" id="stat-top10">0</div><div class="stat-label">Top 10</div></div>
+      <div class="stat-card"><div class="stat-icon i-red">💀</div><div class="stat-value" id="stat-kills">0</div><div class="stat-label">Kills totaux</div></div>
+      <div class="stat-card"><div class="stat-icon i-cyan">📍</div><div class="stat-value" id="stat-avg-place">—</div><div class="stat-label">Placement moyen</div></div>
+      <div class="stat-card"><div class="stat-icon i-green">🎯</div><div class="stat-value" id="stat-avg-kills">—</div><div class="stat-label">Kills / game</div></div>
+      <div class="stat-card"><div class="stat-icon i-blue">📈</div><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">Win rate</div></div>
+      <div class="stat-card highlight"><div class="stat-icon i-gold">⭐</div><div class="stat-value" id="stat-points">0</div><div class="stat-label">Points totaux</div></div>
     </div>
 
     <div class="dash-grid">
@@ -85,9 +90,9 @@
           </div>
           <div class="points-preview" id="points-preview">
             <span>Placement : <strong id="preview-place-pts">41 pts</strong></span>
-            <span>+</span>
+            <span class="preview-op">+</span>
             <span>Kills : <strong id="preview-kill-pts">6 pts</strong></span>
-            <span>=</span>
+            <span class="preview-op">=</span>
             <span class="preview-total"><strong id="preview-total">47 pts</strong></span>
           </div>
           <button type="submit" class="btn btn-primary btn-big">💾 Enregistrer la game</button>
@@ -134,14 +139,14 @@
   <!-- ============ CLASSEMENT ============ -->
   <section id="view-leaderboard" class="view">
     <div class="cashcup-head">
-      <div>
+      <div class="cashcup-text">
         <div class="hero-badge">🏆 Fortnite Competitive</div>
-        <h1>CASH CUP — SOLO BUILD</h1>
-        <p>Classement mondial • Top 50 qualifiés pour la finale • Clique sur un joueur pour voir son profil</p>
-      </div>
-      <div class="cashcup-info">
-        <div><span id="lb-total-players">61</span> joueurs</div>
-        <div>🎯 <span id="lb-cutoff">—</span> pts pour le Top 50</div>
+        <h1>CASH CUP<br><span class="shine-text">SOLO BUILD</span></h1>
+        <p>Classement mondial • Top 50 qualifiés pour la finale • Clique sur un joueur pour voir son profil complet</p>
+        <div class="cashcup-stats">
+          <div class="cashcup-stat"><strong id="lb-total-players">10 001</strong><span>joueurs</span></div>
+          <div class="cashcup-stat"><strong id="lb-cutoff">—</strong><span>pts pour le Top 50</span></div>
+        </div>
       </div>
     </div>
 
@@ -150,7 +155,7 @@
     <div class="card">
       <div class="card-head">
         <h2>🌍 Classement mondial</h2>
-        <input type="search" id="lb-search" placeholder="🔍 Rechercher un joueur..." class="search-input">
+        <input type="search" id="lb-search" placeholder="🔍 Rechercher un joueur..." class="search-input" aria-label="Rechercher un joueur">
       </div>
       <div class="table-wrap">
         <table class="lb-table">
@@ -160,19 +165,26 @@
           <tbody id="lb-body"></tbody>
         </table>
       </div>
+      <div class="lb-pager">
+        <button class="pager-btn" id="lb-prev" aria-label="Page précédente">‹</button>
+        <span class="lb-page-info" id="lb-page-info">Page 1 / 401</span>
+        <button class="pager-btn" id="lb-next" aria-label="Page suivante">›</button>
+        <button class="btn btn-ghost pager-cta" id="lb-my-rank">📍 Ma position</button>
+      </div>
       <div class="lb-legend">
         <span><span class="dot dot-qualified"></span> Qualifié (Top 50)</span>
         <span><span class="dot dot-out"></span> Hors zone</span>
         <span>💜 Ta ligne = toi</span>
+        <span>🤖 10 000 bots en simulation</span>
       </div>
     </div>
   </section>
 
   <!-- ============ PROFIL ============ -->
   <section id="view-profile" class="view">
-    <div class="profile-head card">
+    <div class="card profile-hero">
       <div class="profile-main">
-        <div class="avatar avatar-lg frame-bronze" id="profile-avatar">J</div>
+        <span id="profile-avatar-wrap"></span>
         <div>
           <h1 id="profile-name">Joueur</h1>
           <div class="profile-meta">
@@ -201,18 +213,22 @@
           </div>
           <button type="submit" class="btn btn-primary">💾 Enregistrer</button>
         </form>
+        <div class="profile-rewards-note">
+          <h3>🎁 Comment gagner des récompenses</h3>
+          <p>Joue des scrims Solo Build : plus tu accumules de points, plus tu montes de division et tu débloques les <strong>cadres exclusifs</strong> ci-dessous. Les badges se débloquent avec tes performances (Top 1, kills, séries…).</p>
+        </div>
       </div>
       <div class="card">
-        <h2>🎖️ Mes badges</h2>
-        <p class="card-sub">Débloque des badges en jouant. <span id="badges-count">0/0</span> débloqués.</p>
+        <h2>🎖️ Mes badges <span class="count-pill" id="badges-count">0/0</span></h2>
+        <p class="card-sub">Débloque des badges en jouant.</p>
         <div class="badges-grid" id="badges-grid"></div>
       </div>
     </div>
 
     <div class="card">
       <h2>🖼️ Mes cadres de profil</h2>
-      <p class="card-sub">Monte de division pour débloquer de nouveaux cadres. Clique sur un cadre débloqué pour l'équiper.</p>
-      <div class="frames-grid" id="frames-grid"></div>
+      <p class="card-sub">La voie des champions : Monte de division pour débloquer chaque cadre. Clique sur un cadre débloqué pour l'équiper.</p>
+      <div class="frames-track" id="frames-grid"></div>
     </div>
   </section>
 
@@ -241,18 +257,18 @@
 </main>
 
 <footer>
-  <p>🏆 <strong>ScrimRank</strong> — Tracker de scrims Solo Build • Système de points officiel Fortnite Cash Cup Solo (Round 1) • Tes données restent sur ton navigateur.</p>
+  <p>🏆 <strong>ScrimRank</strong> — Tracker de scrims Solo Build • Points officiels Fortnite Cash Cup Solo (Round 1) • 10 000+ bots en simulation • Tes données restent sur ton navigateur.</p>
 </footer>
 
 <!-- ============ MODAL PROFIL BOT ============ -->
-<div id="bot-modal" class="modal hidden">
+<div id="bot-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Profil du joueur">
   <div class="modal-box">
-    <button class="modal-close" id="modal-close">✕</button>
+    <button class="modal-close" id="modal-close" aria-label="Fermer">✕</button>
     <div id="modal-content"></div>
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status"></div>
 
 <script src="app.js"></script>
 </body>
