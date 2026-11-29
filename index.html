@@ -28,11 +28,14 @@
     <button class="nav-btn" data-view="profile">👤 Mon profil</button>
     <button class="nav-btn" data-view="history">📜 Historique</button>
   </nav>
-  <div class="user-chip" id="user-chip" title="Aller au profil" role="button" tabindex="0">
-    <span id="chip-avatar-wrap"></span>
-    <div class="chip-info">
-      <div class="chip-name" id="chip-name">Joueur</div>
-      <div class="chip-points"><span id="chip-points">0</span> pts • <span id="chip-division">Bronze</span></div>
+  <div class="topbar-actions">
+    <button class="sound-toggle" id="sound-toggle" title="Activer / couper les sons" aria-label="Activer ou couper les sons" aria-pressed="true">🔊</button>
+    <div class="user-chip" id="user-chip" role="button" tabindex="0" aria-label="Aller au profil">
+      <span id="chip-avatar-wrap"></span>
+      <div class="chip-info">
+        <div class="chip-name" id="chip-name">Joueur</div>
+        <div class="chip-points"><span id="chip-points">0</span> pts • <span id="chip-division">Bronze</span></div>
+      </div>
     </div>
   </div>
 </header>
@@ -257,8 +260,21 @@
 </main>
 
 <footer>
-  <p>🏆 <strong>ScrimRank</strong> — Tracker de scrims Solo Build • Points officiels Fortnite Cash Cup Solo (Round 1) • 10 000+ bots en simulation • Tes données restent sur ton navigateur.</p>
+  <p>🏆 <strong>ScrimRank</strong> v2.1 — Tracker de scrims Solo Build • Points officiels Fortnite Cash Cup Solo (Round 1) • 10 000+ bots en simulation • Tes données restent sur ton navigateur.</p>
 </footer>
+
+<!-- ============ ERREUR (jamais silencieuse) ============ -->
+<div id="error-banner" class="error-banner hidden" role="alert">
+  <span class="error-icon">🚨</span>
+  <span id="error-text" class="error-text">Une erreur est survenue.</span>
+  <span class="error-actions">
+    <button class="btn btn-small" id="error-reload">🔄 Recharger</button>
+    <button class="btn btn-small btn-ghost" id="error-reset">🧹 Réinitialiser mes données</button>
+    <button class="error-dismiss" id="error-dismiss" aria-label="Fermer">✕</button>
+  </span>
+</div>
+
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
 <!-- ============ MODAL PROFIL BOT ============ -->
 <div id="bot-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Profil du joueur">
@@ -270,6 +286,6 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

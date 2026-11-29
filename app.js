@@ -133,18 +133,31 @@ function generateBots() {
 }
 const BOTS = generateBots();
 
-/* ---------- Stockage local ---------- */
+/* ---------- Stockage local (blindé : jamais de crash si le navigateur bloque) ---------- */
 const LS_GAMES = 'scrimrank_games_v1';
 const LS_PROFILE = 'scrimrank_profile_v1';
-function loadGames() {
-  try { return JSON.parse(localStorage.getItem(LS_GAMES)) || []; } catch (e) { return []; }
+const LS_SOUND = 'scrimrank_sound_v1';
+let storageWarned = false;
+const storage = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+    catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { notifyStorageDown(); return false; }
+  },
+  remove(key) { try { localStorage.removeItem(key); } catch (e) { /* stockage bloqué */ } }
+};
+function loadGames() { return storage.get(LS_GAMES, []); }
+function saveGames(gs) { storage.set(LS_GAMES, gs); }
+function loadProfile() { return storage.get(LS_PROFILE, { pseudo: 'Joueur', frame: 'frame-bronze' }); }
+function saveProfile(p) { storage.set(LS_PROFILE, p); }
+function notifyStorageDown() {
+  if (storageWarned) return;
+  storageWarned = true;
+  toast('⚠️ Mode sans sauvegarde : le navigateur bloque le stockage local.');
 }
-function saveGames(gs) { localStorage.setItem(LS_GAMES, JSON.stringify(gs)); }
-function loadProfile() {
-  try { return JSON.parse(localStorage.getItem(LS_PROFILE)) || { pseudo: 'Joueur', frame: 'frame-bronze' }; }
-  catch (e) { return { pseudo: 'Joueur', frame: 'frame-bronze' }; }
-}
-function saveProfile(p) { localStorage.setItem(LS_PROFILE, JSON.stringify(p)); }
 
 let games = loadGames();
 let profile = loadProfile();
@@ -197,6 +210,120 @@ const BADGES = [
   { icon: '🏆', name: 'Qualifié Top 50', desc: 'Être dans le Top 50 mondial', check: (s, rank) => s.count > 0 && rank <= 50 },
 ];
 
+/* ---------- Réduction des animations (réglage OS) ---------- */
+const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- Sons (Web Audio API, aucun fichier externe) ---------- */
+const SFX = (() => {
+  let ctx = null;
+  let enabled = storage.get(LS_SOUND, true) !== false;
+  function ac() {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, gain, when) {
+    if (!enabled) return;
+    const c = ac(); if (!c) return;
+    try {
+      const t = c.currentTime + (when || 0);
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) { /* audio indisponible */ }
+  }
+  return {
+    get enabled() { return enabled; },
+    toggle() { enabled = !enabled; storage.set(LS_SOUND, enabled); return enabled; },
+    click() { tone(650, 0.055, 'square', 0.045); },
+    success() { tone(660, 0.12, 'triangle', 0.12); tone(880, 0.22, 'triangle', 0.12, 0.09); },
+    error() { tone(170, 0.22, 'sawtooth', 0.1); },
+    fanfare() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.34, 'triangle', 0.13, i * 0.12)); }
+  };
+})();
+
+/* ---------- Confettis maison (canvas, sans librairie) ---------- */
+const confetti = (() => {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx2 = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+  const COLORS = ['#ffd700','#f59e0b','#8b5cf6','#a78bfa','#3b82f6','#22d3ee','#e879f9','#ffffff','#22c55e'];
+  let particles = [], raf = null;
+  function resize() { if (canvas) { canvas.width = window.innerWidth || 800; canvas.height = window.innerHeight || 600; } }
+  if (window.addEventListener) window.addEventListener('resize', resize);
+  resize();
+  function burst(originX, originY, count) {
+    if (prefersReducedMotion || !ctx2 || !canvas) return;
+    const cx = (originX ?? 0.5) * canvas.width, cy = (originY ?? 0.32) * canvas.height;
+    for (let i = 0; i < (count || 130); i++) {
+      const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 9;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4.5,
+        size: 4 + Math.random() * 7, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        color: COLORS[(Math.random() * COLORS.length) | 0],
+        life: 90 + Math.random() * 55, shape: Math.random() < 0.35 ? 'circle' : 'rect'
+      });
+    }
+    if (!raf) tick();
+  }
+  function tick() {
+    raf = requestAnimationFrame(tick);
+    try {
+      ctx2.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0 && p.y < canvas.height + 30);
+      if (!particles.length) { cancelAnimationFrame(raf); raf = null; ctx2.clearRect(0, 0, canvas.width, canvas.height); return; }
+      for (const p of particles) {
+        p.life--; p.vy += 0.22; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vx *= 0.995;
+        ctx2.save(); ctx2.translate(p.x, p.y); ctx2.rotate(p.rot);
+        ctx2.globalAlpha = Math.min(1, p.life / 45); ctx2.fillStyle = p.color;
+        if (p.shape === 'circle') { ctx2.beginPath(); ctx2.arc(0, 0, p.size / 2, 0, Math.PI * 2); ctx2.fill(); }
+        else if (ctx2.fillRect) { ctx2.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.62); }
+        ctx2.restore();
+      }
+    } catch (e) {
+      // Un canvas défaillant ne doit jamais casser le jeu : on arrête proprement.
+      try { cancelAnimationFrame(raf); } catch (e2) { /* ignore */ }
+      raf = null; particles = [];
+    }
+  }
+  return { burst };
+})();
+
+/* ---------- Compteurs animés ---------- */
+function animateCount(el, target, suffix) {
+  if (!el) return;
+  const from = parseFloat(el.dataset.value || '0') || 0;
+  el.dataset.value = String(target);
+  const render = v => { el.textContent = fmtNum(Math.round(v)) + (suffix || ''); };
+  if (prefersReducedMotion || from === target) { render(target); return; }
+  const dur = 620, start = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+    render(from + (target - from) * eased);
+    if (t < 1 && el.isConnected) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Bannière d'erreur (jamais silencieuse) ---------- */
+function showErrorBanner(message) {
+  const banner = document.getElementById('error-banner');
+  if (!banner) return;
+  const text = document.getElementById('error-text');
+  if (text) text.textContent = 'Une erreur est survenue : ' + (message || 'erreur inconnue') + ' — le reste du site fonctionne, mais recharge si ça persiste.';
+  banner.classList.remove('hidden');
+}
+window.addEventListener('error', e => showErrorBanner(e && e.message));
+window.addEventListener('unhandledrejection', e => {
+  const r = e && e.reason;
+  showErrorBanner((r && (r.message || String(r))) || 'promesse rejetée');
+});
+
 /* ---------- Helpers DOM ---------- */
 const $ = id => document.getElementById(id);
 function esc(str) { return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -227,7 +354,7 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   $('view-' + name).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  try { window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }); } catch (e) { /* scroll indisponible */ }
 }
 
 /* ---------- Rendu global ---------- */
@@ -238,13 +365,13 @@ function renderAll() {
   const next = getNextDivision(s.totalPoints);
 
   $('chip-name').textContent = profile.pseudo;
-  $('chip-points').textContent = fmtNum(s.totalPoints);
+  animateCount($('chip-points'), s.totalPoints);
   $('chip-division').textContent = division.name;
   $('chip-avatar-wrap').innerHTML = framedAvatar({ name: profile.pseudo, frame: profile.frame, isBot: false }, 'sm');
 
   $('hero-name').textContent = profile.pseudo;
-  $('hero-rank').textContent = fmtNum(playerRank);
-  $('hero-points').textContent = fmtNum(s.totalPoints);
+  animateCount($('hero-rank'), playerRank);
+  animateCount($('hero-points'), s.totalPoints);
   $('hero-division').textContent = division.icon + ' ' + division.name;
   if (next) {
     const pct = Math.min(100, ((s.totalPoints - division.min) / (next.min - division.min)) * 100);
@@ -255,14 +382,14 @@ function renderAll() {
     $('division-progress-label').textContent = '🌌 Division maximale atteinte : Unreal !';
   }
 
-  $('stat-games').textContent = fmtNum(s.count);
-  $('stat-top1').textContent = fmtNum(s.top1);
-  $('stat-top10').textContent = fmtNum(s.top10);
-  $('stat-kills').textContent = fmtNum(s.totalKills);
+  animateCount($('stat-games'), s.count);
+  animateCount($('stat-top1'), s.top1);
+  animateCount($('stat-top10'), s.top10);
+  animateCount($('stat-kills'), s.totalKills);
   $('stat-avg-place').textContent = s.avgPlacement !== null ? s.avgPlacement.toFixed(1) : '—';
   $('stat-avg-kills').textContent = s.avgKills !== null ? s.avgKills.toFixed(1) : '—';
   $('stat-winrate').textContent = s.winRate !== null ? s.winRate.toFixed(1) + '%' : '—';
-  $('stat-points').textContent = fmtNum(s.totalPoints);
+  animateCount($('stat-points'), s.totalPoints);
 
   renderRecent();
   drawChart();
@@ -387,7 +514,7 @@ function renderProfile(s, division, playerRank) {
   $('profile-avatar-wrap').innerHTML = framedAvatar({ name: profile.pseudo, frame: profile.frame, isBot: false }, 'xl');
   $('profile-name').textContent = profile.pseudo;
   $('profile-division').textContent = division.icon + ' ' + division.name;
-  $('profile-points').textContent = fmtNum(s.totalPoints);
+  animateCount($('profile-points'), s.totalPoints);
   $('profile-rank').textContent = '#' + fmtNum(playerRank);
   $('p-games').textContent = fmtNum(s.count);
   $('p-top1').textContent = fmtNum(s.top1);
@@ -500,7 +627,7 @@ function openPlayer(id) {
 function closeModal() { $('bot-modal').classList.add('hidden'); }
 
 /* ---------- Événements ---------- */
-document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => { SFX.click(); showView(b.dataset.view); }));
 $('user-chip').addEventListener('click', () => showView('profile'));
 $('user-chip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showView('profile'); } });
 document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => showView(b.dataset.goto)));
@@ -517,14 +644,36 @@ $('add-game-form').addEventListener('submit', e => {
   e.preventDefault();
   const placement = parseInt($('input-placement').value, 10);
   const kills = parseInt($('input-kills').value, 10);
-  if (isNaN(placement) || placement < 1 || placement > 100) { toast('⚠️ Placement entre 1 et 100 !'); return; }
-  if (isNaN(kills) || kills < 0 || kills > 30) { toast('⚠️ Kills entre 0 et 30 !'); return; }
+  if (isNaN(placement) || placement < 1 || placement > 100) { SFX.error(); toast('⚠️ Placement entre 1 et 100 !'); return; }
+  if (isNaN(kills) || kills < 0 || kills > 30) { SFX.error(); toast('⚠️ Kills entre 0 et 30 !'); return; }
   const pts = gamePoints(placement, kills);
+  const beforeStats = computeStats(games);
+  const beforeDivision = getDivision(beforeStats.totalPoints);
+  const beforeBadges = BADGES.filter(b => b.check({ top1: beforeStats.top1, totalKills: beforeStats.totalKills, count: beforeStats.count, top10: beforeStats.top10, totalPoints: beforeStats.totalPoints }, buildLeaderboard().playerRank)).length;
+
   games.push({ id: Date.now() + Math.random(), date: new Date().toISOString(), placement, kills, points: pts });
   saveGames(games);
+
+  const afterStats = computeStats(games);
+  const afterDivision = getDivision(afterStats.totalPoints);
+  const afterBadges = BADGES.filter(b => b.check({ top1: afterStats.top1, totalKills: afterStats.totalKills, count: afterStats.count, top10: afterStats.top10, totalPoints: afterStats.totalPoints }, buildLeaderboard().playerRank)).length;
+
   renderAll();
-  toast(`✅ Game enregistrée : +${pts} pts !`);
   $('input-kills').value = 0; updatePreview();
+
+  SFX.success();
+  let message = `✅ Game enregistrée : +${pts} pts !`;
+  if (placement === 1) {
+    message = `👑 VICTORY ROYALE ! +${pts} pts dans la poche !`;
+    confetti.burst(0.5, 0.28, 170); SFX.fanfare();
+  } else if (afterDivision.id !== beforeDivision.id) {
+    message = `🎊 NOUVELLE DIVISION : ${afterDivision.icon} ${afterDivision.name} !`;
+    confetti.burst(0.5, 0.28, 200); SFX.fanfare();
+  } else if (afterBadges > beforeBadges) {
+    message = `🎖️ Nouveau badge débloqué ! (+${pts} pts)`;
+    confetti.burst(0.82, 0.18, 90); SFX.fanfare();
+  }
+  toast(message);
 });
 
 $('lb-search').addEventListener('input', e => {
@@ -551,9 +700,9 @@ document.addEventListener('click', e => {
   }
   const frame = e.target.closest('[data-frame]');
   if (frame) {
-    if (frame.dataset.unlocked !== 'true') { toast('🔒 Cadre pas encore débloqué ! Monte de division.'); return; }
+    if (frame.dataset.unlocked !== 'true') { SFX.error(); toast('🔒 Cadre pas encore débloqué ! Monte de division.'); return; }
     profile.frame = frame.dataset.frame; saveProfile(profile); renderAll();
-    toast('🖼️ Cadre équipé !');
+    SFX.success(); toast('🖼️ Cadre équipé !');
     return;
   }
   const row = e.target.closest('[data-player]');
@@ -575,7 +724,7 @@ $('pseudo-form').addEventListener('submit', e => {
   const pseudo = $('input-pseudo').value.trim();
   if (!pseudo) { toast('⚠️ Pseudo vide !'); return; }
   profile.pseudo = pseudo; saveProfile(profile); renderAll();
-  toast('✅ Pseudo mis à jour !');
+  SFX.success(); toast('✅ Pseudo mis à jour !');
 });
 
 $('btn-clear').addEventListener('click', () => {
@@ -591,9 +740,34 @@ $('btn-demo').addEventListener('click', () => {
     const kills = Math.floor(Math.random() * 9);
     games.push({ id: Date.now() + Math.random() + i, date: new Date().toISOString(), placement, kills, points: gamePoints(placement, kills) });
   }
-  saveGames(games); renderAll(); toast('🎲 5 games de démo ajoutées !');
+  saveGames(games); renderAll(); SFX.success(); toast('🎲 5 games de démo ajoutées !');
 });
 
+/* ---------- Bannière d'erreur : câblage ---------- */
+(function wireErrorBanner() {
+  const reload = $('error-reload'), reset = $('error-reset'), dismiss = $('error-dismiss');
+  if (reload) reload.addEventListener('click', () => window.location.reload());
+  if (reset) reset.addEventListener('click', () => { storage.remove(LS_GAMES); storage.remove(LS_PROFILE); window.location.reload(); });
+  if (dismiss) dismiss.addEventListener('click', () => $('error-banner').classList.add('hidden'));
+})();
+(function wireSoundToggle() {
+  const btn = $('sound-toggle');
+  if (!btn) return;
+  btn.textContent = SFX.enabled ? '🔊' : '🔇';
+  btn.setAttribute('aria-pressed', String(SFX.enabled));
+  btn.addEventListener('click', () => {
+    const on = SFX.toggle();
+    btn.textContent = on ? '🔊' : '🔇';
+    btn.setAttribute('aria-pressed', String(on));
+    if (on) SFX.success();
+  });
+})();
+
 /* ---------- Init ---------- */
-renderAll();
-console.log(`ScrimRank prêt — ${fmtNum(BOTS.length)} bots classés 🤖`);
+try {
+  renderAll();
+  console.log(`ScrimRank prêt — ${fmtNum(BOTS.length)} bots classés 🤖`);
+} catch (err) {
+  console.error('[ScrimRank] erreur init:', err);
+  showErrorBanner(err && err.message);
+}
