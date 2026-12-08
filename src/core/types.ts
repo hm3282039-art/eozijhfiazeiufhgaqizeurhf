@@ -336,4 +336,13 @@ export interface PlayerSave {
   graphicsQuality: GraphicsQuality; // #044 BAS / ÉLEVÉ / ULTRA
   pixelCrisp: boolean; // #045 Pixel Crisp toggle
   hubRealTimeTint: boolean; // #058 subtle real-time day/night Hub tint
+  // AFK idle chest, chapter star chests & progression quests
+  lastAfkClaimTs: number;
+  lastFastAfkDay: string;
+  claimedStarChests: string[];
+  claimedQuests: string[];
+  lifetimeWins: number;
+  lifetimeResonances: number;
+  lifetimeGearUpgrades: number;
+  lifetimeAfkClaims: number;
 }

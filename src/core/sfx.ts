@@ -7,6 +7,10 @@ import { playerStore } from './store';
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private unlocked = false;
+  private ambienceGain: GainNode | null = null;
+  private ambienceOscs: OscillatorNode[] = [];
+  private ambienceTimer: number | null = null;
+  private ambienceRealm: Realm | null = null;
 
   private ensure(allowCreate = true): AudioContext | null {
     if (playerStore.snapshot.muted) return null;
@@ -295,6 +299,140 @@ class SoundEngine {
     [523.3, 784, 1046.5, 1318.5].forEach((f, i) =>
       this.tone(ctx, 'triangle', f, f * 1.08, 0.032, 0.24, i * 0.045),
     );
+  }
+
+  /** Golden shimmering arpeggio for AFK chest, star chests & quest claims. */
+  public playChestClaim(): void {
+    const ctx = this.ensure(true);
+    if (!ctx) return;
+    const notes = [523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
+    notes.forEach((f, i) => {
+      this.tone(ctx, i % 2 === 0 ? 'triangle' : 'sine', f, f * 1.01, 0.036, 0.42, i * 0.048);
+    });
+    this.noise(ctx, 0.16, 0.022, 4200, 0.08);
+  }
+
+  /** Split-Sun Team Resonance chord (tier 2 = Duo, tier 3 = Full Cataclysm!). */
+  public playResonance(tier: 2 | 3): void {
+    const ctx = this.ensure(true);
+    if (!ctx) return;
+    if (tier === 2) {
+      this.tone(ctx, 'sine', 130.8, 65.4, 0.08, 0.55);
+      [440, 554.4, 659.3, 880, 1108.7].forEach((f, i) =>
+        this.tone(ctx, 'triangle', f, f * 1.02, 0.042, 0.62, i * 0.038),
+      );
+      this.noise(ctx, 0.24, 0.045, 2400, 0.04);
+    } else {
+      // Cataclysme du Soleil Fendu: deep sub drop + shimmering dual-realm choir chord
+      this.tone(ctx, 'sawtooth', 146.8, 36.7, 0.095, 1.15);
+      this.noise(ctx, 0.48, 0.07, 1600, 0.02);
+      [293.7, 440, 587.3, 739.9, 880, 1174.7, 1480, 1760].forEach((f, i) =>
+        this.tone(ctx, i % 2 === 0 ? 'triangle' : 'sine', f, f * 1.025, 0.045, 0.95, i * 0.032),
+      );
+    }
+  }
+
+  /** Soft adaptive harmonic synth drone & distant chimes during combat (auto-mutes cleanly). */
+  public startBattleAmbience(realm: Realm): void {
+    this.stopBattleAmbience();
+    this.ambienceRealm = realm;
+    if (playerStore.snapshot.muted) return;
+    const ctx = this.ensure(false);
+    if (!ctx) return;
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(0.026, ctx.currentTime + 1.4);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(realm === 'light' ? 520 : realm === 'dark' ? 380 : 460, ctx.currentTime);
+    filter.connect(master);
+    master.connect(ctx.destination);
+
+    const freqs =
+      realm === 'light'
+        ? [146.83, 220.0, 293.66] // Warm D5 solar pad
+        : realm === 'dark'
+          ? [110.0, 164.81, 207.65] // Ethereal A minor/maj7 eclipse pad
+          : [130.81, 196.0, 246.94]; // Luminous C maj7 rift pad
+
+    const oscs: OscillatorNode[] = [];
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freqs[i], ctx.currentTime);
+      osc.detune.setValueAtTime((i - 1) * 4, ctx.currentTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(i === 0 ? 0.55 : 0.25, ctx.currentTime);
+      osc.connect(g);
+      g.connect(filter);
+      osc.start();
+      oscs.push(osc);
+    }
+
+    this.ambienceGain = master;
+    this.ambienceOscs = oscs;
+
+    const scale =
+      realm === 'light'
+        ? [587.3, 659.3, 739.9, 880, 1174.7]
+        : realm === 'dark'
+          ? [440, 493.9, 523.3, 659.3, 880]
+          : [523.3, 659.3, 784, 987.8, 1046.5];
+
+    this.ambienceTimer = window.setInterval(() => {
+      if (playerStore.snapshot.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const note = scale[Math.floor(Math.random() * scale.length)];
+      this.tone(this.ctx, 'sine', note, note * 1.004, 0.008, 1.35);
+    }, 2600);
+  }
+
+  public syncAmbienceMute(): void {
+    if (playerStore.snapshot.muted) {
+      if (this.ambienceGain && this.ctx) {
+        try {
+          this.ambienceGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+        } catch {
+          // ignore
+        }
+      }
+      this.stopBattleAmbience(false);
+    } else if (this.ambienceRealm && this.ambienceOscs.length === 0) {
+      this.startBattleAmbience(this.ambienceRealm);
+    }
+  }
+
+  public stopBattleAmbience(clearRealm = true): void {
+    if (this.ambienceTimer !== null) {
+      window.clearInterval(this.ambienceTimer);
+      this.ambienceTimer = null;
+    }
+    if (this.ambienceGain && this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        this.ambienceGain.gain.cancelScheduledValues(now);
+        this.ambienceGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      } catch {
+        // ignore
+      }
+    }
+    const oscs = this.ambienceOscs;
+    this.ambienceOscs = [];
+    this.ambienceGain = null;
+    if (clearRealm) this.ambienceRealm = null;
+    if (oscs.length > 0) {
+      window.setTimeout(() => {
+        for (const o of oscs) {
+          try {
+            o.stop();
+            o.disconnect();
+          } catch {
+            // ignore
+          }
+        }
+      }, 220);
+    }
   }
 }
 

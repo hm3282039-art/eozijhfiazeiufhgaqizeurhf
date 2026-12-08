@@ -138,11 +138,13 @@ export class HeroesScreen implements ScreenController {
         </div>
 
         <div class="rpg-topbar-right">
+          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="auto-equip-squad" title="Équiper automatiquement les meilleures pièces sur les 3 héros">⚡ OPTI ×3</button>
           <button type="button" class="rpg-pref-btn" data-role="open-squad" title="Composer l’escouade (1–3 héros + Familier)">⚔ ESCOUADE</button>
           <button type="button" class="rpg-pref-btn" data-role="compare-squad" title="Comparer les 3 héros côte à côte (puissance, Ultime, sets)">⚖ COMPARER</button>
           <button type="button" class="rpg-pref-btn" data-role="hub-cycle" title="Teinte Jour/Nuit réelle sur l’écran d’accueil">☀ AUTO</button>
           <button type="button" class="rpg-pref-btn" data-role="gfx" title="Qualité graphique (BAS / ÉLEVÉ / ULTRA)">ÉLEVÉ</button>
           <button type="button" class="rpg-pref-btn" data-role="crisp" title="Mode Pixel Crisp (NET / DOUX)">DOUX</button>
+          <button type="button" class="rpg-pref-btn" data-role="mute" title="Activer / Couper le son">♪</button>
           <div class="rpg-power-pill" title="Puissance totale de l’équipe">
             <span class="rpg-pill-label">ÉQUIPE</span>
             <span class="rpg-pill-val" data-role="squad-power">0</span>
@@ -219,6 +221,7 @@ export class HeroesScreen implements ScreenController {
           <nav class="inspector-tabs" role="tablist" aria-label="Améliorations">
             <button type="button" class="insp-tab" role="tab" data-tab="hero">
               <span>NIVEAU</span>
+              <span class="insp-tab-dot is-gold is-hidden" data-role="dot-hero" title="Montée de niveau disponible"></span>
             </button>
             <button type="button" class="insp-tab" role="tab" data-tab="ulti">
               <span>ULTIME</span>
@@ -353,6 +356,27 @@ export class HeroesScreen implements ScreenController {
     });
     el.querySelector('[data-role="test-ulti-btn"]')?.addEventListener('click', () => {
       this.launchLiveUltiTest();
+    });
+    el.querySelector('[data-role="auto-equip-squad"]')?.addEventListener('click', () => {
+      const res = playerStore.autoEquipSquad();
+      const delta = res.powerAfter - res.powerBefore;
+      if (res.changed > 0) {
+        sfx.playChestClaim();
+        this.triggerFlash();
+        this.showHeroToast(
+          delta > 0
+            ? `⚡ ${res.changed} pièce${res.changed > 1 ? 's' : ''} équipée${res.changed > 1 ? 's' : ''} · +${delta.toLocaleString('fr-FR')} PUISS.`
+            : `⚡ Escouade optimisée (${res.changed} échange${res.changed > 1 ? 's' : ''})`,
+        );
+      } else {
+        sfx.playClick();
+        this.showHeroToast('✓ Tous les héros portent déjà leur meilleur équipement');
+      }
+    });
+    el.querySelector('[data-role="mute"]')?.addEventListener('click', () => {
+      playerStore.toggleMuted();
+      sfx.syncAmbienceMute();
+      sfx.playClick();
     });
     el.querySelector('[data-role="open-squad"]')?.addEventListener('click', () => {
       this.openSquadComposeModal();
@@ -736,6 +760,25 @@ export class HeroesScreen implements ScreenController {
     };
   }
 
+  private showHeroToast(msg: string): void {
+    const root = this.rootEl;
+    if (!root) return;
+    let toast = root.querySelector<HTMLElement>('[data-role="hero-toast"]');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'camp-toast';
+      toast.dataset.role = 'hero-toast';
+      toast.setAttribute('role', 'status');
+      root.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.remove('is-hidden');
+    window.clearTimeout((toast as unknown as { _tid?: number })._tid);
+    (toast as unknown as { _tid?: number })._tid = window.setTimeout(() => {
+      toast?.classList.add('is-hidden');
+    }, 2800);
+  }
+
   private triggerFlash(): void {
     const flash = this.rootEl?.querySelector<HTMLElement>('[data-role="flash"]');
     if (!flash) return;
@@ -899,6 +942,24 @@ export class HeroesScreen implements ScreenController {
       crispBtn.textContent = save.pixelCrisp ? 'PX · NET' : 'PX · DOUX';
       crispBtn.classList.toggle('is-active', save.pixelCrisp);
     }
+    const muteBtn = el.querySelector('[data-role="mute"]');
+    if (muteBtn) {
+      muteBtn.textContent = save.muted ? '✕' : '♪';
+      muteBtn.classList.toggle('is-active', !save.muted);
+    }
+    const anyBetterGearSquad =
+      playerStore.heroHasAnyBetterGear('sera') ||
+      playerStore.heroHasAnyBetterGear('velian') ||
+      playerStore.heroHasAnyBetterGear('elya');
+    el.querySelector('[data-role="auto-equip-squad"]')?.classList.toggle(
+      'is-pulse',
+      anyBetterGearSquad,
+    );
+    const curStatsForDot = playerStore.getHeroStats(this.selectedId);
+    el.querySelector('[data-role="dot-hero"]')?.classList.toggle(
+      'is-hidden',
+      save.gold < curStatsForDot.upgradeCost,
+    );
 
     const activeSquadSet = new Set(playerStore.getActiveSquad());
     const rosterHead = el.querySelector('.heroes-roster-head');

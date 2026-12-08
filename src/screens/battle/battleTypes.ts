@@ -254,6 +254,34 @@ export interface UltiCutInSnapshot {
   cutInPosition: string;
 }
 
+export interface HeroBattleStat {
+  id: HeroId;
+  name: string;
+  accent: string;
+  realm: Realm;
+  image: string;
+  skinFilter: string;
+  objectPosition: string;
+  damage: number;
+  healing: number;
+  taken: number;
+  crits: number;
+  ultis: number;
+  isMvp: boolean;
+}
+
+export interface BattleResonanceHud {
+  chainIds: HeroId[];
+  timer: number;
+  maxTimer: number;
+  banner: {
+    tier: 2 | 3;
+    title: string;
+    subtitle: string;
+    key: number;
+  } | null;
+}
+
 export interface BattleResult {
   victory: boolean;
   goldEarned: number;
@@ -264,6 +292,9 @@ export interface BattleResult {
   elapsedSec: number;
   hadKo: boolean;
   maxCombo: number;
+  resonancesTriggered: number;
+  mvpHeroId: HeroId | null;
+  heroStats: HeroBattleStat[];
   bonusBlitzKey: boolean;
   lootedGear: EquipmentDefinition | null;
   gearDrops: Array<{ def: EquipmentDefinition; isFirstClear: boolean }>;
@@ -273,6 +304,7 @@ export interface BattleResult {
 export interface BattleHudSnapshot {
   waveIndex: number;
   waveTotal: number;
+  paused: boolean;
   speed: BattleSpeed; // #003 1 | 2 | 3
   autoUlti: boolean;
   muted: boolean;
@@ -281,6 +313,7 @@ export interface BattleHudSnapshot {
   weatherLabel: string; // #026
   weatherIcon: string;
   bossIntro: { name: string; title: string; accent: string; realm: Realm } | null; // #039
+  resonance: BattleResonanceHud;
   elapsedSec: number;
   focusedEnemyName: string | null; // #011
   combo: {
@@ -314,6 +347,7 @@ export interface BattleHudSnapshot {
     accent: string;
     realm: Realm;
     image: string;
+    skinFilter: string;
     objectPosition: string;
     level: number;
     hp: number;

@@ -25,6 +25,13 @@ import {
   renderSquadComposeModalHtml,
 } from '../heroes/squadComposeModal';
 import { FAMILIAR_MAP } from '../../data/heroProgressionData';
+import {
+  renderAfkModalHtml,
+  renderChapterStarChestsHtml,
+  renderQuestsModalHtml,
+  type QuestFilter,
+  type RewardToastBanner,
+} from './afkAndQuestsModals';
 
 /**
  * Campaign World & Chapter Selection screen ("CAMPAGNE").
@@ -44,6 +51,11 @@ export class CampaignScreen implements ScreenController {
   private ambient: AmbientParticleLayer | null = null;
   private unsubStore: (() => void) | null = null;
   private regenIntervalId: number | null = null;
+  private afkTickId: number | null = null;
+  private openModal: 'afk' | 'quests' | null = null;
+  private questFilter: QuestFilter = 'all';
+  private modalBanner: RewardToastBanner | null = null;
+  private toastTimer: number | null = null;
 
   private readonly onKeyDownBound: (ev: KeyboardEvent) => void;
 
@@ -62,6 +74,12 @@ export class CampaignScreen implements ScreenController {
 
     this.onKeyDownBound = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
+        if (this.openModal) {
+          this.openModal = null;
+          sfx.playBack();
+          this.renderEnhModal();
+          return;
+        }
         sfx.playBack();
         this.navigate({ name: 'hub' });
       } else if (ev.key === 'ArrowRight') {
@@ -127,13 +145,23 @@ export class CampaignScreen implements ScreenController {
         </div>
 
         <div class="rpg-topbar-right">
+          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="afk-btn" title="Coffre AFK — Gains passifs hors-ligne (max 12h)">
+            <span>⏳ AFK</span>
+            <span class="rpg-notif-dot is-hidden" data-role="afk-dot"></span>
+          </button>
+          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="quests-btn" title="Quêtes & Hauts Faits de la Cité">
+            <span>♛ QUÊTES</span>
+            <span class="rpg-notif-badge is-hidden" data-role="quests-badge">0</span>
+          </button>
           <button type="button" class="rpg-pref-btn" data-role="world-toggle" title="Basculer entre la Carte du Monde Constellation et les 10 étapes">✦ MONDE</button>
           <button type="button" class="rpg-pref-btn" data-role="hub-cycle" title="Teinte Jour/Nuit réelle sur l’écran d’accueil">☀ AUTO</button>
           <button type="button" class="rpg-pref-btn" data-role="gfx" title="Qualité graphique (BAS / ÉLEVÉ / ULTRA)">ÉLEVÉ</button>
           <button type="button" class="rpg-pref-btn" data-role="crisp" title="Mode Pixel Crisp (NET / DOUX)">DOUX</button>
+          <button type="button" class="rpg-pref-btn" data-role="mute" title="Activer / Couper le son">♪</button>
           <button type="button" class="rpg-power-pill is-clickable" data-role="goto-heroes" title="Améliorer les héros">
             <span class="rpg-pill-label">HÉROS</span>
             <span class="rpg-pill-val" data-role="squad-power">0</span>
+            <span class="rpg-notif-dot is-hidden" data-role="heroes-dot"></span>
           </button>
           <div class="rpg-blitz-pill" data-role="blitz-pill" title="Clés Blitz — Combat rapide instantané sur les niveaux 3★ (+1 / 15 min)">
             <span class="rpg-blitz-icon" aria-hidden="true">⚡</span>
@@ -167,6 +195,7 @@ export class CampaignScreen implements ScreenController {
               <div class="map-progress-track">
                 <div class="map-progress-fill" data-role="ch-progress-fill" style="width:0%"></div>
               </div>
+              <div data-role="star-chests"></div>
             </div>
           </div>
 
@@ -182,6 +211,12 @@ export class CampaignScreen implements ScreenController {
 
       <!-- Squad Composition & Familiar Modal (#091 + #099) -->
       <div class="sc-overlay is-hidden" data-role="squad-overlay"></div>
+
+      <!-- AFK Idle Chest & Quests Modal -->
+      <div class="enh-overlay is-hidden" data-role="enh-overlay"></div>
+
+      <!-- Floating Star-Chest Reward Toast -->
+      <div class="camp-toast is-hidden" data-role="camp-toast" role="status"></div>
     `;
 
     container.replaceChildren(el);
@@ -220,12 +255,33 @@ export class CampaignScreen implements ScreenController {
       playerStore.togglePixelCrisp();
       sfx.playClick();
     });
+    el.querySelector('[data-role="mute"]')?.addEventListener('click', () => {
+      playerStore.toggleMuted();
+      sfx.syncAmbienceMute();
+      sfx.playClick();
+    });
+    el.querySelector('[data-role="afk-btn"]')?.addEventListener('click', () => {
+      this.openModal = 'afk';
+      this.modalBanner = null;
+      sfx.playClick();
+      this.renderEnhModal();
+    });
+    el.querySelector('[data-role="quests-btn"]')?.addEventListener('click', () => {
+      this.openModal = 'quests';
+      this.modalBanner = null;
+      sfx.playClick();
+      this.renderEnhModal();
+    });
 
     this.unsubStore = playerStore.subscribe(() => this.renderAll());
     this.regenIntervalId = window.setInterval(() => {
       playerStore.syncBlitzKeys(true);
       this.updateBlitzPill();
     }, 15_000);
+    this.afkTickId = window.setInterval(() => {
+      this.updateRewardIndicators();
+      if (this.openModal === 'afk') this.renderEnhModal();
+    }, 1000);
     window.addEventListener('keydown', this.onKeyDownBound);
   }
 
@@ -234,9 +290,159 @@ export class CampaignScreen implements ScreenController {
       window.clearInterval(this.regenIntervalId);
       this.regenIntervalId = null;
     }
+    if (this.afkTickId !== null) {
+      window.clearInterval(this.afkTickId);
+      this.afkTickId = null;
+    }
+    if (this.toastTimer !== null) {
+      window.clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
     this.ambient?.destroy();
     this.unsubStore?.();
     window.removeEventListener('keydown', this.onKeyDownBound);
+  }
+
+  private showCampToast(msg: string): void {
+    const t = this.rootEl?.querySelector<HTMLElement>('[data-role="camp-toast"]');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.remove('is-hidden');
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      t.classList.add('is-hidden');
+    }, 3400);
+  }
+
+  private updateRewardIndicators(): void {
+    const el = this.rootEl;
+    if (!el) return;
+    const afk = playerStore.getAfkSnapshot();
+    const afkDot = el.querySelector('[data-role="afk-dot"]');
+    const afkBtn = el.querySelector('[data-role="afk-btn"]');
+    if (afkDot) afkDot.classList.toggle('is-hidden', !afk.canClaim && !afk.freeFastAvailable);
+    if (afkBtn) {
+      afkBtn.classList.toggle('is-pulse', afk.isFull || afk.pendingGold >= 25);
+    }
+
+    const qCount = playerStore.getClaimableQuestCount();
+    const qBadge = el.querySelector('[data-role="quests-badge"]');
+    const qBtn = el.querySelector('[data-role="quests-btn"]');
+    if (qBadge) {
+      qBadge.textContent = String(qCount);
+      qBadge.classList.toggle('is-hidden', qCount === 0);
+    }
+    if (qBtn) qBtn.classList.toggle('is-pulse', qCount > 0);
+
+    const anyHeroReady =
+      playerStore.heroHasAnyActionReady('sera') ||
+      playerStore.heroHasAnyActionReady('velian') ||
+      playerStore.heroHasAnyActionReady('elya');
+    el.querySelector('[data-role="heroes-dot"]')?.classList.toggle('is-hidden', !anyHeroReady);
+  }
+
+  private renderEnhModal(): void {
+    const overlay = this.rootEl?.querySelector<HTMLElement>('[data-role="enh-overlay"]');
+    if (!overlay) return;
+    if (!this.openModal) {
+      overlay.classList.add('is-hidden');
+      overlay.innerHTML = '';
+      return;
+    }
+    overlay.classList.remove('is-hidden');
+    if (this.openModal === 'afk') {
+      overlay.innerHTML = renderAfkModalHtml(this.modalBanner);
+      overlay.onclick = (ev) => {
+        if (ev.target === overlay) {
+          this.openModal = null;
+          sfx.playBack();
+          this.renderEnhModal();
+        }
+      };
+      overlay.querySelector('[data-afk-close]')?.addEventListener('click', () => {
+        this.openModal = null;
+        sfx.playBack();
+        this.renderEnhModal();
+      });
+      overlay.querySelector('[data-afk-claim]')?.addEventListener('click', () => {
+        const res = playerStore.claimAfkRewards();
+        if (!res.ok) return;
+        sfx.playChestClaim();
+        this.modalBanner = {
+          title: 'COFFRE AFK RÉCOLTÉ !',
+          gold: res.gold,
+          shards: res.shards,
+          gears: res.gearDrops,
+        };
+        this.renderEnhModal();
+      });
+      overlay.querySelector('[data-afk-fast]')?.addEventListener('click', () => {
+        const res = playerStore.triggerFastAfk();
+        if (!res.ok) {
+          sfx.playLocked();
+          return;
+        }
+        sfx.playChestClaim();
+        this.modalBanner = {
+          title: res.wasFree ? 'ACCÉLÉRATION +2H GRATUITE !' : 'ACCÉLÉRATION +2H RÉCOLTÉE !',
+          gold: res.goldGained,
+          shards: res.shardsGained,
+          gears: res.gearDrop ? [res.gearDrop] : [],
+        };
+        this.renderEnhModal();
+      });
+    } else {
+      overlay.innerHTML = renderQuestsModalHtml(this.questFilter, this.modalBanner);
+      overlay.onclick = (ev) => {
+        if (ev.target === overlay) {
+          this.openModal = null;
+          sfx.playBack();
+          this.renderEnhModal();
+        }
+      };
+      overlay.querySelector('[data-quest-close]')?.addEventListener('click', () => {
+        this.openModal = null;
+        sfx.playBack();
+        this.renderEnhModal();
+      });
+      overlay.querySelectorAll<HTMLButtonElement>('[data-quest-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.questFilter = (btn.dataset.questFilter as QuestFilter) ?? 'all';
+          sfx.playClick();
+          this.renderEnhModal();
+        });
+      });
+      overlay.querySelector('[data-quest-claim-all]')?.addEventListener('click', () => {
+        const res = playerStore.claimAllQuests();
+        if (res.count === 0) return;
+        sfx.playChestClaim();
+        this.modalBanner = {
+          title: `${res.count} QUÊTES RÉCLAMÉES !`,
+          gold: res.gold,
+          shards: res.shards,
+          blitzKeys: res.blitzKeys,
+          gears: res.gears,
+        };
+        this.renderEnhModal();
+      });
+      overlay.querySelectorAll<HTMLButtonElement>('[data-quest-claim]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.questClaim;
+          if (!id) return;
+          const res = playerStore.claimQuest(id);
+          if (!res.ok) return;
+          sfx.playChestClaim();
+          this.modalBanner = {
+            title: 'QUÊTE VALIDÉE !',
+            gold: res.gold,
+            shards: res.shards,
+            blitzKeys: res.blitzKeys,
+            gears: res.gear ? [res.gear] : [],
+          };
+          this.renderEnhModal();
+        });
+      });
+    }
   }
 
   private updateBlitzPill(): void {
@@ -298,10 +504,17 @@ export class CampaignScreen implements ScreenController {
       crispBtn.textContent = save.pixelCrisp ? 'PX · NET' : 'PX · DOUX';
       crispBtn.classList.toggle('is-active', save.pixelCrisp);
     }
+    const muteBtn = el.querySelector('[data-role="mute"]');
+    if (muteBtn) {
+      muteBtn.textContent = save.muted ? '✕' : '♪';
+      muteBtn.classList.toggle('is-active', !save.muted);
+    }
     this.updateBlitzPill();
+    this.updateRewardIndicators();
 
     this.renderChapterRail(el);
     this.renderConstellation(el, ch);
+    if (this.openModal) this.renderEnhModal();
     this.renderDossier(el, ch);
   }
 
@@ -323,6 +536,7 @@ export class CampaignScreen implements ScreenController {
         metaText = `🔒 FINIR ${reqInfo.stage.code}`;
       }
 
+      const claimableChests = unlocked ? playerStore.getClaimableStarChestCount(ch.id) : 0;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `ch-pill realm-${ch.realm}${ch.id === this.selectedChapterId ? ' is-active' : ''}${!unlocked ? ' is-locked' : ''}`;
@@ -331,8 +545,9 @@ export class CampaignScreen implements ScreenController {
         <span class="ch-pill-roman">${unlocked ? ch.roman : '🔒'}</span>
         <span class="ch-pill-text">
           <span class="ch-pill-name">${ch.name}</span>
-          <span class="ch-pill-meta">${metaText}</span>
+          <span class="ch-pill-meta">${metaText}${claimableChests > 0 ? ` · ✦ ${claimableChests} coffre` : ''}</span>
         </span>
+        ${claimableChests > 0 ? '<span class="rpg-notif-dot ch-chest-dot" title="Coffre d’étoiles prêt !"></span>' : ''}
       `;
       btn.addEventListener('click', () => {
         if (this.selectedChapterId === ch.id) return;
@@ -370,6 +585,27 @@ export class CampaignScreen implements ScreenController {
         if (txt) txt.textContent = `${cleared} / ${ch.stages.length} ★`;
         const fill = el.querySelector<HTMLElement>('[data-role="ch-progress-fill"]');
         if (fill) fill.style.width = `${pct}%`;
+
+        const starWrap = el.querySelector<HTMLElement>('[data-role="star-chests"]');
+        if (starWrap) {
+          starWrap.innerHTML = renderChapterStarChestsHtml(ch.id);
+          starWrap.querySelectorAll<HTMLButtonElement>('[data-star-chest]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const cid = btn.dataset.starChest;
+              if (!cid) return;
+              const res = playerStore.claimStarChest(cid);
+              if (!res.ok) {
+                sfx.playLocked();
+                return;
+              }
+              sfx.playChestClaim();
+              const gearTxt = res.gear ? ` · ❖ ${res.gear.name}` : '';
+              this.showCampToast(
+                `✦ Coffre ouvert : +${res.gold} OR · +${res.shards} ✦ · +${res.blitzKeys} ⚡${gearTxt}`,
+              );
+            });
+          });
+        }
       }
     }
 

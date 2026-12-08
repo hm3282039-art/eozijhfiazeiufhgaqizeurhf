@@ -23,6 +23,7 @@ import type {
   BattleProjectile,
   BattleResult,
   FloatingPopup,
+  HeroBattleStat,
   PopupKind,
   UltiCutInSnapshot,
 } from './battleTypes';
@@ -150,6 +151,29 @@ export class BattleEngine {
   private combatElapsedSec = 0;
   private hadAnyKo = false;
   private readonly skipDialogueAuto: boolean;
+
+  // Pause toggle (P key or topbar button)
+  private paused = false;
+
+  // Per-hero MVP combat stats tracker
+  private readonly heroStatsMap: Record<
+    HeroId,
+    { damage: number; healing: number; taken: number; crits: number; ultis: number }
+  > = {
+    sera: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    velian: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    elya: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+  };
+
+  // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
+  private resonanceChain: HeroId[] = [];
+  private resonanceTimer = 0;
+  private resonanceMaxTimer = 5.0;
+  private resonanceBanner: { tier: 2 | 3; title: string; subtitle: string; key: number } | null =
+    null;
+  private resonanceBannerTimer = 0;
+  private resonanceBannerSeq = 0;
+  private resonancesTriggered = 0;
 
   // Ulti Cut-In hit-stop
   private cutIn: UltiCutInSnapshot | null = null;
@@ -483,8 +507,34 @@ export class BattleEngine {
     if (this.comboCount > this.maxCombo) this.maxCombo = this.comboCount;
   }
 
+  public togglePause(): boolean {
+    if (this.finished) return false;
+    this.paused = !this.paused;
+    this.emitHud();
+    return this.paused;
+  }
+
+  public setPaused(next: boolean): void {
+    if (this.finished || this.paused === next) return;
+    this.paused = next;
+    this.emitHud();
+  }
+
+  public isPaused(): boolean {
+    return this.paused;
+  }
+
+  public triggerFirstReadyUlti(): boolean {
+    for (const h of this.heroes) {
+      if (h.alive && h.energy >= 100) {
+        if (this.triggerUlti(h.def.id)) return true;
+      }
+    }
+    return false;
+  }
+
   public triggerUlti(id: HeroId): boolean {
-    if (this.finished || this.cutIn || this.dialogueQueue.length > 0) return false;
+    if (this.finished || this.paused || this.cutIn || this.dialogueQueue.length > 0) return false;
     const hero = this.heroes.find((h) => h.def.id === id);
     if (!hero || !hero.alive || hero.energy < 100) return false;
 
@@ -524,6 +574,7 @@ export class BattleEngine {
   private executeUlti(id: HeroId, isEx = false): void {
     const hero = this.heroes.find((h) => h.def.id === id);
     if (!hero) return;
+    this.heroStatsMap[id].ultis += 1;
     const aliveEnemies = this.enemies.filter((e) => e.state !== 'dead');
     const atkMult = hero.atkBuffTimer > 0 ? hero.atkBuffMult : 1;
     const um = computeUltiMetrics(id, hero.ultiLevel);
@@ -640,7 +691,7 @@ export class BattleEngine {
       const burnTick = Math.max(12, Math.round(hero.atk * (isEx ? 0.42 : 0.28)));
       for (const e of aliveEnemies) {
         const wasCharging = e.state === 'charge';
-        this.damageEnemy(e, dmg, true, isEx ? '#fff2b0' : '#ffe68a', false, isEx ? 'ex' : 'crit');
+        this.damageEnemy(e, dmg, true, isEx ? '#fff2b0' : '#ffe68a', false, isEx ? 'ex' : 'crit', true, 'sera');
         if (e.state !== 'dead') {
           e.state = 'stun';
           const stunDur = (e.def.isBoss ? um.stunBoss : um.stunNormal) + (isEx ? 0.7 : 0);
@@ -751,7 +802,9 @@ export class BattleEngine {
         } else {
           const specHealMult = hero.specId === 'elya_oracle' ? 1.35 : 1; // #095 Oracle du Zénith
           const heal = Math.round(ally.maxHp * um.healPct * exMult * specHealMult);
+          const before = ally.hp;
           ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+          this.heroStatsMap.elya.healing += Math.max(0, ally.hp - before) || Math.round(heal * 0.35);
           ally.displayHp = Math.max(ally.displayHp, ally.hp);
           this.spawnPopup(
             ally.x,
@@ -797,6 +850,172 @@ export class BattleEngine {
         }
       }
     }
+
+    // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
+    this.registerUltiResonance(id);
+  }
+
+  private registerUltiResonance(heroId: HeroId): void {
+    if (this.resonanceTimer <= 0) {
+      this.resonanceChain = [heroId];
+      this.resonanceMaxTimer = 5.0;
+      this.resonanceTimer = 5.0;
+      return;
+    }
+
+    if (!this.resonanceChain.includes(heroId)) {
+      this.resonanceChain.push(heroId);
+    }
+
+    const targets = this.enemies.filter((e) => e.state !== 'dead');
+    const avgAtk =
+      this.heroes.reduce((sum, h) => sum + h.atk, 0) / Math.max(1, this.heroes.length);
+
+    if (this.resonanceChain.length === 2) {
+      this.resonanceMaxTimer = 6.5;
+      this.resonanceTimer = 6.5;
+      this.resonancesTriggered += 1;
+      playerStore.recordResonanceTriggered();
+      sfx.playResonance(2);
+      this.resonanceBannerSeq += 1;
+      this.resonanceBanner = {
+        tier: 2,
+        title: 'RÉSONANCE DUO !',
+        subtitle: 'Onde Soli-Astrale · 160% ATK × tous · +10% Énergie',
+        key: this.resonanceBannerSeq,
+      };
+      this.resonanceBannerTimer = 2.1;
+      this.screenFlash = Math.max(this.screenFlash, 0.55);
+      this.screenFlashColor = '#ffe9a8';
+      this.addShake(0.32, 10);
+      this.triggerChromatic(0.62, 0.56, 0.14);
+
+      this.effects.push({
+        kind: 'dome',
+        x: 0.56,
+        y: 0.72,
+        radius: 560,
+        color: '#f5c762',
+        secondary: '#7ce8ff',
+        timer: 0,
+        duration: 0.78,
+      });
+      const duoDmg = Math.round(avgAtk * 1.6);
+      for (const e of targets) {
+        this.damageEnemy(e, duoDmg, true, '#ffe28a', false, 'skill', true, heroId);
+        this.burstParticles(e.x, e.y - 0.18, '#7ce8ff', 10, 'spark');
+      }
+      for (const h of this.heroes) {
+        if (h.alive) this.gainEnergy(h, 10);
+      }
+      this.emitHud();
+    } else if (this.resonanceChain.length >= 3) {
+      // FULL 3-HERO CATACLYSM DU SOLEIL FENDU!
+      this.resonanceChain = [];
+      this.resonanceTimer = 0;
+      this.resonancesTriggered += 1;
+      playerStore.recordResonanceTriggered();
+      sfx.playResonance(3);
+      this.resonanceBannerSeq += 1;
+      this.resonanceBanner = {
+        tier: 3,
+        title: '✦ CATACLYSME DU SOLEIL FENDU ✦',
+        subtitle: '360% ATK · Soin d’équipe +18% PV · +15% Énergie',
+        key: this.resonanceBannerSeq,
+      };
+      this.resonanceBannerTimer = 2.8;
+      this.screenFlash = 0.92;
+      this.screenFlashColor = '#fff6dc';
+      this.hitStopTimer = 0.11;
+      this.cameraZoom = 1.11;
+      this.addShake(0.65, 18);
+      this.triggerChromatic(0.68, 0.54, 0.22);
+      this.triggerBwImpact(0.68, 0.56, 0.065);
+      this.pushDecal('scorch_ex', 0.72, 0.8, 280, 7.5);
+
+      this.effects.push({
+        kind: 'astrolabe',
+        x: 0.68,
+        y: 0.8,
+        radius: 520,
+        color: '#ffd86b',
+        secondary: '#86ecff',
+        timer: 0,
+        duration: 1.35,
+      });
+      this.effects.push({
+        kind: 'dome',
+        x: 0.58,
+        y: 0.66,
+        radius: 780,
+        color: '#c48eff',
+        secondary: '#fff2b8',
+        timer: 0,
+        duration: 0.98,
+      });
+
+      const catDmg = Math.round(avgAtk * 3.6);
+      const splitEach = Math.round(catDmg / Math.max(1, this.heroes.length));
+      for (const e of targets) {
+        this.damageEnemy(e, catDmg, true, '#fff2b0', false, 'ex', true);
+        for (const h of this.heroes) {
+          this.heroStatsMap[h.def.id].damage += splitEach;
+        }
+        this.burstParticles(e.x, e.y - 0.22, '#ffd86b', 16, 'spark');
+        this.burstParticles(e.x, e.y - 0.16, '#b88aff', 14, 'shard');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'rift', 6.5);
+          applyOrRefreshStatus(e.statuses, 'burn', 5.5, Math.max(18, Math.round(avgAtk * 0.35)));
+        }
+      }
+      for (const ally of this.heroes) {
+        if (!ally.alive) continue;
+        const heal = Math.round(ally.maxHp * 0.18);
+        const before = ally.hp;
+        ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+        ally.displayHp = Math.max(ally.displayHp, ally.hp);
+        ally.healFlash = 0.72;
+        this.heroStatsMap.elya.healing += Math.max(0, ally.hp - before) || Math.round(heal * 0.25);
+        this.gainEnergy(ally, 15);
+        this.spawnPopup(ally.x, ally.y - 0.3, `+${heal}`, '#7effcc', 21, true, false, 'SOLI-SOIN', 'heal');
+        this.burstParticles(ally.x, ally.y - 0.14, '#ffe999', 12, 'petal');
+      }
+      this.emitHud();
+    }
+  }
+
+  private buildHeroStatsResult(): { heroStats: HeroBattleStat[]; mvpHeroId: HeroId | null } {
+    const raw = this.heroes.map((h) => {
+      const m = this.heroStatsMap[h.def.id];
+      const score = m.damage + m.healing * 1.15 + m.taken * 0.55 + m.ultis * 120;
+      return { h, m, score };
+    });
+    let bestScore = -1;
+    let mvpId: HeroId | null = null;
+    for (const r of raw) {
+      if (r.score > bestScore) {
+        bestScore = r.score;
+        mvpId = r.h.def.id;
+      }
+    }
+    const heroStats: HeroBattleStat[] = raw
+      .sort((a, b) => b.m.damage - a.m.damage)
+      .map(({ h, m }) => ({
+        id: h.def.id,
+        name: h.def.name,
+        accent: h.def.accent,
+        realm: h.def.realm,
+        image: h.skinImage || h.def.image,
+        skinFilter: h.skinFilter,
+        objectPosition: h.def.objectPosition,
+        damage: m.damage,
+        healing: m.healing,
+        taken: m.taken,
+        crits: m.crits,
+        ultis: m.ultis,
+        isMvp: h.def.id === mvpId,
+      }));
+    return { heroStats, mvpHeroId: mvpId };
   }
 
   private resize(): void {
@@ -809,6 +1028,17 @@ export class BattleEngine {
   }
 
   private update(rawDt: number): void {
+    if (this.paused) return;
+    if (this.resonanceBannerTimer > 0) {
+      this.resonanceBannerTimer = Math.max(0, this.resonanceBannerTimer - rawDt);
+      if (this.resonanceBannerTimer <= 0) this.resonanceBanner = null;
+    }
+    if (this.resonanceTimer > 0 && !this.cutIn && this.dialogueQueue.length === 0 && !this.finished) {
+      this.resonanceTimer = Math.max(0, this.resonanceTimer - rawDt);
+      if (this.resonanceTimer <= 0) {
+        this.resonanceChain = [];
+      }
+    }
     const gfxQuality = playerStore.snapshot.graphicsQuality;
     const gfx = GRAPHICS_PROFILES[gfxQuality];
 
@@ -995,7 +1225,16 @@ export class BattleEngine {
               timer: 0,
               duration: 0.28,
             });
-            this.damageEnemy(target, ph.damage, ph.isCrit, ph.tint, ph.isCrit, ph.isCrit ? 'crit' : 'skill');
+            this.damageEnemy(
+              target,
+              ph.damage,
+              ph.isCrit,
+              ph.tint,
+              ph.isCrit,
+              ph.isCrit ? 'crit' : 'skill',
+              true,
+              ph.heroId,
+            );
             if (target.state !== 'dead') {
               applyOrRefreshStatus(target.statuses, 'frost', 4.5);
               if (ph.isCrit) {
@@ -1163,6 +1402,8 @@ export class BattleEngine {
           ps.isEx && isFinale ? '#ffe8a8' : '#9ae6ff',
           false,
           ps.isEx && isFinale ? 'ex' : crit ? 'crit' : 'normal',
+          true,
+          'velian',
         );
         if (isFinale && e.hp > 0) {
           applyOrRefreshStatus(e.statuses, 'rift', ps.isEx ? 6.5 : 4.5);
@@ -1296,7 +1537,7 @@ export class BattleEngine {
           if (h.specId === 'elya_empress') {
             for (const e of readyEnemies) {
               const sd = Math.round(h.atk * 0.85 * (1 + h.armorPenPct * 0.0045));
-              this.damageEnemy(e, sd, false, '#e09eff', false, 'skill', true);
+              this.damageEnemy(e, sd, false, '#e09eff', false, 'skill', true, 'elya');
             }
           }
         }
@@ -1616,7 +1857,7 @@ export class BattleEngine {
           duration: 0.4,
         });
         this.addShake(0.16, 6);
-        this.damageEnemy(target, dmg, isCrit, '#ffd966', isCrit, isCrit ? 'crit' : 'skill');
+        this.damageEnemy(target, dmg, isCrit, '#ffd966', isCrit, isCrit ? 'crit' : 'skill', true, 'sera');
         if (target.state !== 'dead') {
           applyOrRefreshStatus(
             target.statuses,
@@ -1648,7 +1889,7 @@ export class BattleEngine {
           timer: 0,
           duration: 0.28,
         });
-        this.damageEnemy(target, dmg1, isCrit, '#8ce8ff', false, isCrit ? 'crit' : 'skill');
+        this.damageEnemy(target, dmg1, isCrit, '#8ce8ff', false, isCrit ? 'crit' : 'skill', true, 'velian');
         if (target.state !== 'dead') {
           applyOrRefreshStatus(target.statuses, 'frost', 4.5);
           if (isCrit) {
@@ -1697,7 +1938,9 @@ export class BattleEngine {
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (wounded) {
         const heal = Math.round(wounded.maxHp * 0.16);
+        const before = wounded.hp;
         wounded.hp = Math.min(wounded.maxHp, wounded.hp + heal);
+        this.heroStatsMap.elya.healing += Math.max(0, wounded.hp - before) || Math.round(heal * 0.25);
         wounded.displayHp = Math.max(wounded.displayHp, wounded.hp);
         wounded.healFlash = 0.42;
         this.spawnPopup(wounded.x, wounded.y - 0.25, `+${heal}`, '#6effc2', 19, true, false, 'SOIN', 'heal');
@@ -1757,7 +2000,7 @@ export class BattleEngine {
         this.cameraZoom = Math.max(this.cameraZoom, 1.022);
       }
       const wasAlive = target.hp > 0;
-      this.damageEnemy(target, dmg, isCrit, undefined, isCrit);
+      this.damageEnemy(target, dmg, isCrit, undefined, isCrit, undefined, true, h.def.id);
       applyLifesteal(dmg);
       // #095 Vélian Lame Sanguine: +12% energy on kill
       if (wasAlive && target.hp <= 0 && h.specId === 'velian_crimson') {
@@ -1797,7 +2040,9 @@ export class BattleEngine {
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (wounded) {
         const heal = Math.round(h.atk * 0.5);
+        const before = wounded.hp;
         wounded.hp = Math.min(wounded.maxHp, wounded.hp + heal);
+        this.heroStatsMap[h.def.id].healing += Math.max(0, wounded.hp - before);
         wounded.healFlash = 0.24;
         this.spawnPopup(wounded.x, wounded.y - 0.22, `+${heal}`, '#6effc2', 14, false, false, undefined, 'heal');
         this.burstParticles(wounded.x, wounded.y - 0.14, '#92ffda', 6, 'petal');
@@ -1813,11 +2058,19 @@ export class BattleEngine {
     doHitStop = false,
     popupKind?: PopupKind,
     countCombo = true,
+    sourceHeroId?: HeroId,
   ): void {
     if (e.state === 'dead') return;
     // Faille status reduces enemy defense → +25% damage taken (#009)
     const riftBonus = hasStatus(e.statuses, 'rift') ? 1.25 : 1;
     const dmg = Math.max(1, Math.round(rawDmg * riftBonus));
+
+    if (sourceHeroId) {
+      this.heroStatsMap[sourceHeroId].damage += dmg;
+      if (isCrit && popupKind !== 'status') {
+        this.heroStatsMap[sourceHeroId].crits += 1;
+      }
+    }
 
     if (countCombo) this.registerComboHit();
 
@@ -2523,13 +2776,14 @@ export class BattleEngine {
         const cDmg = Math.round(h.atk * 0.45 * (1 + h.armorPenPct * 0.0045));
         this.spawnPopup(h.x, h.y - 0.32, 'RIPOSTE!', '#ffb85c', 13, true, false, '☀ ZÉNITH', 'skill');
         this.burstParticles(target.x, target.y - 0.18, '#ffd466', 10, 'spark');
-        this.damageEnemy(target, cDmg, false, '#ffd466', false, 'skill', true);
+        this.damageEnemy(target, cDmg, false, '#ffd466', false, 'skill', true, 'sera');
       }
     }
 
     if (h.shield > 0) {
       const absorbed = Math.min(h.shield, dmg);
       h.shield -= absorbed;
+      this.heroStatsMap[h.def.id].taken += absorbed;
       dmg -= absorbed;
       if (dmg === 0) {
         h.recoilX = -0.012;
@@ -2560,6 +2814,7 @@ export class BattleEngine {
       }
     }
 
+    this.heroStatsMap[h.def.id].taken += dmg;
     h.hp = Math.max(0, h.hp - dmg);
     h.hitFlash = 0.14;
     h.hitJitter = 0.14;
@@ -2609,6 +2864,8 @@ export class BattleEngine {
               p.isSecondary ? '#d8a6ff' : undefined,
               false,
               p.isCrit ? 'crit' : p.isSecondary ? 'skill' : 'normal',
+              true,
+              'elya',
             );
             if (p.applyStatus && t.state !== 'dead') {
               applyOrRefreshStatus(
@@ -2641,6 +2898,7 @@ export class BattleEngine {
     if (this.heroes.every((h) => !h.alive)) {
       this.finished = true;
       sfx.playDefeat();
+      const mvp = this.buildHeroStatsResult();
       this.result = {
         victory: false,
         goldEarned: 0,
@@ -2651,6 +2909,9 @@ export class BattleEngine {
         elapsedSec: Math.max(1, Math.round(this.combatElapsedSec)),
         hadKo: true,
         maxCombo: this.maxCombo,
+        resonancesTriggered: this.resonancesTriggered,
+        mvpHeroId: mvp.mvpHeroId,
+        heroStats: mvp.heroStats,
         bonusBlitzKey: false,
         lootedGear: null,
         gearDrops: [],
@@ -2699,6 +2960,7 @@ export class BattleEngine {
       for (const h of this.heroes) {
         if (h.alive) this.burstParticles(h.x, h.y - 0.2, h.def.accent, 14, 'spark');
       }
+      const mvp = this.buildHeroStatsResult();
       this.result = {
         victory: true,
         goldEarned: reward.totalGold,
@@ -2709,6 +2971,9 @@ export class BattleEngine {
         elapsedSec,
         hadKo: this.hadAnyKo,
         maxCombo: this.maxCombo,
+        resonancesTriggered: this.resonancesTriggered,
+        mvpHeroId: mvp.mvpHeroId,
+        heroStats: mvp.heroStats,
         bonusBlitzKey: reward.bonusBlitzKey,
         lootedGear: reward.lootedGear,
         gearDrops: reward.gearDrops.map((d) => ({ def: d.def, isFirstClear: d.isFirstClear })),
@@ -3054,6 +3319,7 @@ export class BattleEngine {
     this.onHud({
       waveIndex: this.waveIndex,
       waveTotal: this.stage.waves.length,
+      paused: this.paused,
       speed: save.battleSpeed,
       autoUlti: save.autoUlti,
       muted: save.muted,
@@ -3062,6 +3328,12 @@ export class BattleEngine {
       weatherLabel: this.weather.preset.label,
       weatherIcon: this.weather.preset.icon,
       bossIntro: this.bossIntro,
+      resonance: {
+        chainIds: [...this.resonanceChain],
+        timer: this.resonanceTimer,
+        maxTimer: this.resonanceMaxTimer,
+        banner: this.resonanceBanner,
+      },
       elapsedSec: Math.floor(this.combatElapsedSec),
       focusedEnemyName: focused ? focused.def.name : null,
       combo: {
@@ -3102,7 +3374,8 @@ export class BattleEngine {
         secondaryCount: h.attackCounter,
         accent: h.def.accent,
         realm: h.def.realm,
-        image: h.def.image,
+        image: h.skinImage || h.def.image,
+        skinFilter: h.skinFilter,
         objectPosition: h.def.objectPosition,
         level: h.level,
         hp: h.hp,

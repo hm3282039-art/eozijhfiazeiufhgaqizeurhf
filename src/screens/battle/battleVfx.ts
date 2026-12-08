@@ -827,16 +827,23 @@ function drawHeroSprite(
 
   if (!h.alive) {
     ctx.globalAlpha = 0.72;
-    ctx.filter = 'saturate(0.42) brightness(0.72)';
-  } else if (h.animPhase === 'ulti') {
-    ctx.shadowColor = h.def.accent;
-    ctx.shadowBlur = 24;
-  } else if (h.animPhase === 'strike') {
-    ctx.shadowColor = h.def.accent;
-    ctx.shadowBlur = 16;
-  } else if (h.energy >= 100) {
-    ctx.shadowColor = h.def.accent;
-    ctx.shadowBlur = 13 + Math.sin(time * 6.5) * 5;
+    ctx.filter = h.skinFilter
+      ? `${h.skinFilter} saturate(0.42) brightness(0.72)`
+      : 'saturate(0.42) brightness(0.72)';
+  } else {
+    if (h.skinFilter) {
+      ctx.filter = h.skinFilter;
+    }
+    if (h.animPhase === 'ulti') {
+      ctx.shadowColor = h.def.accent;
+      ctx.shadowBlur = 24;
+    } else if (h.animPhase === 'strike') {
+      ctx.shadowColor = h.def.accent;
+      ctx.shadowBlur = 16;
+    } else if (h.energy >= 100) {
+      ctx.shadowColor = h.def.accent;
+      ctx.shadowBlur = 13 + Math.sin(time * 6.5) * 5;
+    }
   }
 
   // Subtle ambient rim highlight offset behind sprite to integrate into arena lighting!

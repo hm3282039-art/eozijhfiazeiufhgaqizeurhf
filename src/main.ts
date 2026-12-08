@@ -6,6 +6,7 @@ import './styles/heroes.css';
 import './styles/campaign.css';
 import './styles/battle.css';
 import './styles/hero-progression.css';
+import './styles/enhancements.css';
 
 import { AppRouter } from './core/router';
 import { playerStore } from './core/store';

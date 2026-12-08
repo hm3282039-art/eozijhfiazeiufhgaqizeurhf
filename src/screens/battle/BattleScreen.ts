@@ -49,6 +49,7 @@ export class BattleScreen implements ScreenController {
   private lastDlgKey = '';
   private lastComboPulse = 0;
   private lastBossStatusKey = '';
+  private lastResonanceBannerKey = 0;
   private shownResult = false;
   private hintHidden = false;
   private farmNextTimer: number | null = null;
@@ -67,6 +68,27 @@ export class BattleScreen implements ScreenController {
     this.isAutoFarmRoute = autoFarm;
 
     this.onKeyDownBound = (ev: KeyboardEvent) => {
+      const k = ev.key.toLowerCase();
+      if (k === 'p') {
+        if (!this.shownResult) {
+          ev.preventDefault();
+          sfx.playClick();
+          this.engine?.togglePause();
+        }
+        return;
+      }
+      if (k === 'a' && !this.shownResult) {
+        playerStore.toggleAutoUlti();
+        sfx.playClick();
+        this.engine?.emitHud();
+        return;
+      }
+      if (k === 'v' && !this.shownResult) {
+        playerStore.toggleBattleSpeed();
+        sfx.playClick();
+        this.engine?.emitHud();
+        return;
+      }
       if (ev.key === '1') this.tryUlti('sera');
       else if (ev.key === '2') this.tryUlti('velian');
       else if (ev.key === '3') this.tryUlti('elya');
@@ -75,8 +97,19 @@ export class BattleScreen implements ScreenController {
         if (dlg && !dlg.classList.contains('is-hidden')) {
           ev.preventDefault();
           this.engine?.advanceDialogue();
+        } else if (ev.key === ' ' && !this.shownResult && !this.engine?.isPaused()) {
+          ev.preventDefault();
+          if (this.engine?.triggerFirstReadyUlti() && !this.hintHidden) {
+            this.hintHidden = true;
+            this.rootEl?.querySelector('[data-role="hint"]')?.classList.add('is-hidden');
+          }
         }
       } else if (ev.key === 'Escape') {
+        if (this.engine?.isPaused()) {
+          sfx.playClick();
+          this.engine.setPaused(false);
+          return;
+        }
         autoFarmManager.clear();
         sfx.playBack();
         this.navigate({ name: 'campaign', chapterId: this.chapterId });
@@ -137,8 +170,9 @@ export class BattleScreen implements ScreenController {
         <div class="battle-controls">
           <button type="button" class="battle-ctrl-btn is-mini" data-role="gfx" title="Qualité graphique : BAS / ÉLEVÉ / ULTRA">ÉLEVÉ</button>
           <button type="button" class="battle-ctrl-btn is-mini" data-role="crisp" title="Mode Pixel Crisp (net vs doux)">DOUX</button>
-          <button type="button" class="battle-ctrl-btn" data-role="speed" title="Vitesse ×1 / ×2 / ×3">×1</button>
-          <button type="button" class="battle-ctrl-btn" data-role="auto" title="Ultimes automatiques">AUTO</button>
+          <button type="button" class="battle-ctrl-btn" data-role="speed" title="Vitesse ×1 / ×2 / ×3 (touche V)">×1</button>
+          <button type="button" class="battle-ctrl-btn" data-role="auto" title="Ultimes automatiques (touche A)">AUTO</button>
+          <button type="button" class="battle-ctrl-btn is-icon" data-role="pause" title="Pause (touche P)">⏸</button>
           <button type="button" class="battle-ctrl-btn is-icon" data-role="mute" title="Son">♪</button>
         </div>
       </header>
@@ -211,13 +245,51 @@ export class BattleScreen implements ScreenController {
 
       <!-- Subtle Ulti / Focus shortcut hint -->
       <div class="battle-hint" data-role="hint">
-        <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Ultimes (<strong>200% = EX</strong>) · Clique un ennemi pour le <strong>FOCUS</strong>
+        <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Ultimes (enchaînez <strong>×2/×3 = Résonance !</strong>) · <kbd>V</kbd> Vitesse · <kbd>A</kbd> Auto · <kbd>P</kbd> Pause
+      </div>
+
+      <!-- Split-Sun Team Resonance Chain Bar (appears when an Ultimate opens a combo window) -->
+      <div class="resonance-chain-bar is-hidden" data-role="res-chain">
+        <div class="rcb-top">
+          <span class="rcb-tag">✦ RÉSONANCE</span>
+          <span class="rcb-slots" data-role="res-slots"></span>
+          <span class="rcb-hint" data-role="res-hint">Enchaîne un autre Ultime !</span>
+        </div>
+        <div class="rcb-track"><div class="rcb-fill" data-role="res-fill" style="width:100%"></div></div>
+      </div>
+
+      <!-- Split-Sun Resonance Cinematic Trigger Banner -->
+      <div class="resonance-banner is-hidden" data-role="res-banner" aria-live="polite">
+        <span class="rb-kicker">SOLEIL FENDU · COMBO D’ÉQUIPE</span>
+        <strong class="rb-title" data-role="rb-title">RÉSONANCE DUO !</strong>
+        <span class="rb-sub" data-role="rb-sub"></span>
       </div>
 
       <!-- Bottom 3 Hero Ulti Cards Dock -->
       <footer class="battle-dock">
         <div class="battle-ulti-row" data-role="ulti-row"></div>
       </footer>
+
+      <!-- Clean Tactical Pause Overlay (P key or ⏸ button) -->
+      <div class="battle-pause-overlay is-hidden" data-role="pause-overlay" role="dialog" aria-label="Combat en pause">
+        <div class="bpo-card rpg-panel">
+          <span class="bpo-kicker">${stage.code} · ${stage.name}</span>
+          <h2 class="bpo-title">PAUSE</h2>
+          <p class="bpo-sub">Astuce : enchaîne <strong>2 Ultimes</strong> pour une <em>Résonance Duo</em> ou les <strong>3 Ultimes</strong> pour le <em>Cataclysme du Soleil Fendu</em> !</p>
+          <div class="bpo-toggles">
+            <button type="button" class="rpg-ghost-btn" data-pause-act="speed">VITESSE : ×1</button>
+            <button type="button" class="rpg-ghost-btn" data-pause-act="auto">AUTO-ULTI : OFF</button>
+            <button type="button" class="rpg-ghost-btn" data-pause-act="mute">SON : ON</button>
+          </div>
+          <div class="bpo-actions">
+            <button type="button" class="rpg-cta-btn is-affordable" data-pause-act="resume">
+              <span class="rpg-cta-main">▶ REPRENDRE</span>
+            </button>
+            <button type="button" class="rpg-ghost-btn" data-pause-act="retry">↻ RECOMMENCER</button>
+            <button type="button" class="rpg-ghost-btn is-danger" data-pause-act="retreat">‹ RETRAITE</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Full-Width Epic Seven-style Ulti Cut-In Strip -->
       <div class="ulti-cutin is-hidden" data-role="cutin" aria-hidden="true">
@@ -294,8 +366,50 @@ export class BattleScreen implements ScreenController {
       this.engine?.emitHud();
     });
 
+    el.querySelector('[data-role="pause"]')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.engine?.togglePause();
+    });
+
     el.querySelector('[data-role="mute"]')?.addEventListener('click', () => {
       playerStore.toggleMuted();
+      sfx.syncAmbienceMute();
+      this.engine?.emitHud();
+    });
+
+    const pauseOverlay = el.querySelector('[data-role="pause-overlay"]');
+    pauseOverlay?.addEventListener('click', (ev) => {
+      if (ev.target === pauseOverlay) {
+        sfx.playClick();
+        this.engine?.setPaused(false);
+      }
+    });
+    el.querySelector('[data-pause-act="resume"]')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.engine?.setPaused(false);
+    });
+    el.querySelector('[data-pause-act="retry"]')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.navigate({ name: 'battle', chapterId: this.chapterId, stageId: this.stageId });
+    });
+    el.querySelector('[data-pause-act="retreat"]')?.addEventListener('click', () => {
+      autoFarmManager.clear();
+      sfx.playBack();
+      this.navigate({ name: 'campaign', chapterId: this.chapterId });
+    });
+    el.querySelector('[data-pause-act="speed"]')?.addEventListener('click', () => {
+      playerStore.toggleBattleSpeed();
+      sfx.playClick();
+      this.engine?.emitHud();
+    });
+    el.querySelector('[data-pause-act="auto"]')?.addEventListener('click', () => {
+      playerStore.toggleAutoUlti();
+      sfx.playClick();
+      this.engine?.emitHud();
+    });
+    el.querySelector('[data-pause-act="mute"]')?.addEventListener('click', () => {
+      playerStore.toggleMuted();
+      sfx.syncAmbienceMute();
       this.engine?.emitHud();
     });
 
@@ -335,6 +449,14 @@ export class BattleScreen implements ScreenController {
     const skipDlg = Boolean(activeFarm?.active);
     this.engine = new BattleEngine(canvas, chapter, stage, (snap) => this.syncHud(snap), skipDlg);
     this.engine.start();
+    sfx.startBattleAmbience(chapter.realm);
+
+    const startAudioOnce = () => {
+      sfx.unlock();
+      sfx.syncAmbienceMute();
+      window.removeEventListener('pointerdown', startAudioOnce);
+    };
+    window.addEventListener('pointerdown', startAudioOnce, { passive: true });
 
     window.addEventListener('keydown', this.onKeyDownBound);
   }
@@ -344,6 +466,7 @@ export class BattleScreen implements ScreenController {
       window.clearTimeout(this.farmNextTimer);
       this.farmNextTimer = null;
     }
+    sfx.stopBattleAmbience();
     this.engine?.destroy();
     window.removeEventListener('keydown', this.onKeyDownBound);
     this.cards.clear();
@@ -499,6 +622,69 @@ export class BattleScreen implements ScreenController {
     if (muteBtn) {
       muteBtn.textContent = snap.muted ? '✕' : '♪';
       muteBtn.classList.toggle('is-active', !snap.muted);
+    }
+    const pauseBtn = el.querySelector('[data-role="pause"]');
+    if (pauseBtn) {
+      pauseBtn.textContent = snap.paused ? '▶' : '⏸';
+      pauseBtn.classList.toggle('is-active', snap.paused);
+    }
+    const pauseOverlay = el.querySelector<HTMLElement>('[data-role="pause-overlay"]');
+    if (pauseOverlay) {
+      pauseOverlay.classList.toggle('is-hidden', !snap.paused || Boolean(snap.result));
+      if (snap.paused) {
+        const sp = pauseOverlay.querySelector('[data-pause-act="speed"]');
+        const au = pauseOverlay.querySelector('[data-pause-act="auto"]');
+        const mu = pauseOverlay.querySelector('[data-pause-act="mute"]');
+        if (sp) sp.textContent = `VITESSE : ×${snap.speed}`;
+        if (au) au.textContent = `AUTO-ULTI : ${snap.autoUlti ? 'ON' : 'OFF'}`;
+        if (mu) mu.textContent = `SON : ${snap.muted ? 'MUET' : 'ON'}`;
+      }
+    }
+
+    // Split-Sun Team Resonance chain indicator + banner
+    const resBar = el.querySelector<HTMLElement>('[data-role="res-chain"]');
+    if (resBar) {
+      const activeChain = snap.resonance.chainIds.length > 0 && snap.resonance.timer > 0 && !snap.result;
+      resBar.classList.toggle('is-hidden', !activeChain);
+      if (activeChain) {
+        const pct = Math.max(0, Math.min(100, (snap.resonance.timer / snap.resonance.maxTimer) * 100));
+        const fill = resBar.querySelector<HTMLElement>('[data-role="res-fill"]');
+        if (fill) fill.style.width = `${pct}%`;
+        const slots = resBar.querySelector<HTMLElement>('[data-role="res-slots"]');
+        if (slots) {
+          const count = snap.resonance.chainIds.length;
+          slots.innerHTML = [1, 2, 3]
+            .map((n) => `<span class="rcb-pip${n <= count ? ' is-lit' : ''}"></span>`)
+            .join('');
+        }
+        const hint = resBar.querySelector<HTMLElement>('[data-role="res-hint"]');
+        if (hint) {
+          hint.textContent =
+            snap.resonance.chainIds.length === 1
+              ? `1/3 · +1 Ultime = DUO (${snap.resonance.timer.toFixed(1)}s)`
+              : `2/3 · +1 Ultime = ✦ CATACLYSME ! (${snap.resonance.timer.toFixed(1)}s)`;
+        }
+      }
+    }
+    const resBanner = el.querySelector<HTMLElement>('[data-role="res-banner"]');
+    if (resBanner) {
+      const b = snap.resonance.banner;
+      if (b && !snap.result) {
+        resBanner.classList.remove('is-hidden');
+        resBanner.classList.toggle('is-cataclysm', b.tier === 3);
+        if (this.lastResonanceBannerKey !== b.key) {
+          this.lastResonanceBannerKey = b.key;
+          const tEl = resBanner.querySelector('[data-role="rb-title"]');
+          const sEl = resBanner.querySelector('[data-role="rb-sub"]');
+          if (tEl) tEl.textContent = b.title;
+          if (sEl) sEl.textContent = b.subtitle;
+          resBanner.classList.remove('is-pop');
+          void resBanner.offsetWidth;
+          resBanner.classList.add('is-pop');
+        }
+      } else {
+        resBanner.classList.add('is-hidden');
+      }
     }
 
     // #005 Floating Combo counter
@@ -769,6 +955,8 @@ export class BattleScreen implements ScreenController {
       starsEarned,
       elapsedSec,
       maxCombo,
+      resonancesTriggered,
+      heroStats,
       bonusBlitzKey,
       gearDrops,
       unlockedChapterName,
@@ -777,6 +965,57 @@ export class BattleScreen implements ScreenController {
     const card = el.querySelector<HTMLElement>('[data-role="result-card"]')!;
     const next = victory ? findNextStage(this.chapterId, this.stageId) : null;
     const dropsHtml = this.renderDropRows(gearDrops);
+
+    const buildMvpRows = (metric: 'damage' | 'healing' | 'taken'): string => {
+      const total = Math.max(
+        1,
+        heroStats.reduce((sum, s) => sum + s[metric], 0),
+      );
+      const maxVal = Math.max(1, ...heroStats.map((s) => s[metric]));
+      const sorted = [...heroStats].sort((a, b) => b[metric] - a[metric]);
+      return sorted
+        .map((s) => {
+          const val = s[metric];
+          const pct = Math.round((val / total) * 100);
+          const barW = val > 0 ? Math.max(6, Math.round((val / maxVal) * 100)) : 0;
+          const barColor =
+            metric === 'healing' ? '#6effc2' : metric === 'taken' ? '#7fd6ff' : s.accent;
+          return `
+            <div class="mvp-row${s.isMvp ? ' is-mvp' : ''}" style="--m-accent:${barColor}">
+              <div class="mvp-avatar">
+                <img src="${s.image}" alt="${s.name}" style="object-position:${s.objectPosition}${s.skinFilter ? `;filter:${s.skinFilter}` : ''}" />
+                ${s.isMvp ? '<span class="mvp-crown" title="Meilleur héros du combat">♛</span>' : ''}
+              </div>
+              <div class="mvp-main">
+                <div class="mvp-head">
+                  <span class="mvp-name">${s.name}${s.isMvp ? ' <em>MVP</em>' : ''}</span>
+                  <span class="mvp-sub">${s.ultis} Ulti · ${s.crits} Crit</span>
+                  <strong class="mvp-val">${val.toLocaleString('fr-FR')} <span>(${pct}%)</span></strong>
+                </div>
+                <div class="mvp-track">
+                  <div class="mvp-fill" style="width:${barW}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    };
+
+    const mvpHtml =
+      heroStats.length > 0
+        ? `<section class="result-mvp-panel" data-role="mvp-panel">
+            <div class="mvp-panel-top">
+              <span class="mvp-panel-title">♛ BILAN D’ESCOUADE</span>
+              <div class="mvp-tabs">
+                <button type="button" class="mvp-tab is-active" data-mvp-tab="damage">DÉGÂTS</button>
+                <button type="button" class="mvp-tab" data-mvp-tab="healing">SOINS</button>
+                <button type="button" class="mvp-tab" data-mvp-tab="taken">TANK</button>
+              </div>
+            </div>
+            <div class="mvp-rows" data-role="mvp-rows">${buildMvpRows('damage')}</div>
+          </section>`
+        : '';
 
     const starsHtml = victory
       ? `<div class="result-stars" aria-label="${starsEarned} étoiles sur 3">
@@ -787,6 +1026,7 @@ export class BattleScreen implements ScreenController {
         <div class="result-stats-chips">
           <span>⏱ ${elapsedSec}s</span>
           ${maxCombo >= 2 ? `<span>⚡ MAX ${maxCombo} HITS</span>` : ''}
+          ${resonancesTriggered > 0 ? `<span class="is-res">✦ ${resonancesTriggered} RÉSONANCE${resonancesTriggered > 1 ? 'S' : ''}</span>` : ''}
           ${starsEarned === 3 ? `<span class="is-blitz">⚡ BLITZ DÉBLOQUÉ</span>` : `<span>3★ : 0 K.O. & ≤ 40s</span>`}
         </div>`
       : '';
@@ -817,6 +1057,7 @@ export class BattleScreen implements ScreenController {
             ${dropsHtml ? `<div class="result-drops-list">${dropsHtml}</div>` : ''}`
           : `<p class="result-tip">Améliore tes héros, leurs Ultimes (Éclats Astraux) ou échange ta formation (ARR / MIL / AVT) dans Campagne.</p>`
       }
+      ${mvpHtml}
       <div class="result-actions">
         ${
           next
@@ -838,6 +1079,16 @@ export class BattleScreen implements ScreenController {
       </div>
     `;
 
+    card.querySelectorAll<HTMLButtonElement>('[data-mvp-tab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const metric = tabBtn.dataset.mvpTab as 'damage' | 'healing' | 'taken';
+        card.querySelectorAll('[data-mvp-tab]').forEach((b) => b.classList.remove('is-active'));
+        tabBtn.classList.add('is-active');
+        const rows = card.querySelector('[data-role="mvp-rows"]');
+        if (rows) rows.innerHTML = buildMvpRows(metric);
+        sfx.playClick();
+      });
+    });
     card.querySelectorAll<HTMLButtonElement>('[data-equip-drop]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.equipDrop);

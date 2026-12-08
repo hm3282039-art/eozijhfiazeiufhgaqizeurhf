@@ -61,10 +61,22 @@ import {
   type UltiMetrics,
 } from '../data/ultiScaling';
 import {
+  CHAPTERS,
   findChapterUnlockedByStage,
   isChapterUnlocked as checkChapterUnlocked,
   isStageUnlocked as checkStageUnlocked,
 } from '../data/campaignData';
+import {
+  AFK_FAST_GOLD_COST,
+  CHAPTER_STAR_CHESTS,
+  CHAPTER_STAR_CHEST_MAP,
+  PROGRESSION_QUESTS,
+  QUEST_MAP,
+  computeAfkSnapshot,
+  getTodayDayKey,
+  type AfkSnapshot,
+  type QuestProgressItem,
+} from '../data/questsAndRewardsData';
 
 const SAVE_KEY = 'cite_soleil_fendu_save_v1';
 const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya'];
@@ -128,6 +140,15 @@ function createDefaultSave(): PlayerSave {
     graphicsQuality: 'high',
     pixelCrisp: false,
     hubRealTimeTint: true,
+    // Pre-seed 12 minutes so players can feel the AFK chest reward right away
+    lastAfkClaimTs: Date.now() - 12 * 60 * 1000,
+    lastFastAfkDay: '',
+    claimedStarChests: [],
+    claimedQuests: [],
+    lifetimeWins: 0,
+    lifetimeResonances: 0,
+    lifetimeGearUpgrades: 0,
+    lifetimeAfkClaims: 0,
   };
 }
 
@@ -848,6 +869,7 @@ class PlayerStore {
       blitzKeys: this.data.blitzKeys - runs,
       lastBlitzRegenTs: wasFull ? Date.now() : this.data.lastBlitzRegenTs,
       inventory: added.length > 0 ? [...this.data.inventory, ...added] : this.data.inventory,
+      lifetimeWins: this.data.lifetimeWins + runs,
     };
     this.persist();
     this.emit();
@@ -1004,6 +1026,7 @@ class PlayerStore {
       ...this.data,
       gold: this.data.gold - cost,
       inventory: nextInv,
+      lifetimeGearUpgrades: this.data.lifetimeGearUpgrades + 1,
     };
     this.persist();
     this.emit();
@@ -1168,6 +1191,7 @@ class PlayerStore {
         ...this.data.stageStars,
         [stage.id]: bestStars,
       },
+      lifetimeWins: this.data.lifetimeWins + 1,
     };
     this.persist();
     this.emit();
@@ -1489,10 +1513,312 @@ class PlayerStore {
         pixelCrisp: Boolean(parsed.pixelCrisp),
         hubRealTimeTint:
           typeof parsed.hubRealTimeTint === 'boolean' ? parsed.hubRealTimeTint : true,
+        lastAfkClaimTs:
+          typeof parsed.lastAfkClaimTs === 'number' && Number.isFinite(parsed.lastAfkClaimTs)
+            ? Math.min(Date.now(), Math.max(0, parsed.lastAfkClaimTs))
+            : Date.now() - 12 * 60 * 1000,
+        lastFastAfkDay: typeof parsed.lastFastAfkDay === 'string' ? parsed.lastFastAfkDay : '',
+        claimedStarChests: Array.isArray(parsed.claimedStarChests)
+          ? parsed.claimedStarChests.filter(
+              (id): id is string => typeof id === 'string' && Boolean(CHAPTER_STAR_CHEST_MAP[id]),
+            )
+          : [],
+        claimedQuests: Array.isArray(parsed.claimedQuests)
+          ? parsed.claimedQuests.filter(
+              (id): id is string => typeof id === 'string' && Boolean(QUEST_MAP[id]),
+            )
+          : [],
+        lifetimeWins:
+          typeof parsed.lifetimeWins === 'number' && Number.isFinite(parsed.lifetimeWins)
+            ? Math.max(clearedStages.length, Math.floor(parsed.lifetimeWins))
+            : clearedStages.length,
+        lifetimeResonances:
+          typeof parsed.lifetimeResonances === 'number' && Number.isFinite(parsed.lifetimeResonances)
+            ? Math.max(0, Math.floor(parsed.lifetimeResonances))
+            : 0,
+        lifetimeGearUpgrades:
+          typeof parsed.lifetimeGearUpgrades === 'number' &&
+          Number.isFinite(parsed.lifetimeGearUpgrades)
+            ? Math.max(0, Math.floor(parsed.lifetimeGearUpgrades))
+            : 0,
+        lifetimeAfkClaims:
+          typeof parsed.lifetimeAfkClaims === 'number' && Number.isFinite(parsed.lifetimeAfkClaims)
+            ? Math.max(0, Math.floor(parsed.lifetimeAfkClaims))
+            : 0,
       };
     } catch {
       return fallback;
     }
+  }
+
+  /** Optimizes equipment for all 3 heroes in 1 click (returns total swaps & power delta). */
+  public autoEquipSquad(): { changed: number; powerBefore: number; powerAfter: number } {
+    const powerBefore = this.getSquadPower();
+    let changed = 0;
+    for (const id of HERO_IDS) {
+      changed += this.autoEquipHero(id);
+    }
+    const powerAfter = this.getSquadPower();
+    return { changed, powerBefore, powerAfter };
+  }
+
+  /** True when a hero has any actionable upgrade (level, ulti, awakening, promotion, or better gear). */
+  public heroHasAnyActionReady(id: HeroId): boolean {
+    const st = this.getHeroStats(id);
+    if (this.data.gold >= st.upgradeCost) return true;
+    if (this.canUpgradeHeroUlti(id)) return true;
+    if (this.canAwakenHero(id)) return true;
+    if (this.canPromoteHeroRarity(id)) return true;
+    if (this.heroHasAnyBetterGear(id)) return true;
+    return false;
+  }
+
+  /** Computes current live AFK idle chest snapshot (up to 12 hours). */
+  public getAfkSnapshot(now = Date.now()): AfkSnapshot {
+    return computeAfkSnapshot(this.data, now);
+  }
+
+  /** Claims pending AFK Gold, Astral Shards & bonus equipment pieces. */
+  public claimAfkRewards(now = Date.now()): {
+    ok: boolean;
+    gold: number;
+    shards: number;
+    gearDrops: EquipmentDefinition[];
+  } {
+    const snap = computeAfkSnapshot(this.data, now);
+    if (!snap.canClaim) {
+      return { ok: false, gold: 0, shards: 0, gearDrops: [] };
+    }
+    const chapterNum = Math.min(3, 1 + Math.floor(this.data.clearedStages.length / 10));
+    const added: OwnedEquipment[] = [];
+    const gearDrops: EquipmentDefinition[] = [];
+    for (let i = 0; i < snap.bonusGearCount; i++) {
+      const def = rollChestEquipment(chapterNum >= 2 && i === 0 ? 'astral' : 'gold');
+      added.push({ uid: makeUid('afk', def.id), defId: def.id, level: 0 });
+      gearDrops.push(def);
+    }
+
+    this.data = {
+      ...this.data,
+      gold: this.data.gold + snap.pendingGold,
+      astralShards: this.data.astralShards + snap.pendingShards,
+      lastAfkClaimTs: now,
+      inventory: added.length > 0 ? [...this.data.inventory, ...added] : this.data.inventory,
+      lifetimeAfkClaims: this.data.lifetimeAfkClaims + 1,
+    };
+    this.persist();
+    this.emit();
+    return { ok: true, gold: snap.pendingGold, shards: snap.pendingShards, gearDrops };
+  }
+
+  /** Instant +2h AFK harvest (1 free per day, then costs AFK_FAST_GOLD_COST Gold). */
+  public triggerFastAfk(now = Date.now()): {
+    ok: boolean;
+    wasFree: boolean;
+    goldSpent: number;
+    goldGained: number;
+    shardsGained: number;
+    gearDrop: EquipmentDefinition | null;
+  } {
+    const snap = computeAfkSnapshot(this.data, now);
+    const wasFree = snap.freeFastAvailable;
+    const cost = wasFree ? 0 : AFK_FAST_GOLD_COST;
+    if (!wasFree && this.data.gold < cost) {
+      return { ok: false, wasFree: false, goldSpent: 0, goldGained: 0, shardsGained: 0, gearDrop: null };
+    }
+    const gearDrop = rollChestEquipment(this.data.clearedStages.length >= 10 ? 'astral' : 'gold');
+    const newItem: OwnedEquipment = { uid: makeUid('fastafk', gearDrop.id), defId: gearDrop.id, level: 0 };
+
+    this.data = {
+      ...this.data,
+      gold: this.data.gold - cost + snap.fastGoldReward,
+      astralShards: this.data.astralShards + snap.fastShardsReward,
+      lastFastAfkDay: wasFree ? getTodayDayKey(now) : this.data.lastFastAfkDay,
+      inventory: [...this.data.inventory, newItem],
+      lifetimeAfkClaims: this.data.lifetimeAfkClaims + 1,
+    };
+    this.persist();
+    this.emit();
+    return {
+      ok: true,
+      wasFree,
+      goldSpent: cost,
+      goldGained: snap.fastGoldReward,
+      shardsGained: snap.fastShardsReward,
+      gearDrop,
+    };
+  }
+
+  /** Total earned stars in a given chapter (0..30). */
+  public getChapterStars(chapterId: string): number {
+    const ch = CHAPTERS.find((c) => c.id === chapterId);
+    if (!ch) return 0;
+    return ch.stages.reduce((sum, st) => sum + this.getStageStars(st.id), 0);
+  }
+
+  public isStarChestClaimed(chestId: string): boolean {
+    return this.data.claimedStarChests.includes(chestId);
+  }
+
+  public getClaimableStarChestCount(chapterId?: string): number {
+    return CHAPTER_STAR_CHESTS.filter((c) => {
+      if (chapterId && c.chapterId !== chapterId) return false;
+      if (this.data.claimedStarChests.includes(c.id)) return false;
+      return this.getChapterStars(c.chapterId) >= c.starsRequired;
+    }).length;
+  }
+
+  public claimStarChest(chestId: string): {
+    ok: boolean;
+    gold: number;
+    shards: number;
+    blitzKeys: number;
+    gear: EquipmentDefinition | null;
+  } {
+    const chest = CHAPTER_STAR_CHEST_MAP[chestId];
+    if (!chest || this.data.claimedStarChests.includes(chestId)) {
+      return { ok: false, gold: 0, shards: 0, blitzKeys: 0, gear: null };
+    }
+    if (this.getChapterStars(chest.chapterId) < chest.starsRequired) {
+      return { ok: false, gold: 0, shards: 0, blitzKeys: 0, gear: null };
+    }
+    const gearDef = chest.gearId ? (EQUIPMENT_MAP[chest.gearId] ?? null) : null;
+    const nextInv = gearDef
+      ? [...this.data.inventory, { uid: makeUid(`star_${chestId}`, gearDef.id), defId: gearDef.id, level: 0 }]
+      : this.data.inventory;
+
+    this.data = {
+      ...this.data,
+      gold: this.data.gold + chest.gold,
+      astralShards: this.data.astralShards + chest.shards,
+      blitzKeys: Math.min(MAX_BLITZ_KEYS + 10, this.data.blitzKeys + chest.blitzKeys),
+      inventory: nextInv,
+      claimedStarChests: [...this.data.claimedStarChests, chestId],
+    };
+    this.persist();
+    this.emit();
+    return {
+      ok: true,
+      gold: chest.gold,
+      shards: chest.shards,
+      blitzKeys: chest.blitzKeys,
+      gear: gearDef,
+    };
+  }
+
+  /** Progression quests & achievements */
+  public getQuestProgressList(): QuestProgressItem[] {
+    return PROGRESSION_QUESTS.map((def) => {
+      const raw = Math.max(0, def.getCurrent(this.data));
+      const current = Math.min(def.target, raw);
+      const completed = raw >= def.target;
+      const claimed = this.data.claimedQuests.includes(def.id);
+      return {
+        def,
+        current,
+        target: def.target,
+        pct: Math.min(100, Math.round((current / Math.max(1, def.target)) * 100)),
+        completed,
+        claimed,
+        claimable: completed && !claimed,
+      };
+    }).sort((a, b) => {
+      if (a.claimable !== b.claimable) return a.claimable ? -1 : 1;
+      if (a.claimed !== b.claimed) return a.claimed ? 1 : -1;
+      return b.pct - a.pct;
+    });
+  }
+
+  public getClaimableQuestCount(): number {
+    return PROGRESSION_QUESTS.filter(
+      (q) => !this.data.claimedQuests.includes(q.id) && q.getCurrent(this.data) >= q.target,
+    ).length;
+  }
+
+  public claimQuest(questId: string): {
+    ok: boolean;
+    gold: number;
+    shards: number;
+    blitzKeys: number;
+    gear: EquipmentDefinition | null;
+  } {
+    const q = QUEST_MAP[questId];
+    if (!q || this.data.claimedQuests.includes(questId) || q.getCurrent(this.data) < q.target) {
+      return { ok: false, gold: 0, shards: 0, blitzKeys: 0, gear: null };
+    }
+    const gearDef = q.rewardGearId ? (EQUIPMENT_MAP[q.rewardGearId] ?? null) : null;
+    const blitz = q.rewardBlitzKeys ?? 0;
+    const nextInv = gearDef
+      ? [...this.data.inventory, { uid: makeUid(`quest_${q.id}`, gearDef.id), defId: gearDef.id, level: 0 }]
+      : this.data.inventory;
+
+    this.data = {
+      ...this.data,
+      gold: this.data.gold + q.rewardGold,
+      astralShards: this.data.astralShards + q.rewardShards,
+      blitzKeys: blitz > 0 ? Math.min(MAX_BLITZ_KEYS + 10, this.data.blitzKeys + blitz) : this.data.blitzKeys,
+      inventory: nextInv,
+      claimedQuests: [...this.data.claimedQuests, q.id],
+    };
+    this.persist();
+    this.emit();
+    return { ok: true, gold: q.rewardGold, shards: q.rewardShards, blitzKeys: blitz, gear: gearDef };
+  }
+
+  public claimAllQuests(): {
+    count: number;
+    gold: number;
+    shards: number;
+    blitzKeys: number;
+    gears: EquipmentDefinition[];
+  } {
+    const ready = PROGRESSION_QUESTS.filter(
+      (q) => !this.data.claimedQuests.includes(q.id) && q.getCurrent(this.data) >= q.target,
+    );
+    if (ready.length === 0) return { count: 0, gold: 0, shards: 0, blitzKeys: 0, gears: [] };
+
+    let gold = 0;
+    let shards = 0;
+    let blitzKeys = 0;
+    const gears: EquipmentDefinition[] = [];
+    const added: OwnedEquipment[] = [];
+    const newlyClaimed: string[] = [];
+
+    for (const q of ready) {
+      gold += q.rewardGold;
+      shards += q.rewardShards;
+      blitzKeys += q.rewardBlitzKeys ?? 0;
+      newlyClaimed.push(q.id);
+      if (q.rewardGearId && EQUIPMENT_MAP[q.rewardGearId]) {
+        const g = EQUIPMENT_MAP[q.rewardGearId];
+        gears.push(g);
+        added.push({ uid: makeUid(`quest_${q.id}`, g.id), defId: g.id, level: 0 });
+      }
+    }
+
+    this.data = {
+      ...this.data,
+      gold: this.data.gold + gold,
+      astralShards: this.data.astralShards + shards,
+      blitzKeys:
+        blitzKeys > 0
+          ? Math.min(MAX_BLITZ_KEYS + 10, this.data.blitzKeys + blitzKeys)
+          : this.data.blitzKeys,
+      inventory: added.length > 0 ? [...this.data.inventory, ...added] : this.data.inventory,
+      claimedQuests: [...this.data.claimedQuests, ...newlyClaimed],
+    };
+    this.persist();
+    this.emit();
+    return { count: ready.length, gold, shards, blitzKeys, gears };
+  }
+
+  public recordResonanceTriggered(): void {
+    this.data = {
+      ...this.data,
+      lifetimeResonances: this.data.lifetimeResonances + 1,
+    };
+    this.persist();
+    this.emit();
   }
 
   private persist(): void {
