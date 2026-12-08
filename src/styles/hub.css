@@ -1,0 +1,695 @@
+/* ============================================================================
+   HUB PANORAMIC STAGE
+   Full-bleed interactive vista keeping the Split Sun, Armillary Rings,
+   Grand Arched Bridge & Luminous Waterfall Chasm heroically unobstructed
+   ============================================================================ */
+.hub-stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 20%, #2d2346 0%, #100d1e 72%);
+  touch-action: pan-x pan-y;
+}
+
+.hub-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Soft filmic atmospheric vignette — preserves crisp center brightness & grounds foreground */
+.hub-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 88% 82% at 50% 38%, transparent 58%, rgba(7, 5, 16, 0.38) 100%),
+    linear-gradient(
+      to top,
+      rgba(9, 7, 18, 0.52) 0%,
+      rgba(9, 7, 18, 0.16) 15%,
+      transparent 30%
+    );
+  z-index: 2;
+}
+
+/* ============================================================================
+   TWO ACCESS ACTIONS ("CAMPAGNE" & "HÉROS")
+   Anchored gracefully over the left & right lower inlaid terraces,
+   leaving the entire central golden-cyan chasm & bridge 100% open
+   ============================================================================ */
+.hub-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(18px, 6.2dvh, 72px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: min(1480px, 94vw);
+  margin: 0 auto;
+  padding: 0 clamp(14px, 4.8vw, 96px);
+  pointer-events: none;
+}
+
+/* ============================================================================
+   LUXURY ASTROLABE GATEWAY BUTTON
+   Aspect-locked 420:108 container so every SVG arc & star stays crisp & true
+   ============================================================================ */
+.hub-btn {
+  position: relative;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(276px, 26.5vw, 412px);
+  aspect-ratio: 420 / 108;
+  isolation: isolate;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    transform 0.42s var(--ease-luxury),
+    opacity 0.46s var(--ease-luxury),
+    filter 0.42s var(--ease-luxury);
+  will-change: transform;
+}
+
+.hub-stage.is-ready .hub-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Gentle staggered entrance */
+.hub-btn--dark {
+  transition-delay: 0.06s;
+}
+.hub-stage.is-ready .hub-btn--dark {
+  transition-delay: 0s;
+}
+
+/* Subtle receding veil on the non-selected button when one is active */
+.hub-stage.is-ready .hub-actions.has-selection .hub-btn:not(.is-selected) {
+  opacity: 0.72;
+  transform: scale(0.96);
+  filter: saturate(0.84);
+}
+
+.hub-stage.is-ready .hub-actions.has-selection .hub-btn:not(.is-selected):hover,
+.hub-stage.is-ready .hub-actions.has-selection .hub-btn:not(.is-selected):focus-visible {
+  opacity: 0.98;
+  transform: translateY(-5px) scale(1.03);
+  filter: saturate(1.06);
+}
+
+/* Soft vertical ethereal light beacon rising behind active/hovered button */
+.hub-btn__beacon {
+  position: absolute;
+  left: 50%;
+  bottom: 24%;
+  width: 58%;
+  height: 185%;
+  transform: translateX(-50%) scaleY(0.75);
+  transform-origin: bottom center;
+  background: linear-gradient(
+    to top,
+    var(--btn-beacon) 0%,
+    color-mix(in srgb, var(--btn-beacon) 28%, transparent) 46%,
+    transparent 100%
+  );
+  filter: blur(22px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -3;
+  transition: opacity 0.48s var(--ease-luxury), transform 0.55s var(--ease-luxury);
+}
+
+/* Ambient elliptical pedestal halo grounding the plaque */
+.hub-btn__halo {
+  position: absolute;
+  inset: 6% 10%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, var(--btn-halo) 0%, transparent 72%);
+  filter: blur(18px);
+  opacity: 0.46;
+  transform: scale(0.96);
+  pointer-events: none;
+  z-index: -2;
+  transition: opacity 0.42s var(--ease-luxury), transform 0.48s var(--ease-luxury);
+}
+
+/* Slow-revolving celestial armillary astrolabe ring behind each button */
+.hub-btn__orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) scale(0.84);
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: -1;
+  filter: drop-shadow(0 0 8px var(--btn-halo));
+  transition:
+    opacity 0.48s var(--ease-luxury),
+    transform 0.58s var(--ease-luxury),
+    filter 0.48s var(--ease-luxury);
+}
+
+.hub-btn__ring-cw {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  animation: hubOrbitCW 42s linear infinite;
+}
+
+.hub-btn__ring-ccw {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  animation: hubOrbitCCW 32s linear infinite;
+}
+
+/* Frosted glass backdrop blur clipped neatly inside plaque */
+.hub-btn__glass {
+  position: absolute;
+  inset: 20.5% 13.6%;
+  clip-path: polygon(
+    10.5% 2%,
+    89.5% 2%,
+    100% 50%,
+    89.5% 98%,
+    10.5% 98%,
+    0% 50%
+  );
+  backdrop-filter: blur(13px) saturate(1.26);
+  -webkit-backdrop-filter: blur(13px) saturate(1.26);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Specular diagonal metallic light sweep ABOVE enamel plate, BELOW label */
+.hub-btn__sheen {
+  position: absolute;
+  inset: 21% 14.2%;
+  clip-path: polygon(
+    10.5% 2%,
+    89.5% 2%,
+    100% 50%,
+    89.5% 98%,
+    10.5% 98%,
+    0% 50%
+  );
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hub-btn__sheen::before {
+  content: '';
+  position: absolute;
+  inset: -45% -25%;
+  background: linear-gradient(
+    114deg,
+    transparent 35%,
+    var(--btn-sweep) 48%,
+    rgba(255, 255, 255, 0.56) 50.5%,
+    var(--btn-sweep) 53%,
+    transparent 65%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.8s var(--ease-luxury);
+}
+
+/* Sculpted SVG filigree frame */
+.hub-btn__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+  transition: filter 0.38s var(--ease-luxury);
+}
+
+.hub-btn__outer-stroke,
+.hub-btn__inner-stroke,
+.hub-btn__svg-fill,
+.hub-btn__lance {
+  transition:
+    opacity 0.35s ease,
+    stroke-width 0.35s ease,
+    filter 0.35s ease;
+}
+
+.hub-btn__gem {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.38s var(--ease-luxury), fill 0.32s ease, filter 0.32s ease;
+}
+
+/* Label + animated hairline underline rule */
+.hub-btn__content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 0.55dvh, 6px);
+  padding-top: 3px;
+  pointer-events: none;
+}
+
+.hub-btn__label {
+  font-family: var(--hub-font-display);
+  font-size: clamp(13px, 1.38vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em; /* optically centers text with letter-spacing */
+  line-height: 1;
+  white-space: nowrap;
+  background: linear-gradient(
+    to bottom,
+    var(--btn-text-top) 0%,
+    var(--btn-text-mid) 52%,
+    var(--btn-text-bot) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 12px var(--btn-text-glow));
+  transition:
+    letter-spacing 0.42s var(--ease-luxury),
+    text-indent 0.42s var(--ease-luxury),
+    filter 0.42s var(--ease-luxury);
+}
+
+/* Delicate engraved hairline rule with centered micro-diamond spark */
+.hub-btn__rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 68px;
+  opacity: 0.58;
+  transition: width 0.44s var(--ease-luxury), opacity 0.36s ease;
+}
+
+.hub-btn__rule-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--btn-rule));
+}
+
+.hub-btn__rule-line:last-child {
+  background: linear-gradient(to left, transparent, var(--btn-rule));
+}
+
+.hub-btn__rule-dot {
+  width: 4px;
+  height: 4px;
+  background: var(--btn-rule-dot);
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px var(--btn-halo);
+  transition: transform 0.38s var(--ease-luxury), box-shadow 0.38s ease;
+}
+
+/* ============================================================================
+   REALM THEME — LUMIÈRE (CAMPAGNE)
+   ============================================================================ */
+.hub-btn--light {
+  --btn-halo: var(--light-halo);
+  --btn-beacon: rgba(255, 214, 112, 0.34);
+  --btn-sweep: rgba(255, 240, 182, 0.36);
+  --btn-text-top: var(--light-text-top);
+  --btn-text-mid: var(--light-text-mid);
+  --btn-text-bot: var(--light-text-bot);
+  --btn-text-glow: rgba(255, 200, 84, 0.32);
+  --btn-rule: #f3c86b;
+  --btn-rule-dot: #fff5cc;
+}
+
+.hub-btn--light .hub-btn__frame {
+  filter:
+    drop-shadow(0 10px 22px rgba(14, 8, 2, 0.68))
+    drop-shadow(0 0 8px rgba(255, 206, 102, 0.18));
+}
+
+.hub-btn--light:hover .hub-btn__frame,
+.hub-btn--light:focus-visible .hub-btn__frame {
+  filter:
+    drop-shadow(0 12px 26px rgba(12, 7, 2, 0.78))
+    drop-shadow(0 0 18px rgba(255, 214, 114, 0.56));
+}
+
+.hub-btn--light.is-selected {
+  --btn-halo: var(--light-halo-strong);
+  --btn-text-glow: rgba(255, 226, 134, 0.85);
+  --btn-rule: #fff4c4;
+}
+
+.hub-btn--light.is-selected .hub-btn__frame {
+  filter:
+    drop-shadow(0 0 14px rgba(255, 228, 138, 0.82))
+    drop-shadow(0 0 32px rgba(255, 194, 78, 0.45))
+    drop-shadow(0 14px 28px rgba(10, 6, 2, 0.82));
+}
+
+/* ============================================================================
+   REALM THEME — OBSCURITÉ (HÉROS)
+   ============================================================================ */
+.hub-btn--dark {
+  --btn-halo: var(--dark-halo-violet);
+  --btn-beacon: rgba(128, 186, 255, 0.32);
+  --btn-sweep: rgba(176, 232, 255, 0.32);
+  --btn-text-top: var(--dark-text-top);
+  --btn-text-mid: var(--dark-text-mid);
+  --btn-text-bot: var(--dark-text-bot);
+  --btn-text-glow: rgba(120, 204, 255, 0.34);
+  --btn-rule: #9ed8ff;
+  --btn-rule-dot: #e0f5ff;
+}
+
+.hub-btn--dark .hub-btn__frame {
+  filter:
+    drop-shadow(0 10px 24px rgba(4, 3, 14, 0.76))
+    drop-shadow(0 0 10px rgba(138, 128, 255, 0.22));
+}
+
+.hub-btn--dark:hover .hub-btn__frame,
+.hub-btn--dark:focus-visible .hub-btn__frame {
+  filter:
+    drop-shadow(0 12px 26px rgba(4, 3, 16, 0.85))
+    drop-shadow(0 0 18px rgba(122, 208, 255, 0.58))
+    drop-shadow(0 0 30px rgba(162, 114, 255, 0.36));
+}
+
+.hub-btn--dark.is-selected {
+  --btn-halo: var(--dark-halo-strong);
+  --btn-text-glow: rgba(136, 222, 255, 0.88);
+  --btn-rule: #d6f4ff;
+}
+
+.hub-btn--dark.is-selected .hub-btn__frame {
+  filter:
+    drop-shadow(0 0 14px rgba(132, 218, 255, 0.85))
+    drop-shadow(0 0 34px rgba(164, 112, 255, 0.52))
+    drop-shadow(0 14px 28px rgba(4, 3, 14, 0.88));
+}
+
+/* ============================================================================
+   INTERACTIVE STATES — HOVER / FOCUS / ACTIVE / SELECTED
+   ============================================================================ */
+.hub-stage.is-ready .hub-btn:hover,
+.hub-stage.is-ready .hub-btn:focus-visible {
+  transform: translateY(-6px) scale(1.038);
+}
+
+.hub-btn:hover .hub-btn__sheen::before,
+.hub-btn:focus-visible .hub-btn__sheen::before {
+  transform: translateX(130%);
+}
+
+.hub-btn:hover .hub-btn__halo,
+.hub-btn:focus-visible .hub-btn__halo {
+  opacity: 0.92;
+  transform: scale(1.12);
+}
+
+.hub-btn:hover .hub-btn__beacon,
+.hub-btn:focus-visible .hub-btn__beacon {
+  opacity: 0.58;
+  transform: translateX(-50%) scaleY(1);
+}
+
+.hub-btn:hover .hub-btn__orbit,
+.hub-btn:focus-visible .hub-btn__orbit {
+  opacity: 0.72;
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.hub-btn:hover .hub-btn__label,
+.hub-btn:focus-visible .hub-btn__label {
+  letter-spacing: 0.33em;
+  text-indent: 0.33em;
+  filter:
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 18px var(--btn-text-glow));
+}
+
+.hub-btn:hover .hub-btn__rule,
+.hub-btn:focus-visible .hub-btn__rule {
+  width: 132px;
+  opacity: 0.96;
+}
+
+.hub-btn:hover .hub-btn__rule-dot,
+.hub-btn:focus-visible .hub-btn__rule-dot {
+  transform: rotate(45deg) scale(1.32);
+}
+
+.hub-btn:hover .hub-btn__inner-stroke,
+.hub-btn:focus-visible .hub-btn__inner-stroke {
+  opacity: 1;
+}
+
+.hub-btn:hover .hub-btn__gem,
+.hub-btn:focus-visible .hub-btn__gem {
+  transform: scale(1.24);
+  filter: brightness(1.22);
+}
+
+.hub-stage.is-ready .hub-btn:active {
+  transform: translateY(-2px) scale(0.992);
+  transition-duration: 0.08s;
+}
+
+/* Selected active state */
+.hub-stage.is-ready .hub-btn.is-selected {
+  transform: translateY(-7px) scale(1.052);
+}
+
+.hub-btn.is-selected .hub-btn__halo {
+  opacity: 1;
+  animation: hubSelectedGlow 2.4s ease-in-out infinite;
+}
+
+.hub-btn.is-selected .hub-btn__beacon {
+  opacity: 0.86;
+  transform: translateX(-50%) scaleY(1.12);
+}
+
+.hub-btn.is-selected .hub-btn__orbit {
+  opacity: 0.92;
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 0 14px var(--btn-halo));
+}
+
+.hub-btn.is-selected .hub-btn__ring-cw {
+  animation-duration: 18s;
+}
+
+.hub-btn.is-selected .hub-btn__ring-ccw {
+  animation-duration: 14s;
+}
+
+.hub-btn.is-selected .hub-btn__outer-stroke {
+  stroke-width: 2.15;
+}
+
+.hub-btn.is-selected .hub-btn__inner-stroke {
+  opacity: 1;
+  stroke-width: 1.05;
+}
+
+.hub-btn.is-selected .hub-btn__gem {
+  transform: scale(1.36);
+  filter: brightness(1.35) drop-shadow(0 0 6px #ffffff);
+}
+
+.hub-btn.is-selected .hub-btn__label {
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+}
+
+.hub-btn.is-selected .hub-btn__rule {
+  width: 156px;
+  opacity: 1;
+}
+
+.hub-btn.is-selected .hub-btn__rule-dot {
+  transform: rotate(45deg) scale(1.45);
+  box-shadow: 0 0 10px #ffffff, 0 0 18px var(--btn-halo);
+}
+
+/* Accessible crisp focus-visible outline glow */
+.hub-btn:focus-visible .hub-btn__frame {
+  filter:
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.92))
+    drop-shadow(0 0 22px var(--btn-halo));
+}
+
+@keyframes hubOrbitCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hubOrbitCCW {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes hubSelectedGlow {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1.08);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+}
+
+/* ============================================================================
+   RESPONSIVE ADAPTATION (Compact Browser Windows, Tablets & Mobile)
+   ============================================================================ */
+@media (max-width: 1024px) {
+  .hub-actions {
+    padding: 0 clamp(8px, 2.5vw, 32px);
+    bottom: clamp(16px, 5.4dvh, 48px);
+  }
+
+  .hub-btn {
+    width: clamp(232px, 41vw, 330px);
+  }
+
+  .hub-btn__label {
+    font-size: clamp(11.5px, 1.85vw, 17px);
+    letter-spacing: 0.23em;
+    text-indent: 0.23em;
+  }
+
+  .hub-btn:hover .hub-btn__rule,
+  .hub-btn.is-selected .hub-btn__rule {
+    width: 96px;
+  }
+}
+
+@media (max-width: 580px) {
+  .hub-actions {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    bottom: clamp(18px, 5.5dvh, 42px);
+    padding: 0 12px;
+  }
+
+  .hub-btn {
+    width: min(336px, 90vw);
+  }
+
+  .hub-btn__orbit {
+    width: 42%;
+  }
+
+  .hub-btn__label {
+    font-size: 14px;
+    letter-spacing: 0.26em;
+    text-indent: 0.26em;
+  }
+}
+
+@media (max-height: 480px) {
+  .hub-actions {
+    bottom: 10px;
+    padding: 0 18px;
+  }
+
+  .hub-btn {
+    width: clamp(220px, 34vw, 290px);
+  }
+
+  .hub-btn__label {
+    font-size: 12px;
+  }
+
+  .hub-btn__rule {
+    display: none;
+  }
+}
+
+/* ── #067 Refined gilded pixel-art corner accents on CAMPAGNE & HÉROS plaques ── */
+.hub-btn__px-border {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.72;
+  transition: opacity 280ms ease, filter 280ms ease;
+}
+
+.hub-btn--light .hub-btn__px-border .px-rim {
+  fill: #ffe28a;
+}
+
+.hub-btn--light .hub-btn__px-border .px-gem {
+  fill: #fffbe0;
+}
+
+.hub-btn--dark .hub-btn__px-border .px-rim {
+  fill: #b8c8ff;
+}
+
+.hub-btn--dark .hub-btn__px-border .px-gem {
+  fill: #8ef2ff;
+}
+
+.hub-btn:hover .hub-btn__px-border,
+.hub-btn.is-selected .hub-btn__px-border {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(255, 232, 150, 0.75));
+}
+
+.hub-btn--dark:hover .hub-btn__px-border,
+.hub-btn--dark.is-selected .hub-btn__px-border {
+  filter: drop-shadow(0 0 4px rgba(142, 240, 255, 0.8));
+}
+
+/* ── #057 Cinematic plunging zoom toward chosen realm on click ── */
+.hub-stage.is-plunging .hub-actions {
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.hub-stage.is-plunging .hub-vignette {
+  transition: opacity 320ms ease, background 320ms ease;
+}
+
+.hub-stage.is-plunging--light .hub-vignette {
+  background: radial-gradient(circle at 26% 48%, rgba(255, 224, 134, 0.14), rgba(16, 10, 4, 0.62) 78%);
+}
+
+.hub-stage.is-plunging--dark .hub-vignette {
+  background: radial-gradient(circle at 74% 48%, rgba(128, 200, 255, 0.14), rgba(6, 5, 18, 0.68) 78%);
+}
+

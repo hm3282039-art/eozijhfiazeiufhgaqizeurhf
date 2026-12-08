@@ -1,0 +1,31 @@
+:root {
+  /* Core atmosphere */
+  --hub-bg-fallback: #100d1e;
+  --hub-font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+
+  /* Realm: Lumière (CAMPAGNE) — sunlit marble & burnished champagne gold */
+  --light-gold-white: #fffdf5;
+  --light-gold-bright: #fff0b8;
+  --light-gold: #f0bf59;
+  --light-gold-deep: #b37a20;
+  --light-halo: rgba(255, 204, 96, 0.45);
+  --light-halo-strong: rgba(255, 224, 134, 0.85);
+  --light-text-top: #ffffff;
+  --light-text-mid: #ffefc4;
+  --light-text-bot: #e3aa42;
+
+  /* Realm: Obscurité (HÉROS) — obsidian amethyst & sapphire starlight */
+  --dark-ice-white: #f5fbff;
+  --dark-cyan-bright: #c4f0ff;
+  --dark-cyan: #76ccff;
+  --dark-violet: #b08cff;
+  --dark-halo: rgba(122, 180, 255, 0.44);
+  --dark-halo-violet: rgba(164, 114, 255, 0.48);
+  --dark-halo-strong: rgba(138, 218, 255, 0.86);
+  --dark-text-top: #ffffff;
+  --dark-text-mid: #e0f2ff;
+  --dark-text-bot: #a6b4ff;
+
+  /* Motion */
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+}

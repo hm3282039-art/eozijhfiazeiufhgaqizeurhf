@@ -1,0 +1,603 @@
+:root {
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --glass-bg: rgba(11, 10, 24, 0.72);
+  --glass-bg-deep: rgba(7, 6, 17, 0.86);
+  --glass-border: rgba(255, 244, 214, 0.22);
+  --screen-accent: #f0bf59;
+  --screen-accent-soft: rgba(240, 191, 89, 0.28);
+}
+
+/* Router container & silky cross-fade veil */
+.app-screen-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app-transition-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(30, 22, 54, 0.96) 0%,
+    rgba(6, 4, 15, 0.995) 68%
+  );
+  transition: opacity 210ms var(--ease-luxury);
+}
+
+.app-transition-veil.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* #050 Pixel-art Astrolabe ring opening/closing screen transition */
+.astro-veil-core {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  transform: scale(1.65) rotate(-28deg);
+  opacity: 0;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.app-transition-veil.is-visible .astro-veil-core {
+  transform: scale(1) rotate(0deg);
+  opacity: 1;
+}
+
+.astro-ring,
+.astro-sun {
+  position: absolute;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.astro-ring--outer {
+  filter: drop-shadow(0 0 14px rgba(245, 199, 98, 0.72));
+  transition: transform 260ms ease-out;
+  transform: rotate(-45deg);
+}
+
+.app-transition-veil.is-visible .astro-ring--outer {
+  transform: rotate(35deg);
+}
+
+.astro-ring--inner {
+  filter: drop-shadow(0 0 12px rgba(154, 234, 255, 0.72));
+  transition: transform 260ms ease-out;
+  transform: rotate(55deg) scale(0.75);
+}
+
+.app-transition-veil.is-visible .astro-ring--inner {
+  transform: rotate(-35deg) scale(1);
+}
+
+.astro-sun {
+  filter: drop-shadow(0 0 12px rgba(255, 244, 196, 0.9));
+}
+
+/* Generic utility */
+.is-hidden {
+  display: none !important;
+}
+
+/* Shared fullscreen shell for HÉROS, CAMPAGNE & COMBAT */
+.screen-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #f7f3ea;
+  animation: screen-fade-in 380ms var(--ease-luxury) both;
+}
+
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.screen-backdrop {
+  position: absolute;
+  inset: -18px;
+  z-index: 0;
+  background-size: cover;
+  background-position: 50% 26%;
+  filter: blur(11px) brightness(0.42) saturate(1.1);
+  transform: scale(1.04);
+}
+
+.screen-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+}
+
+/* Reusable sculpted top navigation bar */
+.rpg-topbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: clamp(10px, 1.8vh, 18px) clamp(14px, 2.4vw, 30px);
+  background: linear-gradient(180deg, rgba(6, 5, 16, 0.88) 0%, rgba(6, 5, 16, 0.34) 76%, rgba(6, 5, 16, 0) 100%);
+  flex-shrink: 0;
+}
+
+.rpg-topbar::after {
+  content: '';
+  position: absolute;
+  left: clamp(24px, 5vw, 84px);
+  right: clamp(24px, 5vw, 84px);
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--screen-accent) 42%, transparent) 24%,
+    color-mix(in srgb, var(--screen-accent) 70%, #ffffff) 50%,
+    color-mix(in srgb, var(--screen-accent) 42%, transparent) 76%,
+    transparent 100%
+  );
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.rpg-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px 0 13px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--screen-accent) 46%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #fff6e0;
+  transition: transform 200ms var(--ease-luxury), border-color 200ms, box-shadow 200ms, background 200ms;
+}
+
+.rpg-back-btn:hover {
+  transform: translateX(-2px);
+  border-color: var(--screen-accent);
+  background: rgba(18, 16, 36, 0.88);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px var(--screen-accent-soft);
+}
+
+.rpg-back-btn:active {
+  transform: scale(0.97);
+}
+
+.rpg-back-arrow {
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--screen-accent);
+  margin-top: -2px;
+}
+
+.rpg-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.rpg-topbar-title h1 {
+  font-size: clamp(1rem, 1.9vw, 1.38rem);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  background: linear-gradient(180deg, #ffffff 0%, #fff2d0 55%, var(--screen-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75));
+}
+
+.rpg-title-rule {
+  display: block;
+  width: clamp(24px, 4vw, 68px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--screen-accent), transparent);
+  opacity: 0.72;
+}
+
+.rpg-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rpg-gold-pill,
+.rpg-shard-pill,
+.rpg-power-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 240, 200, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.rpg-shard-pill {
+  border-color: rgba(168, 134, 255, 0.42);
+}
+
+.rpg-shard-pill .rpg-pill-val {
+  color: #d6c8ff;
+  text-shadow: 0 0 10px rgba(130, 210, 255, 0.35);
+}
+
+.rpg-shard-gem {
+  display: inline-block;
+  width: 11px;
+  height: 14px;
+  clip-path: polygon(50% 0%, 100% 38%, 78% 100%, 22% 100%, 0% 38%);
+  background: linear-gradient(155deg, #ffffff 0%, #86ecff 34%, #b378ff 72%, #4a2499 100%);
+  filter: drop-shadow(0 0 6px rgba(152, 128, 255, 0.85));
+  flex-shrink: 0;
+}
+
+.gear-px-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+}
+
+.rpg-power-pill.is-clickable {
+  transition: border-color 180ms, transform 180ms var(--ease-luxury), box-shadow 180ms;
+}
+
+.rpg-power-pill.is-clickable:hover {
+  border-color: var(--screen-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 14px var(--screen-accent-soft);
+}
+
+.rpg-pill-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(235, 230, 248, 0.68);
+}
+
+.rpg-pill-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff6dc;
+}
+
+.rpg-gold-pill .rpg-pill-val {
+  color: #ffe28a;
+}
+
+.rpg-gold-gem {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fff9d6 0%, #f5c352 48%, #9c6214 100%);
+  border: 1px solid #fff6cf;
+  box-shadow: 0 0 10px rgba(245, 195, 82, 0.72);
+  flex-shrink: 0;
+}
+
+/* Smoked glass luxury panel with double metallic hairline & subtle corner filigree */
+.rpg-panel {
+  position: relative;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--screen-accent) 16%, transparent) 0%, transparent 28%),
+    linear-gradient(315deg, color-mix(in srgb, var(--screen-accent) 10%, transparent) 0%, transparent 26%),
+    linear-gradient(165deg, rgba(16, 13, 34, 0.84) 0%, rgba(8, 7, 21, 0.93) 100%);
+  backdrop-filter: blur(22px) saturate(1.22);
+  -webkit-backdrop-filter: blur(22px) saturate(1.22);
+  border: 1px solid color-mix(in srgb, var(--screen-accent) 54%, rgba(255, 255, 255, 0.16));
+  border-radius: 14px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.7),
+    0 0 28px color-mix(in srgb, var(--screen-accent) 12%, transparent),
+    inset 0 1px 0 rgba(255, 248, 224, 0.24),
+    inset 0 -1px 0 rgba(255, 248, 224, 0.08),
+    inset 0 0 0 4px rgba(255, 244, 214, 0.03);
+}
+
+.rpg-panel::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--screen-accent) 18%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Primary luxury metallic CTA button */
+.rpg-cta-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  transition: transform 200ms var(--ease-luxury), box-shadow 220ms, filter 200ms;
+}
+
+.rpg-cta-btn.is-affordable {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--screen-accent) 92%, #ffffff) 0%,
+    var(--screen-accent) 52%,
+    color-mix(in srgb, var(--screen-accent) 62%, #1d1208) 100%
+  );
+  border-color: color-mix(in srgb, var(--screen-accent) 45%, #ffffff);
+  color: #16100a;
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.45),
+    0 0 24px color-mix(in srgb, var(--screen-accent) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68);
+}
+
+.rpg-cta-btn.is-affordable::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  width: 45%;
+  transform: skewX(-24deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transition: left 550ms var(--ease-luxury);
+}
+
+.rpg-cta-btn.is-affordable:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.52),
+    0 0 34px color-mix(in srgb, var(--screen-accent) 62%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.rpg-cta-btn.is-affordable:hover::after {
+  left: 120%;
+}
+
+.rpg-cta-btn.is-affordable:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.rpg-cta-btn.is-shard-cta.is-affordable {
+  background: linear-gradient(180deg, #b8f1ff 0%, #9f7eff 48%, #512ea8 100%);
+  border-color: #dcf7ff;
+  color: #100824;
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.48),
+    0 0 28px rgba(154, 120, 255, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.rpg-cta-btn.is-max {
+  background: linear-gradient(180deg, rgba(130, 255, 206, 0.16), rgba(30, 74, 62, 0.26));
+  border-color: rgba(130, 255, 206, 0.48);
+  color: #a6ffe0;
+}
+
+.rpg-cta-btn:disabled {
+  cursor: not-allowed;
+}
+
+.rpg-cta-cost {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(12, 8, 22, 0.22);
+  letter-spacing: 0.08em;
+}
+
+.rpg-cta-btn:disabled .rpg-cta-cost {
+  color: #ff9eb0;
+  background: rgba(255, 90, 120, 0.14);
+}
+
+.rpg-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 245, 224, 0.24);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #f3ecdf;
+  transition: background 180ms, border-color 180ms, transform 180ms var(--ease-luxury);
+}
+
+.rpg-ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--screen-accent);
+  transform: translateY(-1px);
+}
+
+/* Keyboard accessible focus ring */
+.rpg-back-btn:focus-visible,
+.rpg-cta-btn:focus-visible,
+.rpg-ghost-btn:focus-visible,
+.roster-card:focus-visible,
+.ch-pill:focus-visible,
+.stage-node:focus-visible,
+.ulti-card:focus-visible,
+.battle-ctrl-btn:focus-visible,
+.insp-tab:focus-visible,
+.stage-gear-slot:focus-visible,
+.rpg-multi-btn:focus-visible {
+  outline: 2px solid var(--screen-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .rpg-title-rule {
+    display: none;
+  }
+  .rpg-power-pill,
+  .rpg-pref-btn {
+    display: none;
+  }
+  .rpg-back-btn {
+    padding: 0 12px 0 10px;
+    font-size: 0.7rem;
+  }
+}
+
+/* ==========================================================================
+   #044 Graphics Quality & #045 Pixel Crisp Topbar Controls (never on Hub!)
+   ========================================================================== */
+.rpg-pref-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(12, 10, 26, 0.74);
+  border: 1px solid rgba(255, 240, 206, 0.22);
+  color: rgba(235, 229, 214, 0.8);
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  transition: border-color 150ms, color 150ms, background 150ms, box-shadow 150ms;
+}
+
+.rpg-pref-btn:hover {
+  border-color: rgba(245, 199, 98, 0.65);
+  color: #fff6dc;
+}
+
+.rpg-pref-btn.is-active {
+  border-color: #f5c762;
+  background: rgba(245, 199, 98, 0.16);
+  color: #ffe89e;
+  box-shadow: 0 0 12px rgba(245, 199, 98, 0.28);
+}
+
+/* #045 Crisp nearest-neighbor mode across sprites, canvases & cut-ins */
+body.is-pixel-crisp canvas,
+body.is-pixel-crisp .hero-main-sprite,
+body.is-pixel-crisp .hero-mirror-sprite,
+body.is-pixel-crisp .dossier-preview-sprite,
+body.is-pixel-crisp .ulti-card-thumb img,
+body.is-pixel-crisp .roster-thumb img,
+body.is-pixel-crisp .enemy-chip img,
+body.is-pixel-crisp .cutin-portrait-wrap img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* #044 Low graphics quality saves blur/shadow GPU cost */
+body[data-gfx="low"] .screen-ambient-canvas {
+  opacity: 0.35;
+}
+body[data-gfx="low"] .rpg-panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ==========================================================================
+   #047 Diagonal golden / prismatic leaf glint every 5s on Legendary & Mythic cards
+   ========================================================================== */
+.rarity-legendary,
+.rarity-mythic {
+  position: relative;
+  overflow: hidden;
+}
+
+.rarity-legendary::after,
+.rarity-mythic::after {
+  content: '';
+  position: absolute;
+  inset: -40% -70%;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 246, 200, 0.06) 44%,
+    rgba(255, 232, 128, 0.42) 50%,
+    rgba(255, 246, 200, 0.06) 56%,
+    transparent 62%
+  );
+  transform: translateX(-65%);
+  animation: rare-card-sheen 5.2s ease-in-out infinite;
+}
+
+.rarity-mythic::after {
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 224, 118, 0.16) 42%,
+    rgba(255, 132, 198, 0.44) 48%,
+    rgba(126, 240, 255, 0.48) 52%,
+    rgba(202, 152, 255, 0.18) 58%,
+    transparent 66%
+  );
+  animation-duration: 4.6s;
+}
+
+@keyframes rare-card-sheen {
+  0%, 72% {
+    transform: translateX(-72%);
+    opacity: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+  96% {
+    transform: translateX(72%);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(78%);
+    opacity: 0;
+  }
+}

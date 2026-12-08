@@ -1,0 +1,153 @@
+import type { HeroId } from '../core/types';
+
+export const MAX_ULTI_LEVEL = 10;
+
+const SHARD_COSTS: readonly number[] = [
+  10, // Lv 1 → 2
+  16, // Lv 2 → 3
+  24, // Lv 3 → 4
+  34, // Lv 4 → 5
+  46, // Lv 5 → 6
+  62, // Lv 6 → 7
+  80, // Lv 7 → 8
+  102, // Lv 8 → 9
+  130, // Lv 9 → 10
+];
+
+export function clampUltiLevel(lv: number): number {
+  if (!Number.isFinite(lv)) return 1;
+  return Math.max(1, Math.min(MAX_ULTI_LEVEL, Math.floor(lv)));
+}
+
+/** Cost in Éclats Astraux to upgrade from `level` to `level + 1` (0 when maxed). */
+export function getUltiUpgradeCost(level: number): number {
+  const lv = clampUltiLevel(level);
+  if (lv >= MAX_ULTI_LEVEL) return 0;
+  return SHARD_COSTS[lv - 1] ?? 130;
+}
+
+export interface UltiMetrics {
+  level: number;
+  maxLevel: number;
+  isMax: boolean;
+  upgradeCost: number;
+  powerBonus: number;
+  // Séra — Égide du Zénith
+  shieldPct: number; // 0..1 of Séra's maxHp
+  solarDmgMult: number; // x ATK
+  stunBoss: number; // seconds
+  stunNormal: number; // seconds
+  // Vélian — Faille Astrale (6 hits + 1 finisher)
+  riftHitMult: number; // x ATK per hit
+  riftFinisherRatio: number; // 7th slash multiplier over riftHitMult
+  // Élya — Aube Fracturée
+  healPct: number; // 0..1 of ally maxHp
+  revivePct: number; // 0..1 of fallen ally maxHp
+  atkBuffMult: number; // e.g. 1.40 = +40% ATK
+  hasteMult: number; // e.g. 1.32 = +32% attack speed
+  buffDuration: number; // seconds
+}
+
+export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetrics {
+  const lv = clampUltiLevel(rawLevel);
+  const rank = lv - 1; // 0..9
+  const isMax = lv >= MAX_ULTI_LEVEL;
+
+  // Power boost rewards upgrading Ultimates right in the squad counter
+  const powerBonus = rank * 115 + (heroId === 'velian' ? rank * 10 : 0);
+
+  return {
+    level: lv,
+    maxLevel: MAX_ULTI_LEVEL,
+    isMax,
+    upgradeCost: getUltiUpgradeCost(lv),
+    powerBonus,
+    // Séra
+    shieldPct: 0.45 + rank * 0.055, // 45% → 94.5%
+    solarDmgMult: 2.5 + rank * 0.34, // 250% → 556% ATK
+    stunBoss: +(2.9 + rank * 0.15).toFixed(2), // 2.9s → 4.25s
+    stunNormal: +(3.2 + rank * 0.18).toFixed(2),
+    // Vélian
+    riftHitMult: 1.15 + rank * 0.14, // 115% → 241% ATK × 6 + final
+    riftFinisherRatio: 1.75 + rank * 0.08, // 1.75× → 2.47×
+    // Élya
+    healPct: 0.54 + rank * 0.05, // 54% → 99% PV
+    revivePct: 0.55 + rank * 0.05, // 55% → 100% PV
+    atkBuffMult: 1.4 + rank * 0.04, // +40% → +76% ATK
+    hasteMult: 1.32 + rank * 0.03, // +32% → +59% VIT
+    buffDuration: +(8.0 + rank * 0.4).toFixed(1), // 8.0s → 11.6s
+  };
+}
+
+export interface UltiStatLine {
+  label: string;
+  current: string;
+  next?: string;
+}
+
+export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatLine[] {
+  const cur = computeUltiMetrics(heroId, rawLevel);
+  const nxt = cur.isMax ? null : computeUltiMetrics(heroId, cur.level + 1);
+
+  if (heroId === 'sera') {
+    return [
+      {
+        label: 'Bouclier d’équipe',
+        current: `${Math.round(cur.shieldPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.shieldPct * 100)}%` : undefined,
+      },
+      {
+        label: 'Onde solaire (zone)',
+        current: `${Math.round(cur.solarDmgMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.solarDmgMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Étourdissement Boss',
+        current: `${cur.stunBoss.toFixed(1)} s`,
+        next: nxt ? `${nxt.stunBoss.toFixed(1)} s` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'velian') {
+    const curTotal = Math.round(cur.riftHitMult * (6 + cur.riftFinisherRatio) * 100);
+    const nxtTotal = nxt ? Math.round(nxt.riftHitMult * (6 + nxt.riftFinisherRatio) * 100) : 0;
+    return [
+      {
+        label: 'Par entaille (×6)',
+        current: `${Math.round(cur.riftHitMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.riftHitMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Entaille finale (7ᵉ)',
+        current: `${Math.round(cur.riftHitMult * cur.riftFinisherRatio * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.riftHitMult * nxt.riftFinisherRatio * 100)}%` : undefined,
+      },
+      {
+        label: 'Dégâts totaux',
+        current: `${curTotal}% ATK`,
+        next: nxt ? `${nxtTotal}%` : undefined,
+      },
+    ];
+  }
+
+  return [
+    {
+      label: 'Soin global',
+      current: `${Math.round(cur.healPct * 100)}% PV`,
+      next: nxt ? `${Math.round(nxt.healPct * 100)}%` : undefined,
+    },
+    {
+      label: 'Bonus ATK & VIT',
+      current: `+${Math.round((cur.atkBuffMult - 1) * 100)}% / +${Math.round((cur.hasteMult - 1) * 100)}%`,
+      next: nxt
+        ? `+${Math.round((nxt.atkBuffMult - 1) * 100)}% / +${Math.round((nxt.hasteMult - 1) * 100)}%`
+        : undefined,
+    },
+    {
+      label: 'Durée du chant',
+      current: `${cur.buffDuration.toFixed(1)} s`,
+      next: nxt ? `${nxt.buffDuration.toFixed(1)} s` : undefined,
+    },
+  ];
+}
