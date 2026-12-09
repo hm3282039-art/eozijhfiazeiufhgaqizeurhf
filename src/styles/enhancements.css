@@ -1874,3 +1874,69 @@
   padding: 5px;
   font-size: 9px;
 }
+
+/* ── Dedicated top-level Invocation tab (Héros / Invocation) ───────────────── */
+.heroes-mode-tabs {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 16px 4px;
+  flex-shrink: 0;
+}
+.heroes-mode-tab {
+  min-width: 160px;
+  padding: 9px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(10, 10, 28, 0.58);
+  color: rgba(235, 230, 246, 0.66);
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  cursor: pointer;
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+}
+.heroes-mode-tab:hover {
+  color: #fff;
+  border-color: rgba(255, 225, 150, 0.55);
+  transform: translateY(-1px);
+}
+.heroes-mode-tab.is-active {
+  color: #fff2c4;
+  border-color: rgba(255, 215, 125, 0.82);
+  background: linear-gradient(180deg, rgba(245, 199, 98, 0.3), rgba(105, 66, 18, 0.52));
+  box-shadow: 0 0 18px rgba(245, 199, 98, 0.2), inset 0 0 14px rgba(255, 236, 170, 0.08);
+}
+.heroes-summon-tab {
+  position: relative;
+  z-index: 8;
+  flex: 1;
+  min-height: 0;
+  width: min(1220px, 96vw);
+  margin: 0 auto;
+  padding: 0 0 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 215, 135, 0.45) transparent;
+}
+.heroes-summon-tab .sum-modal.is-embedded {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 18px clamp(14px, 2.5vw, 28px) 28px;
+  border-radius: 16px;
+}
+.heroes-summon-tab .sum-head h2 {
+  font-size: clamp(22px, 3vw, 34px);
+}
+.heroes-summon-tab .sum-result {
+  min-height: 0;
+}
+@media (max-width: 680px) {
+  .heroes-mode-tabs { padding: 6px 10px 3px; }
+  .heroes-mode-tab { min-width: 0; flex: 1; padding: 8px 10px; font-size: 10px; }
+  .heroes-summon-tab { width: 100%; }
+}

@@ -57,7 +57,7 @@ export interface SummonView {
   unlockedHeroes: HeroId[];
 }
 
-export function renderSummonModalHtml(view: SummonView): string {
+export function renderSummonModalHtml(view: SummonView, embedded = false): string {
   const rates = SUMMON_RARITY_RATES.map(
     (r) => `
       <div class="sum-rate" style="--rar-color:${r.color}">
@@ -98,14 +98,14 @@ export function renderSummonModalHtml(view: SummonView): string {
   }).join('');
 
   return `
-    <div class="sum-modal">
+    <div class="sum-modal${embedded ? ' is-embedded' : ''}">
       <div class="sum-head">
         <div>
           <span class="sum-kicker">PORTAIL D’INVOCATION</span>
           <h2>LE SOLEIL FENDU</h2>
           <p>Invoque les 5 héros · Taux UR 2% · Pity SSR ${SUMMON_PITY_SSR} / UR ${SUMMON_PITY_UR}</p>
         </div>
-        <button type="button" class="rpg-back-btn" data-sum-close>✕ FERMER</button>
+        ${embedded ? '' : '<button type="button" class="rpg-back-btn" data-sum-close>✕ FERMER</button>'}
       </div>
       <div class="sum-rates">${rates}</div>
       <div class="sum-pity">

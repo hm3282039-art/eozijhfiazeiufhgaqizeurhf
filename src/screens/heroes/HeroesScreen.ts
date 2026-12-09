@@ -45,6 +45,7 @@ import {
 import type { SummonMultiResult } from '../../data/summonData';
 
 type InspectorTab = 'hero' | 'ulti' | 'awaken' | 'gear';
+type HeroesScreenMode = 'heroes' | 'summon';
 
 /**
  * Hero Sanctuary screen ("HÉROS") — stands each HD pixel-art hero over the
@@ -56,6 +57,7 @@ export class HeroesScreen implements ScreenController {
   private readonly navigate: (next: ScreenRoute) => void;
   private selectedId: HeroId;
   private activeTab: InspectorTab;
+  private activeMode: HeroesScreenMode = 'heroes';
   private activeSlot: EquipmentSlot;
   private rarityFilter: EquipmentRarity | 'all' = 'all';
   private lastChest: ChestRevealState | null = null;
@@ -115,7 +117,7 @@ export class HeroesScreen implements ScreenController {
           sfx.playBack();
           return;
         }
-        for (const role of ['summon-overlay', 'ranking-overlay', 'codex-overlay']) {
+        for (const role of ['ranking-overlay', 'codex-overlay']) {
           const ov = this.rootEl?.querySelector<HTMLElement>(`[data-role="${role}"]`);
           if (ov && !ov.classList.contains('is-hidden')) {
             ov.classList.add('is-hidden');
@@ -124,11 +126,22 @@ export class HeroesScreen implements ScreenController {
             return;
           }
         }
+        if (this.activeMode === 'summon') {
+          sfx.playBack();
+          this.setScreenMode('heroes');
+          return;
+        }
         sfx.playBack();
         this.navigate({ name: 'hub' });
-      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
+      } else if (
+        this.activeMode === 'heroes' &&
+        (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft')
+      ) {
         this.cycleHero(-1);
-      } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
+      } else if (
+        this.activeMode === 'heroes' &&
+        (ev.key === 'ArrowDown' || ev.key === 'ArrowRight')
+      ) {
         this.cycleHero(1);
       }
     };
@@ -180,7 +193,16 @@ export class HeroesScreen implements ScreenController {
         </div>
       </header>
 
-      <main class="heroes-layout">
+      <nav class="heroes-mode-tabs" role="tablist" aria-label="Sections Héros">
+        <button type="button" class="heroes-mode-tab is-active" role="tab" aria-selected="true" data-mode-tab="heroes">
+          🦸 HÉROS
+        </button>
+        <button type="button" class="heroes-mode-tab" role="tab" aria-selected="false" data-mode-tab="summon">
+          🌟 INVOCATION
+        </button>
+      </nav>
+
+      <main class="heroes-layout" data-role="heroes-main">
         <!-- Left Roster Rail -->
         <aside class="heroes-roster" aria-label="Escouade">
           <div class="heroes-roster-head">ESCOUADE ACTIVE · 3/3</div>
@@ -334,6 +356,9 @@ export class HeroesScreen implements ScreenController {
         </section>
       </main>
 
+      <!-- Dedicated Invocation tab (full page, not a modal) -->
+      <section class="heroes-summon-tab is-hidden" data-role="summon-tab" aria-label="Invocation"></section>
+
       <!-- #091 + #099 Squad Composition & Familiar Modal -->
       <div class="sc-overlay is-hidden" data-role="squad-overlay"></div>
 
@@ -343,8 +368,7 @@ export class HeroesScreen implements ScreenController {
       <!-- #075 Squad Comparator Modal -->
       <div class="sc-overlay is-hidden" data-role="compare-overlay"></div>
 
-      <!-- Invocation gacha, World Ranking & full Codex -->
-      <div class="sc-overlay is-hidden" data-role="summon-overlay"></div>
+      <!-- World Ranking & full Codex -->
       <div class="sc-overlay is-hidden" data-role="ranking-overlay"></div>
       <div class="sc-overlay is-hidden" data-role="codex-overlay"></div>
 
@@ -416,8 +440,17 @@ export class HeroesScreen implements ScreenController {
     el.querySelector('[data-role="compare-squad"]')?.addEventListener('click', () => {
       this.openSquadCompareModal();
     });
+    el.querySelectorAll<HTMLButtonElement>('[data-mode-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.modeTab === 'summon' ? 'summon' : 'heroes';
+        if (mode === this.activeMode) return;
+        sfx.playClick();
+        this.setScreenMode(mode);
+      });
+    });
     el.querySelector('[data-role="open-summon"]')?.addEventListener('click', () => {
-      this.openSummonModal();
+      if (this.activeMode !== 'summon') sfx.playClick();
+      this.setScreenMode('summon');
     });
     el.querySelector('[data-role="open-ranking"]')?.addEventListener('click', () => {
       this.openRankingModal();
@@ -745,57 +778,74 @@ export class HeroesScreen implements ScreenController {
     };
   }
 
-  /** Gacha summon portal: R / SR / SSR / UR with SSR 30 & UR 50 pity. */
-  private openSummonModal(result?: SummonMultiResult): void {
+  /** Switches between the hero sanctuary and the dedicated Invocation tab. */
+  private setScreenMode(mode: HeroesScreenMode, result?: SummonMultiResult): void {
     const el = this.rootEl;
     if (!el) return;
-    const overlay = el.querySelector<HTMLElement>('[data-role="summon-overlay"]');
-    if (!overlay) return;
-    const save = playerStore.snapshot;
-    overlay.innerHTML = renderSummonModalHtml({
-      shards: save.astralShards,
-      pity: save.summonPity,
-      pityUr: save.summonPityUr,
-      totalSummons: save.totalSummons,
-      unlockedHeroes: playerStore.getUnlockedHeroes(),
+    this.activeMode = mode;
+
+    const main = el.querySelector<HTMLElement>('[data-role="heroes-main"]');
+    const summonTab = el.querySelector<HTMLElement>('[data-role="summon-tab"]');
+    main?.classList.toggle('is-hidden', mode === 'summon');
+    summonTab?.classList.toggle('is-hidden', mode !== 'summon');
+
+    el.querySelectorAll<HTMLButtonElement>('[data-mode-tab]').forEach((btn) => {
+      const active = btn.dataset.modeTab === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
+
+    const title = el.querySelector<HTMLElement>('.rpg-topbar-title h1');
+    if (title) title.textContent = mode === 'summon' ? 'INVOCATION' : 'HÉROS';
+
+    if (mode === 'summon') this.renderSummonTab(result);
+  }
+
+  /** Dedicated Invocation tab: rates, pity, wallet, summon buttons and inline results. */
+  private renderSummonTab(result?: SummonMultiResult): void {
+    const el = this.rootEl;
+    if (!el) return;
+    const host = el.querySelector<HTMLElement>('[data-role="summon-tab"]');
+    if (!host) return;
+    const save = playerStore.snapshot;
+    host.innerHTML = renderSummonModalHtml(
+      {
+        shards: save.astralShards,
+        pity: save.summonPity,
+        pityUr: save.summonPityUr,
+        totalSummons: save.totalSummons,
+        unlockedHeroes: playerStore.getUnlockedHeroes(),
+      },
+      true,
+    );
     if (result) {
-      const resultEl = overlay.querySelector<HTMLElement>('[data-sum-result]');
+      const resultEl = host.querySelector<HTMLElement>('[data-sum-result]');
       if (resultEl) resultEl.innerHTML = renderSummonResultsHtml(result);
     }
-    overlay.classList.remove('is-hidden');
-    sfx.playClick();
 
-    const close = () => {
-      overlay.classList.add('is-hidden');
-      overlay.innerHTML = '';
-    };
-
-    overlay.onclick = (ev) => {
+    host.onclick = (ev) => {
       const t = ev.target as HTMLElement | null;
       if (!t) return;
-      if (t === overlay || t.closest('[data-sum-close]')) {
-        sfx.playBack();
-        close();
-        return;
-      }
       const btn = t.closest<HTMLButtonElement>('[data-summon]');
       if (!btn || btn.disabled) return;
-      const count = btn.dataset.summon === '10' ? 10 : 1;
-      const res = playerStore.summonHeroes(count);
-      if (!res.ok) {
-        this.showHeroToast('✦ Pas assez d’Éclats Astraux — gagne-en en Campagne !');
-        sfx.playBack();
-        return;
-      }
-      sfx.playChestClaim();
-      this.openSummonModal(res.result);
-      this.syncView();
-      if (res.result.newHeroes.length > 0) {
-        const names = res.result.newHeroes.map((id) => HERO_MAP[id].name).join(' & ');
-        this.showHeroToast(`🌟 NOUVEAU HÉROS : ${names} ! Ouvre ⚔ ESCOUADE pour le déployer.`);
-      }
+      this.performSummon(btn.dataset.summon === '10' ? 10 : 1);
     };
+  }
+
+  private performSummon(count: 1 | 10): void {
+    const res = playerStore.summonHeroes(count);
+    if (!res.ok) {
+      this.showHeroToast('✦ Pas assez d’Éclats Astraux — gagne-en en Campagne !');
+      sfx.playBack();
+      return;
+    }
+    sfx.playChestClaim();
+    this.syncView();
+    this.renderSummonTab(res.result);
+    if (res.result.newHeroes.length > 0) {
+      const names = res.result.newHeroes.map((id) => HERO_MAP[id].name).join(' & ');
+      this.showHeroToast(`🌟 NOUVEAU HÉROS : ${names} ! Ouvre 🦸 HÉROS puis ⚔ ESCOUADE pour le déployer.`);
+    }
   }
 
   /** World power leaderboard against 5000 deterministic bots. */
