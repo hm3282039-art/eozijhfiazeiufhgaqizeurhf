@@ -35,6 +35,14 @@ import {
   renderAwakeningStarsHtml,
 } from '../../data/heroProgressionData';
 import { computeRealTimeHubTint } from '../../hub/effects/hubAmbientDetails';
+import {
+  buildRankingView,
+  renderCodexModalHtml,
+  renderSummonModalHtml,
+  renderSummonResultsHtml,
+  renderWorldRankingModalHtml,
+} from './summonAndRankingModals';
+import type { SummonMultiResult } from '../../data/summonData';
 
 type InspectorTab = 'hero' | 'ulti' | 'awaken' | 'gear';
 
@@ -107,6 +115,15 @@ export class HeroesScreen implements ScreenController {
           sfx.playBack();
           return;
         }
+        for (const role of ['summon-overlay', 'ranking-overlay', 'codex-overlay']) {
+          const ov = this.rootEl?.querySelector<HTMLElement>(`[data-role="${role}"]`);
+          if (ov && !ov.classList.contains('is-hidden')) {
+            ov.classList.add('is-hidden');
+            ov.innerHTML = '';
+            sfx.playBack();
+            return;
+          }
+        }
         sfx.playBack();
         this.navigate({ name: 'hub' });
       } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
@@ -139,6 +156,9 @@ export class HeroesScreen implements ScreenController {
 
         <div class="rpg-topbar-right">
           <button type="button" class="rpg-pref-btn is-reward-btn" data-role="auto-equip-squad" title="Équiper automatiquement les meilleures pièces sur les 3 héros">⚡ OPTI ×3</button>
+          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="open-summon" title="Invoquer R / SR / SSR / UR · Pity 30 / 50">🌟 INVOCATION</button>
+          <button type="button" class="rpg-pref-btn" data-role="open-ranking" title="Classement mondial de puissance · 5000 bots">🏆 MONDE</button>
+          <button type="button" class="rpg-pref-btn" data-role="open-codex" title="Fiche complète de tout le jeu">📖 CODEX</button>
           <button type="button" class="rpg-pref-btn" data-role="open-squad" title="Composer l’escouade (1–3 héros + Familier)">⚔ ESCOUADE</button>
           <button type="button" class="rpg-pref-btn" data-role="compare-squad" title="Comparer les 3 héros côte à côte (puissance, Ultime, sets)">⚖ COMPARER</button>
           <button type="button" class="rpg-pref-btn" data-role="hub-cycle" title="Teinte Jour/Nuit réelle sur l’écran d’accueil">☀ AUTO</button>
@@ -190,6 +210,7 @@ export class HeroesScreen implements ScreenController {
               <h2 class="heroes-name" data-role="hero-name"></h2>
               <div class="heroes-awk-row" data-role="hero-awk-stars"></div>
               <p class="heroes-subtitle" data-role="hero-sub"></p>
+              <div class="hero-lock-banner is-hidden" data-role="hero-lock-banner">🔒 HÉROS VERROUILLÉ — INVOQUE-LE DANS 🌟 INVOCATION</div>
               <div class="hero-preview-row">
                 <button type="button" class="hero-preview-btn" data-role="preview-atk">▶ ATTAQUE</button>
                 <button type="button" class="hero-preview-btn is-ulti" data-role="preview-ulti">✦ ULTIME</button>
@@ -322,6 +343,11 @@ export class HeroesScreen implements ScreenController {
       <!-- #075 Squad Comparator Modal -->
       <div class="sc-overlay is-hidden" data-role="compare-overlay"></div>
 
+      <!-- Invocation gacha, World Ranking & full Codex -->
+      <div class="sc-overlay is-hidden" data-role="summon-overlay"></div>
+      <div class="sc-overlay is-hidden" data-role="ranking-overlay"></div>
+      <div class="sc-overlay is-hidden" data-role="codex-overlay"></div>
+
       <!-- #074 Live Ultimate Test Cut-In Overlay -->
       <div class="hero-ulti-cutin-overlay is-hidden" data-role="ulti-cutin-overlay" aria-live="assertive"></div>
     `;
@@ -390,6 +416,15 @@ export class HeroesScreen implements ScreenController {
     el.querySelector('[data-role="compare-squad"]')?.addEventListener('click', () => {
       this.openSquadCompareModal();
     });
+    el.querySelector('[data-role="open-summon"]')?.addEventListener('click', () => {
+      this.openSummonModal();
+    });
+    el.querySelector('[data-role="open-ranking"]')?.addEventListener('click', () => {
+      this.openRankingModal();
+    });
+    el.querySelector('[data-role="open-codex"]')?.addEventListener('click', () => {
+      this.openCodexModal();
+    });
     el.querySelector('[data-role="hub-cycle"]')?.addEventListener('click', () => {
       playerStore.toggleHubRealTimeTint();
       sfx.playClick();
@@ -409,6 +444,17 @@ export class HeroesScreen implements ScreenController {
     el.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement | null;
       if (!target) return;
+
+      // Locked heroes are inspectable but cannot be upgraded or equipped.
+      if (
+        !playerStore.isHeroUnlocked(this.selectedId) &&
+        target.closest(
+          '[data-awaken-step], [data-promote-rarity], [data-pick-spec], [data-equip-skin], [data-equip-uid], [data-forge-uid], [data-sell-uid], [data-sell-low], [data-auto-equip]',
+        )
+      ) {
+        this.showHeroToast('🔒 Héros verrouillé — invoque-le dans 🌟 INVOCATION !');
+        return;
+      }
 
       const slotBtn = target.closest<HTMLElement>('[data-gear-slot]');
       if (slotBtn) {
@@ -699,6 +745,121 @@ export class HeroesScreen implements ScreenController {
     };
   }
 
+  /** Gacha summon portal: R / SR / SSR / UR with SSR 30 & UR 50 pity. */
+  private openSummonModal(result?: SummonMultiResult): void {
+    const el = this.rootEl;
+    if (!el) return;
+    const overlay = el.querySelector<HTMLElement>('[data-role="summon-overlay"]');
+    if (!overlay) return;
+    const save = playerStore.snapshot;
+    overlay.innerHTML = renderSummonModalHtml({
+      shards: save.astralShards,
+      pity: save.summonPity,
+      pityUr: save.summonPityUr,
+      totalSummons: save.totalSummons,
+      unlockedHeroes: playerStore.getUnlockedHeroes(),
+    });
+    if (result) {
+      const resultEl = overlay.querySelector<HTMLElement>('[data-sum-result]');
+      if (resultEl) resultEl.innerHTML = renderSummonResultsHtml(result);
+    }
+    overlay.classList.remove('is-hidden');
+    sfx.playClick();
+
+    const close = () => {
+      overlay.classList.add('is-hidden');
+      overlay.innerHTML = '';
+    };
+
+    overlay.onclick = (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t) return;
+      if (t === overlay || t.closest('[data-sum-close]')) {
+        sfx.playBack();
+        close();
+        return;
+      }
+      const btn = t.closest<HTMLButtonElement>('[data-summon]');
+      if (!btn || btn.disabled) return;
+      const count = btn.dataset.summon === '10' ? 10 : 1;
+      const res = playerStore.summonHeroes(count);
+      if (!res.ok) {
+        this.showHeroToast('✦ Pas assez d’Éclats Astraux — gagne-en en Campagne !');
+        sfx.playBack();
+        return;
+      }
+      sfx.playChestClaim();
+      this.openSummonModal(res.result);
+      this.syncView();
+      if (res.result.newHeroes.length > 0) {
+        const names = res.result.newHeroes.map((id) => HERO_MAP[id].name).join(' & ');
+        this.showHeroToast(`🌟 NOUVEAU HÉROS : ${names} ! Ouvre ⚔ ESCOUADE pour le déployer.`);
+      }
+    };
+  }
+
+  /** World power leaderboard against 5000 deterministic bots. */
+  private openRankingModal(): void {
+    const el = this.rootEl;
+    if (!el) return;
+    const overlay = el.querySelector<HTMLElement>('[data-role="ranking-overlay"]');
+    if (!overlay) return;
+    sfx.playClick();
+    const render = () => {
+      const name = playerStore.getPlayerName();
+      const view = buildRankingView(name, playerStore.getSquadPower());
+      overlay.innerHTML = renderWorldRankingModalHtml(view);
+      overlay.classList.remove('is-hidden');
+    };
+    render();
+    overlay.onclick = (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t) return;
+      if (t === overlay || t.closest('[data-wr-close]')) {
+        sfx.playBack();
+        overlay.classList.add('is-hidden');
+        overlay.innerHTML = '';
+        return;
+      }
+      if (t.closest('[data-wr-rename]')) {
+        const current = playerStore.getPlayerName();
+        const next = window.prompt('Ton nom de Commandant :', current);
+        if (next !== null) {
+          playerStore.setPlayerName(next);
+          render();
+        }
+      }
+    };
+  }
+
+  /** Full in-game codex / fiche of every hero, gear, chapter and system. */
+  private openCodexModal(): void {
+    const el = this.rootEl;
+    if (!el) return;
+    const overlay = el.querySelector<HTMLElement>('[data-role="codex-overlay"]');
+    if (!overlay) return;
+    sfx.playClick();
+    overlay.innerHTML = renderCodexModalHtml();
+    overlay.classList.remove('is-hidden');
+    overlay.onclick = (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t) return;
+      if (t === overlay || t.closest('[data-cx-close]')) {
+        sfx.playBack();
+        overlay.classList.add('is-hidden');
+        overlay.innerHTML = '';
+        return;
+      }
+      const anchor = t.closest<HTMLAnchorElement>('a[href^="#cx-"]');
+      if (anchor) {
+        ev.preventDefault();
+        const id = anchor.getAttribute('href')?.slice(1);
+        const target = id ? overlay.querySelector(`#${id}`) : null;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+  }
+
   /** #091 + #099 Opens Squad Composition & Familiar selection modal. */
   private openSquadComposeModal(): void {
     const overlay = this.rootEl?.querySelector<HTMLElement>('[data-role="squad-overlay"]');
@@ -861,6 +1022,10 @@ export class HeroesScreen implements ScreenController {
   }
 
   private handleUpgradeHero(count: 1 | 5): void {
+    if (!playerStore.isHeroUnlocked(this.selectedId)) {
+      this.showHeroToast('🔒 Héros verrouillé — invoque-le d’abord !');
+      return;
+    }
     const hero = HERO_MAP[this.selectedId];
     const res = playerStore.upgradeHero(this.selectedId, count);
     if (!res.ok) return;
@@ -869,6 +1034,10 @@ export class HeroesScreen implements ScreenController {
   }
 
   private handleUpgradeUlti(): void {
+    if (!playerStore.isHeroUnlocked(this.selectedId)) {
+      this.showHeroToast('🔒 Héros verrouillé — invoque-le d’abord !');
+      return;
+    }
     const res = playerStore.upgradeHeroUlti(this.selectedId);
     if (!res.ok) return;
     sfx.playUltiUpgrade();
@@ -881,9 +1050,10 @@ export class HeroesScreen implements ScreenController {
     list.innerHTML = '';
 
     for (const hero of HEROES) {
+      const locked = !playerStore.isHeroUnlocked(hero.id);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `roster-card realm-${hero.realm}`;
+      card.className = `roster-card realm-${hero.realm}${locked ? ' is-locked' : ''}`;
       card.dataset.heroId = hero.id;
       card.style.setProperty('--h-accent', hero.accent);
       card.innerHTML = `
@@ -892,6 +1062,7 @@ export class HeroesScreen implements ScreenController {
           <span class="roster-key">${hero.hotkey}</span>
           <span class="hero-rarity-badge is-xxs" data-rrar="${hero.id}">SR</span>
           <span class="roster-notif is-hidden" data-notif="${hero.id}"></span>
+          <span class="roster-lock${locked ? '' : ' is-hidden'}" data-rlock="${hero.id}">🔒</span>
         </div>
         <div class="roster-meta">
           <div class="roster-name-row">
@@ -899,10 +1070,15 @@ export class HeroesScreen implements ScreenController {
             <span class="roster-bench-tag is-hidden" data-rbench="${hero.id}">REPOS</span>
           </div>
           <div class="roster-awk" data-rawk="${hero.id}"></div>
-          <div class="roster-lv" data-lv="${hero.id}">NV. 1 · U.1</div>
+          <div class="roster-lv" data-lv="${hero.id}">${locked ? '🔒 À INVOQUER' : 'NV. 1 · U.1'}</div>
         </div>
       `;
-      card.addEventListener('click', () => this.selectHero(hero.id));
+      card.addEventListener('click', () => {
+        this.selectHero(hero.id);
+        if (!playerStore.isHeroUnlocked(hero.id)) {
+          this.showHeroToast(`🔒 ${hero.name} est verrouillé — invoque-le dans 🌟 INVOCATION !`);
+        }
+      });
       list.appendChild(card);
     }
   }
@@ -925,6 +1101,16 @@ export class HeroesScreen implements ScreenController {
     setText(el, 'gold', save.gold.toLocaleString('fr-FR'));
     setText(el, 'shards', save.astralShards.toLocaleString('fr-FR'));
     setText(el, 'squad-power', playerStore.getSquadPower().toLocaleString('fr-FR'));
+
+    const selectedLocked = !playerStore.isHeroUnlocked(this.selectedId);
+    el.classList.toggle('is-hero-locked', selectedLocked);
+    const lockBanner = el.querySelector<HTMLElement>('[data-role="hero-lock-banner"]');
+    if (lockBanner) lockBanner.classList.toggle('is-hidden', !selectedLocked);
+    el.querySelectorAll<HTMLButtonElement>(
+      '[data-role="upgrade-btn"], [data-role="upgrade5-btn"], [data-role="upgrade-ulti-btn"], [data-role="test-ulti-btn"], [data-role="reset-hero-btn"]',
+    ).forEach((btn) => {
+      btn.disabled = selectedLocked;
+    });
 
     const cycleBtn = el.querySelector('[data-role="hub-cycle"]');
     if (cycleBtn) {
@@ -972,9 +1158,13 @@ export class HeroesScreen implements ScreenController {
       const rAwk = playerStore.getHeroAwakening(id);
       const rAwkInfo = describeAwakening(rAwk);
       const deployed = activeSquadSet.has(id);
+      const locked = !playerStore.isHeroUnlocked(id);
 
       card.classList.toggle('is-active', id === this.selectedId);
       card.classList.toggle('is-benched', !deployed);
+      card.classList.toggle('is-locked', locked);
+      const rLock = card.querySelector<HTMLElement>(`[data-rlock="${id}"]`);
+      if (rLock) rLock.classList.toggle('is-hidden', !locked);
 
       const thumb = card.querySelector<HTMLElement>(`[data-rthumb="${id}"]`);
       if (thumb) {

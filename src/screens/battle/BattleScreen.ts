@@ -92,6 +92,8 @@ export class BattleScreen implements ScreenController {
       if (ev.key === '1') this.tryUlti('sera');
       else if (ev.key === '2') this.tryUlti('velian');
       else if (ev.key === '3') this.tryUlti('elya');
+      else if (ev.key === '4') this.tryUlti('kael');
+      else if (ev.key === '5') this.tryUlti('solenne');
       else if (ev.key === ' ' || ev.key === 'Enter') {
         const dlg = this.rootEl?.querySelector('[data-role="dialogue"]');
         if (dlg && !dlg.classList.contains('is-hidden')) {

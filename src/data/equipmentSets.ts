@@ -107,4 +107,34 @@ export const EQUIPMENT_SETS: Record<EquipmentSetId, EquipmentSetDefinition> = {
       flat: { critPct: 14, speed: 14 },
     },
   },
+  meridian_hunt: {
+    id: 'meridian_hunt',
+    name: 'Chasse du Méridien',
+    accent: '#7df2c8',
+    bonus2: {
+      label: 'CRIT +9% · VIT +9',
+      flat: { critPct: 9, speed: 9 },
+    },
+    bonus4: {
+      label: 'ATK +24% · CRIT +12%',
+      atkPct: 0.24,
+      flat: { critPct: 12 },
+    },
+  },
+  eclipse_halo: {
+    id: 'eclipse_halo',
+    name: 'Halo d’Éclipse',
+    accent: '#ff8fb0',
+    bonus2: {
+      label: 'PV +18% · DÉF +22',
+      hpPct: 0.18,
+      flat: { def: 22 },
+    },
+    bonus4: {
+      label: 'PV +20% · ATK +18% · VIT +10',
+      hpPct: 0.2,
+      atkPct: 0.18,
+      flat: { speed: 10 },
+    },
+  },
 };

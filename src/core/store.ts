@@ -77,9 +77,21 @@ import {
   type AfkSnapshot,
   type QuestProgressItem,
 } from '../data/questsAndRewardsData';
+import {
+  SUMMON_COST_SHARDS_SINGLE,
+  SUMMON_COST_SHARDS_TEN,
+  SUMMON_PITY_SSR,
+  SUMMON_PITY_UR,
+  pickSummonHero,
+  rollSummonRarity,
+  summonRarityMeta,
+  type SummonMultiResult,
+  type SummonPullResult,
+} from '../data/summonData';
+import { computeWorldStanding, type WorldStanding } from '../data/worldRankingData';
 
 const SAVE_KEY = 'cite_soleil_fendu_save_v1';
-const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya'];
+const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne'];
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'helm', 'armor', 'relic'];
 const DEFAULT_SQUAD_ORDER: FormationOrder = ['elya', 'velian', 'sera']; // [back, mid, front]
 export const MAX_BLITZ_KEYS = 15;
@@ -95,34 +107,44 @@ function createDefaultSave(): PlayerSave {
   const starter = buildStarterInventory();
   return {
     gold: 200,
-    astralShards: 14, // Allows trying out an Ultimate upgrade (10) or an Astral Chest (12)
+    astralShards: 50, // New-player summon pack: enough for a first ×10 UR-guaranteed portal
     blitzKeys: 8,
     lastBlitzRegenTs: Date.now(),
     heroLevels: {
       sera: 1,
       velian: 1,
       elya: 1,
+      kael: 1,
+      solenne: 1,
     },
     heroUltiLevels: {
       sera: 1,
       velian: 1,
       elya: 1,
+      kael: 1,
+      solenne: 1,
     },
     heroRarities: { ...HERO_BASE_RARITY },
     heroAwakenings: {
       sera: 0,
       velian: 0,
       elya: 0,
+      kael: 0,
+      solenne: 0,
     },
     heroSpecs: {
       sera: null,
       velian: null,
       elya: null,
+      kael: null,
+      solenne: null,
     },
     heroSkins: {
       sera: 'default',
       velian: 'default',
       elya: 'default',
+      kael: 'default',
+      solenne: 'default',
     },
     unlockedSkins: ['default'],
     activeSquad: ['sera', 'velian', 'elya'],
@@ -149,6 +171,11 @@ function createDefaultSave(): PlayerSave {
     lifetimeResonances: 0,
     lifetimeGearUpgrades: 0,
     lifetimeAfkClaims: 0,
+    unlockedHeroes: ['sera', 'velian', 'elya'],
+    summonPity: 0,
+    summonPityUr: 0,
+    totalSummons: 0,
+    lifetimeSummons: 0,
   };
 }
 
@@ -183,6 +210,11 @@ export function computeHeroStats(
   const spec = lv >= SPEC_UNLOCK_LEVEL ? findSpecById(specId) : null;
 
   const combinedMult = rarMeta.statMult * awkInfo.statMult;
+  // Permanent hero passives: Kael Visée du Zénith (+12% ATK / +8% CRIT), Solenne Halo d’Éclipse (+14% PV / +10% DÉF)
+  const passiveHpMult = hero.id === 'solenne' ? 1.14 : 1;
+  const passiveAtkMult = hero.id === 'kael' ? 1.12 : 1;
+  const passiveDefMult = hero.id === 'solenne' ? 1.1 : 1;
+  const passiveCritPct = hero.id === 'kael' ? 8 : 0;
   const specHpMult = 1 + (spec?.hpPct ?? 0) / 100;
   const specAtkMult = 1 + ((spec?.atkPct ?? 0) + skinAtkBonusPct) / 100;
   const specDefMult = 1 + (spec?.defPct ?? 0) / 100;
@@ -191,15 +223,19 @@ export function computeHeroStats(
   const scaleAtk = 1 + (lv - 1) * 0.24;
   const scaleDef = 1 + (lv - 1) * 0.2;
 
-  const baseHp = Math.round(hero.baseHp * scaleHp * combinedMult * specHpMult);
-  const baseAtk = Math.round(hero.baseAtk * scaleAtk * combinedMult * specAtkMult);
-  const baseDef = Math.round(hero.baseDef * scaleDef * combinedMult * specDefMult);
+  const baseHp = Math.round(hero.baseHp * scaleHp * combinedMult * specHpMult * passiveHpMult);
+  const baseAtk = Math.round(hero.baseAtk * scaleAtk * combinedMult * specAtkMult * passiveAtkMult);
+  const baseDef = Math.round(hero.baseDef * scaleDef * combinedMult * specDefMult * passiveDefMult);
   const baseCritPct = Math.round(
     (hero.critChance + Math.min(0.2, (lv - 1) * 0.008)) * 100 +
       awkInfo.critPctBonus +
-      (spec?.critPct ?? 0),
+      (spec?.critPct ?? 0) +
+      passiveCritPct,
   );
-  const baseSpeedRating = Math.round((100 / hero.atkInterval) * (1 + (spec?.speedPct ?? 0) / 100));
+  const baseSpeedRating = Math.round(
+    (100 / hero.atkInterval) *
+      (1 + (spec?.speedPct ?? 0) / 100 + (spec?.id === 'kael_sentinel' ? 0.1 : 0)),
+  );
 
   let rawGearHp = 0;
   let rawGearAtk = 0;
@@ -622,22 +658,50 @@ class PlayerStore {
     return true;
   }
 
-  /** #091 Active squad composition (1..3 deployed heroes; 4th slot unlocks at Ch. 10). */
+  /** #091 Active squad composition (1..3 deployed heroes; 4th slot unlocks at Ch. 10). New heroes must be summoned first. */
   public getActiveSquad(): HeroId[] {
+    const unlocked = new Set(this.getUnlockedHeroes());
     const list = this.data.activeSquad.filter(
-      (id): id is HeroId => id === 'sera' || id === 'velian' || id === 'elya',
+      (id): id is HeroId => HERO_IDS.includes(id) && unlocked.has(id),
     );
     return list.length > 0 ? [...list] : ['sera', 'velian', 'elya'];
   }
 
+  public getUnlockedHeroes(): HeroId[] {
+    const raw = Array.isArray(this.data.unlockedHeroes) ? this.data.unlockedHeroes : [];
+    const set = new Set<HeroId>(['sera', 'velian', 'elya']);
+    for (const id of raw) {
+      if (HERO_IDS.includes(id)) set.add(id);
+    }
+    return HERO_IDS.filter((id) => set.has(id));
+  }
+
+  public isHeroUnlocked(id: HeroId): boolean {
+    return this.getUnlockedHeroes().includes(id);
+  }
+
+  public getLockedHeroes(): HeroId[] {
+    const unlocked = new Set(this.getUnlockedHeroes());
+    return HERO_IDS.filter((id) => !unlocked.has(id));
+  }
+
   public toggleHeroInSquad(id: HeroId): boolean {
+    if (!this.isHeroUnlocked(id)) return false;
     const cur = this.getActiveSquad();
     if (cur.includes(id)) {
       if (cur.length <= 1) return false; // Must keep at least 1 hero active
       this.data = { ...this.data, activeSquad: cur.filter((h) => h !== id) };
     } else {
       if (cur.length >= 3) return false;
-      this.data = { ...this.data, activeSquad: [...cur, id] };
+      const nextSquad = [...cur, id];
+      const nextOrder = [...this.data.squadOrder] as FormationOrder;
+      if (!nextOrder.includes(id)) {
+        // Replace a benched hero's formation slot with the newly deployed hero.
+        const replaceIdx = nextOrder.findIndex((hid) => !nextSquad.includes(hid));
+        if (replaceIdx >= 0) nextOrder[replaceIdx] = id;
+        else nextOrder[0] = id;
+      }
+      this.data = { ...this.data, activeSquad: nextSquad, squadOrder: nextOrder };
     }
     this.persist();
     this.emit();
@@ -948,6 +1012,8 @@ class PlayerStore {
       sera: { ...this.data.equipped.sera },
       velian: { ...this.data.equipped.velian },
       elya: { ...this.data.equipped.elya },
+      kael: { ...this.data.equipped.kael },
+      solenne: { ...this.data.equipped.solenne },
     };
 
     nextEquipped[heroId][slot] = uid;
@@ -1321,6 +1387,8 @@ class PlayerStore {
             sera: sanitizeHeroSlots(parsed.equipped?.sera, uidSet),
             velian: sanitizeHeroSlots(parsed.equipped?.velian, uidSet),
             elya: sanitizeHeroSlots(parsed.equipped?.elya, uidSet),
+            kael: sanitizeHeroSlots(parsed.equipped?.kael, uidSet),
+            solenne: sanitizeHeroSlots(parsed.equipped?.solenne, uidSet),
           }
         : starter.equipped;
 
@@ -1389,18 +1457,22 @@ class PlayerStore {
         rawGfx === 'low' || rawGfx === 'ultra' ? rawGfx : 'high';
 
       const sanitizeRarity = (raw: unknown, def: HeroRarity): HeroRarity =>
-        raw === 'sr' || raw === 'ssr' || raw === 'mythic' ? raw : def;
+        raw === 'r' || raw === 'sr' || raw === 'ssr' || raw === 'ur' || raw === 'mythic' ? raw : def;
 
       const heroRarities: Record<HeroId, HeroRarity> = {
         sera: sanitizeRarity(parsed.heroRarities?.sera, HERO_BASE_RARITY.sera),
         velian: sanitizeRarity(parsed.heroRarities?.velian, HERO_BASE_RARITY.velian),
         elya: sanitizeRarity(parsed.heroRarities?.elya, HERO_BASE_RARITY.elya),
+        kael: sanitizeRarity(parsed.heroRarities?.kael, HERO_BASE_RARITY.kael),
+        solenne: sanitizeRarity(parsed.heroRarities?.solenne, HERO_BASE_RARITY.solenne),
       };
 
       const heroAwakenings: Record<HeroId, number> = {
         sera: clampAwakeningForRarity(parsed.heroAwakenings?.sera ?? 0, heroRarities.sera),
         velian: clampAwakeningForRarity(parsed.heroAwakenings?.velian ?? 0, heroRarities.velian),
         elya: clampAwakeningForRarity(parsed.heroAwakenings?.elya ?? 0, heroRarities.elya),
+        kael: clampAwakeningForRarity(parsed.heroAwakenings?.kael ?? 0, heroRarities.kael),
+        solenne: clampAwakeningForRarity(parsed.heroAwakenings?.solenne ?? 0, heroRarities.solenne),
       };
 
       const sanitizeSpec = (hid: HeroId, raw: unknown): HeroSpecId | null => {
@@ -1451,11 +1523,25 @@ class PlayerStore {
               : 'astrolabe'
             : 'astrolabe';
 
+      const legacySummonGift = typeof parsed.totalSummons !== 'number' ? 25 : 0;
+      const unlockedHeroesSet = new Set<HeroId>(['sera', 'velian', 'elya']);
+      if (Array.isArray(parsed.unlockedHeroes)) {
+        for (const id of parsed.unlockedHeroes) {
+          if (typeof id === 'string' && HERO_IDS.includes(id as HeroId)) {
+            unlockedHeroesSet.add(id as HeroId);
+          }
+        }
+      }
+      const unlockedHeroes = HERO_IDS.filter((id) => unlockedHeroesSet.has(id));
+
       const rawActiveSquad = Array.isArray(parsed.activeSquad)
         ? Array.from(
             new Set(
               parsed.activeSquad.filter(
-                (id): id is HeroId => id === 'sera' || id === 'velian' || id === 'elya',
+                (id): id is HeroId =>
+                  typeof id === 'string' &&
+                  HERO_IDS.includes(id as HeroId) &&
+                  unlockedHeroesSet.has(id as HeroId),
               ),
             ),
           )
@@ -1469,20 +1555,24 @@ class PlayerStore {
             ? Math.max(0, Math.floor(parsed.gold))
             : fallback.gold,
         astralShards:
-          typeof parsed.astralShards === 'number' && Number.isFinite(parsed.astralShards)
+          (typeof parsed.astralShards === 'number' && Number.isFinite(parsed.astralShards)
             ? Math.max(0, Math.floor(parsed.astralShards))
-            : fallback.astralShards + clearedStages.length * 4,
+            : fallback.astralShards + clearedStages.length * 4) + legacySummonGift,
         blitzKeys,
         lastBlitzRegenTs,
         heroLevels: {
           sera: clampLevel(parsed.heroLevels?.sera),
           velian: clampLevel(parsed.heroLevels?.velian),
           elya: clampLevel(parsed.heroLevels?.elya),
+          kael: clampLevel(parsed.heroLevels?.kael),
+          solenne: clampLevel(parsed.heroLevels?.solenne),
         },
         heroUltiLevels: {
           sera: clampUltiLevel(parsed.heroUltiLevels?.sera ?? 1),
           velian: clampUltiLevel(parsed.heroUltiLevels?.velian ?? 1),
           elya: clampUltiLevel(parsed.heroUltiLevels?.elya ?? 1),
+          kael: clampUltiLevel(parsed.heroUltiLevels?.kael ?? 1),
+          solenne: clampUltiLevel(parsed.heroUltiLevels?.solenne ?? 1),
         },
         heroRarities,
         heroAwakenings,
@@ -1490,11 +1580,15 @@ class PlayerStore {
           sera: sanitizeSpec('sera', parsed.heroSpecs?.sera),
           velian: sanitizeSpec('velian', parsed.heroSpecs?.velian),
           elya: sanitizeSpec('elya', parsed.heroSpecs?.elya),
+          kael: sanitizeSpec('kael', parsed.heroSpecs?.kael),
+          solenne: sanitizeSpec('solenne', parsed.heroSpecs?.solenne),
         },
         heroSkins: {
           sera: sanitizeSkin('sera', parsed.heroSkins?.sera),
           velian: sanitizeSkin('velian', parsed.heroSkins?.velian),
           elya: sanitizeSkin('elya', parsed.heroSkins?.elya),
+          kael: sanitizeSkin('kael', parsed.heroSkins?.kael),
+          solenne: sanitizeSkin('solenne', parsed.heroSkins?.solenne),
         },
         unlockedSkins: Array.from(unlockedSkinsSet),
         activeSquad,
@@ -1545,17 +1639,34 @@ class PlayerStore {
           typeof parsed.lifetimeAfkClaims === 'number' && Number.isFinite(parsed.lifetimeAfkClaims)
             ? Math.max(0, Math.floor(parsed.lifetimeAfkClaims))
             : 0,
+        unlockedHeroes,
+        summonPity:
+          typeof parsed.summonPity === 'number' && Number.isFinite(parsed.summonPity)
+            ? Math.max(0, Math.min(SUMMON_PITY_SSR, Math.floor(parsed.summonPity)))
+            : 0,
+        summonPityUr:
+          typeof parsed.summonPityUr === 'number' && Number.isFinite(parsed.summonPityUr)
+            ? Math.max(0, Math.min(SUMMON_PITY_UR, Math.floor(parsed.summonPityUr)))
+            : 0,
+        totalSummons:
+          typeof parsed.totalSummons === 'number' && Number.isFinite(parsed.totalSummons)
+            ? Math.max(0, Math.floor(parsed.totalSummons))
+            : 0,
+        lifetimeSummons:
+          typeof parsed.lifetimeSummons === 'number' && Number.isFinite(parsed.lifetimeSummons)
+            ? Math.max(0, Math.floor(parsed.lifetimeSummons))
+            : 0,
       };
     } catch {
       return fallback;
     }
   }
 
-  /** Optimizes equipment for all 3 heroes in 1 click (returns total swaps & power delta). */
+  /** Optimizes equipment for all unlocked heroes in 1 click (returns total swaps & power delta). */
   public autoEquipSquad(): { changed: number; powerBefore: number; powerAfter: number } {
     const powerBefore = this.getSquadPower();
     let changed = 0;
-    for (const id of HERO_IDS) {
+    for (const id of this.getUnlockedHeroes()) {
       changed += this.autoEquipHero(id);
     }
     const powerAfter = this.getSquadPower();
@@ -1564,6 +1675,7 @@ class PlayerStore {
 
   /** True when a hero has any actionable upgrade (level, ulti, awakening, promotion, or better gear). */
   public heroHasAnyActionReady(id: HeroId): boolean {
+    if (!this.isHeroUnlocked(id)) return false;
     const st = this.getHeroStats(id);
     if (this.data.gold >= st.upgradeCost) return true;
     if (this.canUpgradeHeroUlti(id)) return true;
@@ -1571,6 +1683,137 @@ class PlayerStore {
     if (this.canPromoteHeroRarity(id)) return true;
     if (this.heroHasAnyBetterGear(id)) return true;
     return false;
+  }
+
+  /** Public world leaderboard standing computed from live squad power against 5000 deterministic bots. */
+  public getWorldStanding(): WorldStanding {
+    return computeWorldStanding(this.getSquadPower());
+  }
+
+  public getPlayerName(): string {
+    try {
+      const raw = localStorage.getItem('cite_soleil_fendu_player_name_v1');
+      if (raw && raw.trim().length > 0) return raw.trim().slice(0, 18);
+    } catch {
+      // ignore storage failures
+    }
+    return 'Toi, Éveilleur';
+  }
+
+  public setPlayerName(name: string): string {
+    const clean = name.trim().replace(/\s+/g, ' ').slice(0, 18) || 'Toi, Éveilleur';
+    try {
+      localStorage.setItem('cite_soleil_fendu_player_name_v1', clean);
+    } catch {
+      // ignore
+    }
+    return clean;
+  }
+
+  /** Summons 1 or 10 heroes. UR guarantee on first ever 10-pull; SSR pity 30, UR pity 50. */
+  public summonHeroes(count: 1 | 10):
+    | { ok: false; reason: 'shards' }
+    | { ok: true; result: SummonMultiResult; shardCost: number } {
+    const shardCost = count === 10 ? SUMMON_COST_SHARDS_TEN : SUMMON_COST_SHARDS_SINGLE;
+    if (this.data.astralShards < shardCost) return { ok: false, reason: 'shards' };
+
+    const rarityRank = (r: HeroRarity): number =>
+      r === 'r' ? 1 : r === 'sr' ? 2 : r === 'ssr' ? 3 : r === 'ur' ? 4 : 5;
+    const unlockedSet = new Set(this.getUnlockedHeroes());
+    const heroRarities = { ...this.data.heroRarities };
+    let pity = this.data.summonPity;
+    let pityUr = this.data.summonPityUr;
+    let totalShardsGained = 0;
+    let totalGoldGained = 0;
+    const pulls: SummonPullResult[] = [];
+    const newHeroes: HeroId[] = [];
+    const isFirstTen = count === 10 && this.data.totalSummons === 0;
+    let gotSsrOrBetter = false;
+    let gotUr = false;
+
+    for (let i = 0; i < count; i++) {
+      const pityBefore = pity;
+      const pityUrBefore = pityUr;
+      const roll = Math.random();
+      let rarity = rollSummonRarity(roll, pity, pityUr);
+      const isLast = i === count - 1;
+
+      if (count === 10 && isLast) {
+        if (isFirstTen && !gotUr) rarity = 'ur';
+        else if (!gotSsrOrBetter && (rarity === 'r' || rarity === 'sr')) rarity = 'ssr';
+      }
+      if (rarity === 'ur') gotUr = true;
+      if (rarity === 'ssr' || rarity === 'ur') gotSsrOrBetter = true;
+
+      const forceBannerUr =
+        isFirstTen && rarity === 'ur' && !pulls.some((p) => p.heroId === 'solenne');
+      const heroId = forceBannerUr ? 'solenne' : pickSummonHero(rarity, Math.random());
+      const isNew = !unlockedSet.has(heroId);
+      const meta = summonRarityMeta(rarity);
+      let dupShards = 0;
+      let dupGold = 0;
+      if (isNew) {
+        unlockedSet.add(heroId);
+        newHeroes.push(heroId);
+        heroRarities[heroId] = rarity;
+      } else {
+        // Duplicate: if a higher rarity is pulled, transcend the hero for free (awakening re-clamped).
+        if (rarityRank(rarity) > rarityRank(heroRarities[heroId])) {
+          heroRarities[heroId] = rarity;
+        }
+        dupShards = meta.duplicateShards;
+        dupGold = meta.duplicateGold;
+        totalShardsGained += dupShards;
+        totalGoldGained += dupGold;
+      }
+
+      pulls.push({
+        heroId,
+        rarity,
+        isNew,
+        duplicateShards: dupShards,
+        duplicateGold: dupGold,
+        awakeningApplied: false,
+        pityBefore,
+        pityUrBefore,
+      });
+
+      if (rarity === 'ur') {
+        pity = 0;
+        pityUr = 0;
+      } else if (rarity === 'ssr') {
+        pity = 0;
+        pityUr += 1;
+      } else {
+        pity += 1;
+        pityUr += 1;
+      }
+    }
+
+    const heroAwakenings = { ...this.data.heroAwakenings };
+    for (const id of HERO_IDS) {
+      heroAwakenings[id] = clampAwakeningForRarity(heroAwakenings[id] ?? 0, heroRarities[id]);
+    }
+
+    this.data = {
+      ...this.data,
+      astralShards: this.data.astralShards - shardCost + totalShardsGained,
+      gold: this.data.gold + totalGoldGained,
+      heroRarities,
+      heroAwakenings,
+      unlockedHeroes: HERO_IDS.filter((id) => unlockedSet.has(id)),
+      summonPity: Math.min(SUMMON_PITY_SSR, pity),
+      summonPityUr: Math.min(SUMMON_PITY_UR, pityUr),
+      totalSummons: this.data.totalSummons + count,
+      lifetimeSummons: this.data.lifetimeSummons + count,
+    };
+    this.persist();
+    this.emit();
+    return {
+      ok: true,
+      result: { pulls, totalShardsGained, totalGoldGained, newHeroes },
+      shardCost,
+    };
   }
 
   /** Computes current live AFK idle chest snapshot (up to 12 hours). */
@@ -1839,7 +2082,8 @@ class PlayerStore {
 function sanitizeFormation(raw: unknown): FormationOrder {
   if (Array.isArray(raw) && raw.length === 3) {
     const valid = raw.filter(
-      (id): id is HeroId => id === 'sera' || id === 'velian' || id === 'elya',
+      (id): id is HeroId =>
+        id === 'sera' || id === 'velian' || id === 'elya' || id === 'kael' || id === 'solenne',
     );
     if (valid.length === 3 && new Set(valid).size === 3) {
       return [valid[0], valid[1], valid[2]];

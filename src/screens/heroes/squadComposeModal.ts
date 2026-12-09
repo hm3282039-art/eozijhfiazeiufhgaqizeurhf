@@ -68,6 +68,32 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
     })
     .join('');
 
+  const unlockedPoolHtml = playerStore
+    .getUnlockedHeroes()
+    .map((hid) => {
+      const hero = HERO_MAP[hid];
+      const st = playerStore.getHeroStats(hid);
+      const rar = HERO_RARITY_META[st.rarity];
+      const deployed = activeSet.has(hid);
+      const inFormation = order.includes(hid);
+      return `
+        <div class="sqc-pool-card${deployed ? ' is-deployed' : ''}" style="--h-accent:${hero.accent}">
+          <div class="sqc-pool-img">
+            <img src="${playerStore.getHeroDisplayImage(hid)}" alt="${hero.name}" style="${playerStore.getHeroDisplayFilter(hid) ? `filter:${playerStore.getHeroDisplayFilter(hid)}` : ''}" draggable="false" />
+            <span class="hero-rarity-badge is-${st.rarity} is-xxs">${rar.short}</span>
+          </div>
+          <div class="sqc-pool-meta">
+            <strong>${hero.name}</strong>
+            <small>NV.${st.level} · ⚡ ${st.power.toLocaleString('fr-FR')} · ${inFormation ? `SLOT ${order.indexOf(hid) + 1}` : 'HORS FORMATION'}</small>
+          </div>
+          <button type="button" class="sqc-toggle-btn${deployed ? ' is-on' : ''}" data-sqc-toggle="${hid}" ${deployed && activeSet.size <= 1 ? 'disabled' : ''}>
+            ${deployed ? (activeSet.size <= 1 ? 'OBLIGATOIRE' : '✓ ACTIF · RETIRER') : '+ DÉPLOYER'}
+          </button>
+        </div>
+      `;
+    })
+    .join('');
+
   const fourthSlotHtml = `
     <div class="sqc-slot is-fourth-locked" title="Le 4ᵉ emplacement d’escouade se débloque au Chapitre ${FOURTH_SLOT_UNLOCK_CHAPTER} !">
       <div class="sqc-slot-top">
@@ -148,6 +174,11 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
       <div class="sqc-slots-grid">
         ${slotCardsHtml}
         ${fourthSlotHtml}
+      </div>
+
+      <div class="sqc-roster-section">
+        <div class="sqc-fam-title">🦸 HÉROS DÉBLOQUÉS <span>(1 à 3 actifs · clique pour déployer / retirer)</span></div>
+        <div class="sqc-pool-grid">${unlockedPoolHtml}</div>
       </div>
 
       <div class="sqc-passives-row">${activePassivesHtml}</div>

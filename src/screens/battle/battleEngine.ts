@@ -163,6 +163,8 @@ export class BattleEngine {
     sera: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     velian: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     elya: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    kael: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    solenne: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
@@ -849,6 +851,104 @@ export class BattleEngine {
           applyOrRefreshStatus(e.statuses, 'rift', 6.0);
         }
       }
+    } else if (id === 'kael') {
+      // FLÈCHE DU ZÉNITH — piercing light arrow hitting every enemy + bleed
+      hero.phaseDuration = isEx ? 0.96 : 0.82;
+      this.cameraZoom = isEx ? 1.08 : 1.055;
+      this.screenFlash = isEx ? 0.5 : 0.32;
+      this.screenFlashColor = isEx ? '#d8fff0' : '#a8ffe0';
+      this.addShake(isEx ? 0.42 : 0.28, isEx ? 12 : 8);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.12);
+      sfx.playUltiRiftSlash(0.24);
+      this.effects.push({
+        kind: 'astrolabe',
+        x: hero.x + 0.05,
+        y: hero.y - 0.1,
+        radius: isEx ? 380 : 300,
+        color: '#7df2c8',
+        secondary: '#fff3b0',
+        timer: 0,
+        duration: 0.95,
+      });
+      this.effects.push({
+        kind: 'slash',
+        x: 0.72,
+        y: 0.55,
+        angle: -0.18,
+        radius: isEx ? 720 : 560,
+        color: '#a8ffe0',
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.5,
+      });
+      const arrow = Math.round(hero.atk * atkMult * um.zenithArrowMult * exMult);
+      const bleedTick = Math.max(14, Math.round(hero.atk * um.zenithBleedPct * (isEx ? 1.3 : 1)));
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, arrow, true, '#9dffda', false, isEx ? 'ex' : 'crit', true, 'kael');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 8 : 5.5, bleedTick);
+          applyOrRefreshStatus(e.statuses, 'blind', isEx ? 5 : 3.2);
+        }
+      }
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 44 : 30, 'spark');
+    } else if (id === 'solenne') {
+      // ÉCLIPSE SOLAIRE — team heal/revive + spectral damage + Faille
+      hero.phaseDuration = isEx ? 0.98 : 0.84;
+      this.skyDarken = isEx ? 0.94 : 0.82;
+      this.cameraZoom = isEx ? 1.07 : 1.045;
+      this.screenFlash = isEx ? 0.62 : 0.4;
+      this.screenFlashColor = isEx ? '#ffd6e4' : '#ffc4d6';
+      sfx.playUltiHeal();
+      this.effects.push({
+        kind: 'dome',
+        x: hero.x + 0.04,
+        y: hero.y - 0.14,
+        radius: isEx ? 620 : 500,
+        color: '#ff8fb0',
+        secondary: '#c4a8ff',
+        timer: 0,
+        duration: 1.05,
+      });
+      this.effects.push({
+        kind: 'heal_wave',
+        x: hero.x + 0.04,
+        y: hero.y - 0.1,
+        radius: isEx ? 520 : 420,
+        color: '#ff9fc2',
+        secondary: '#fff0f5',
+        timer: 0,
+        duration: 0.95,
+      });
+      const specHealMult = hero.specId === 'solenne_eclipse' ? 1.35 : 1;
+      for (const ally of this.heroes) {
+        if (!ally.alive) {
+          ally.alive = true;
+          ally.reviveTimer = 0;
+          ally.animPhase = 'idle';
+          ally.hp = Math.round(ally.maxHp * (isEx ? 0.65 : 0.45));
+          ally.displayHp = ally.hp;
+          this.spawnPopup(ally.x, ally.y - 0.28, 'RÉVEIL !', '#ffb3cb', 22, true, true, 'ÉCLIPSE', 'heal');
+        } else {
+          const heal = Math.round(ally.maxHp * um.eclipseHealPct * exMult * specHealMult);
+          const before = ally.hp;
+          ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+          this.heroStatsMap.solenne.healing += Math.max(0, ally.hp - before) || Math.round(heal * 0.35);
+          ally.displayHp = Math.max(ally.displayHp, ally.hp);
+          this.spawnPopup(ally.x, ally.y - 0.25, `+${heal}`, '#ff9fc2', isEx ? 24 : 21, true, false, isEx ? 'SOIN EX' : 'SOIN', 'heal');
+        }
+        ally.healFlash = 0.6;
+        this.burstParticles(ally.x, ally.y - 0.12, '#ffb3cb', 14, 'petal');
+      }
+      const dmg = Math.round(hero.atk * atkMult * um.eclipseDmgMult * exMult);
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, dmg, true, '#ff9fc2', false, isEx ? 'ex' : 'crit', true, 'solenne');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 8 : 6);
+          applyOrRefreshStatus(e.statuses, 'stun', e.def.isBoss ? (isEx ? 2.4 : 1.8) : (isEx ? 3.8 : 2.8));
+        }
+      }
+      this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff8fb0', isEx ? 40 : 26, 'feather');
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
@@ -1543,6 +1643,26 @@ export class BattleEngine {
         }
       }
 
+      // Solenne passive: Halo d’Éclipse — regen 3% max HP every 6s (5% with Aube Cramoisie)
+      if (h.def.id === 'solenne' && h.alive && frontEnemy && h.animPhase !== 'enter') {
+        h.passivePulseTimer += dt;
+        if (h.passivePulseTimer >= 6) {
+          h.passivePulseTimer -= 6;
+          const pct = h.specId === 'solenne_dawn' ? 0.05 : 0.03;
+          const heal = Math.round(h.maxHp * pct);
+          const before = h.hp;
+          h.hp = Math.min(h.maxHp, h.hp + heal);
+          const actual = Math.max(0, h.hp - before);
+          this.heroStatsMap.solenne.healing += actual;
+          h.displayHp = Math.max(h.displayHp, h.hp);
+          h.healFlash = 0.42;
+          if (actual > 0) {
+            this.spawnPopup(h.x, h.y - 0.3, `+${actual}`, '#ff9fc2', 16, true, false, 'HALO', 'heal');
+          }
+          this.burstParticles(h.x, h.y - 0.14, '#ff8fb0', 10, 'petal');
+        }
+      }
+
       for (let i = h.afterimages.length - 1; i >= 0; i--) {
         h.afterimages[i].alpha -= dt * 4.6;
         if (h.afterimages[i].alpha <= 0) h.afterimages.splice(i, 1);
@@ -1904,6 +2024,63 @@ export class BattleEngine {
           isCrit: isCrit2,
           tint: '#c898ff',
         });
+        return;
+      }
+
+      if (h.def.id === 'kael') {
+        // FLÈCHE PERFORANTE: 175% ATK + Saignement, +15% crit chance on the shot
+        const shotCrit = isCrit || Math.random() < 0.15;
+        const dmg = Math.round(h.atk * buff * variance * 1.75 * (shotCrit ? 1.75 : 1));
+        sfx.playSlash();
+        this.effects.push({
+          kind: 'slash',
+          x: target.x - 0.03,
+          y: target.y - 0.16,
+          angle: 0.1,
+          radius: 110,
+          color: '#7df2c8',
+          secondary: '#ffffff',
+          timer: 0,
+          duration: 0.3,
+        });
+        this.damageEnemy(target, dmg, shotCrit, '#9dffda', shotCrit, shotCrit ? 'crit' : 'skill', true, 'kael');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'bleed', 4.5, Math.max(12, Math.round(h.atk * 0.3)));
+          applyOrRefreshStatus(target.statuses, 'blind', 2.4);
+        }
+        this.burstParticles(target.x, target.y - 0.12, '#7df2c8', 10, 'spark');
+        return;
+      }
+
+      if (h.def.id === 'solenne') {
+        // LANCE LUNAIRE: 130% ATK + Faille + soigne l’allié le plus blessé 12% PV
+        const dmg = Math.round(h.atk * buff * variance * 1.3 * (isCrit ? 1.75 : 1));
+        this.effects.push({
+          kind: 'ground_ring',
+          x: target.x,
+          y: target.y,
+          radius: 150,
+          color: '#ff8fb0',
+          secondary: '#fff0f5',
+          timer: 0,
+          duration: 0.38,
+        });
+        this.damageEnemy(target, dmg, isCrit, '#ff9fc2', isCrit, isCrit ? 'crit' : 'skill', true, 'solenne');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'rift', 4.5);
+        }
+        const wounded = this.heroes
+          .filter((a) => a.alive)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (wounded) {
+          const heal = Math.round(wounded.maxHp * 0.12);
+          const before = wounded.hp;
+          wounded.hp = Math.min(wounded.maxHp, wounded.hp + heal);
+          this.heroStatsMap.solenne.healing += Math.max(0, wounded.hp - before);
+          wounded.displayHp = Math.max(wounded.displayHp, wounded.hp);
+          wounded.healFlash = 0.4;
+          this.spawnPopup(wounded.x, wounded.y - 0.25, `+${heal}`, '#ff9fc2', 17, true, false, 'SOIN', 'heal');
+        }
         return;
       }
 

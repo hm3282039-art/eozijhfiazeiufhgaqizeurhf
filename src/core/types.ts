@@ -1,13 +1,17 @@
 export type Realm = 'light' | 'dark' | 'rift';
-export type HeroId = 'sera' | 'velian' | 'elya';
-export type HeroRarity = 'sr' | 'ssr' | 'mythic'; // #094 SR capped at 3 Red Stars (Awakening 8)
+export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne';
+export type HeroRarity = 'r' | 'sr' | 'ssr' | 'ur' | 'mythic'; // #094 SR capped at 3 Red Stars (Awakening 8) · R < SR < SSR < UR < MYTHIQUE
 export type HeroSpecId =
   | 'sera_bastion'
   | 'sera_zenith'
   | 'velian_phantom'
   | 'velian_crimson'
   | 'elya_oracle'
-  | 'elya_empress';
+  | 'elya_empress'
+  | 'kael_hunter'
+  | 'kael_sentinel'
+  | 'solenne_eclipse'
+  | 'solenne_dawn';
 export type ActiveSkinId =
   | 'default'
   | 'sera_eclipse'
@@ -15,7 +19,11 @@ export type ActiveSkinId =
   | 'velian_solar'
   | 'velian_crimson'
   | 'elya_dawn'
-  | 'elya_nebula';
+  | 'elya_nebula'
+  | 'kael_zenith'
+  | 'kael_dusk'
+  | 'solenne_crimson'
+  | 'solenne_astral';
 export type FamiliarId = 'astrolabe' | 'phoenix' | 'raven';
 export type BattleSpeed = 1 | 2 | 3;
 export type GraphicsQuality = 'low' | 'high' | 'ultra';
@@ -44,7 +52,9 @@ export type EquipmentSetId =
   | 'rift_oracle'
   | 'alabaster'
   | 'noctis'
-  | 'split_sun';
+  | 'split_sun'
+  | 'meridian_hunt'
+  | 'eclipse_halo';
 
 export type EquipmentIconId =
   // Weapons
@@ -345,4 +355,10 @@ export interface PlayerSave {
   lifetimeResonances: number;
   lifetimeGearUpgrades: number;
   lifetimeAfkClaims: number;
+  // Summon (gacha) system — new heroes start locked until summoned!
+  unlockedHeroes: HeroId[];
+  summonPity: number; // pulls since last SSR+ (pity at 30)
+  summonPityUr: number; // pulls since last UR (pity at 50)
+  totalSummons: number;
+  lifetimeSummons: number;
 }

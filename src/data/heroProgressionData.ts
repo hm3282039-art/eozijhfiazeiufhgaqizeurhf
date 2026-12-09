@@ -11,8 +11,10 @@ import type {
 // ══════════════════════════════════════════════════════════════════════════════
 
 export const MAX_AWAKENING_TOTAL = 100; // 20 color tiers × 5 stars = 100 massive awakening ranks!
+export const MAX_AWAKENING_R = 5; // R heroes cap at 5★ Gold (Éveil 5)
 export const MAX_AWAKENING_SR = 8; // 5 Gold (1..5) + 3 Red Stars (6..8) — HARD CAP FOR SR!
 export const MAX_AWAKENING_SSR = 50; // Up to 5★ Imperial Ruby (50/100)
+export const MAX_AWAKENING_UR = 75; // Up to 5★ Nébuleuse d’Or (75/100)
 export const SPEC_UNLOCK_LEVEL = 30; // #095 Specialization tree unlocks at LV. 30
 export const FOURTH_SLOT_UNLOCK_CHAPTER = 10; // #091 4th squad slot unlocks at Ch. 10
 
@@ -35,6 +37,18 @@ export interface HeroRarityMeta {
 }
 
 export const HERO_RARITY_META: Record<HeroRarity, HeroRarityMeta> = {
+  r: {
+    id: 'r',
+    label: 'R · Éclaireur',
+    short: 'R',
+    color: '#8fd8a8',
+    glow: 'rgba(120, 220, 160, 0.5)',
+    bg: 'rgba(60, 140, 90, 0.24)',
+    maxAwakening: MAX_AWAKENING_R,
+    maxLabel: '5★ Or Solaire (Éveil 5)',
+    statMult: 0.82,
+    advBonus: { critDmgPct: 0, energyGainPct: 0, armorPenPct: 0, tenacityPct: 0 },
+  },
   sr: {
     id: 'sr',
     label: 'SR · Vaillant',
@@ -59,6 +73,18 @@ export const HERO_RARITY_META: Record<HeroRarity, HeroRarityMeta> = {
     statMult: 1.18,
     advBonus: { critDmgPct: 12, energyGainPct: 6, armorPenPct: 5, tenacityPct: 5 },
   },
+  ur: {
+    id: 'ur',
+    label: 'UR · Souverain Céleste',
+    short: 'UR',
+    color: '#ff7b9c',
+    glow: 'rgba(255, 110, 160, 0.8)',
+    bg: 'linear-gradient(120deg, rgba(255,123,156,0.3), rgba(196,140,255,0.3))',
+    maxAwakening: MAX_AWAKENING_UR,
+    maxLabel: '5★ Nébuleuse d’Or (Éveil 75)',
+    statMult: 1.38,
+    advBonus: { critDmgPct: 20, energyGainPct: 10, armorPenPct: 10, tenacityPct: 10 },
+  },
   mythic: {
     id: 'mythic',
     label: 'MYTHIQUE · Soleil Fendu',
@@ -73,18 +99,22 @@ export const HERO_RARITY_META: Record<HeroRarity, HeroRarityMeta> = {
   },
 };
 
-/** Default starting rarity per hero (Séra starts SR so player sees the 3★ Red SR cap right away, and all 3 starters can ascend up to Mythic!). */
+/** Default starting rarity per hero (Séra starts SR so player sees the 3★ Red SR cap right away, and all starters can ascend up to Mythic!). */
 export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   sera: 'sr',
   velian: 'ssr',
   elya: 'ssr',
+  kael: 'r',
+  solenne: 'ur',
 };
 
-/** All 3 starter heroes can be transcended SR → SSR → MYTHIQUE (#094: "aucun starter inutile !"). Future pure-SR heroes can set this to false. */
+/** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
 export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
   sera: true,
   velian: true,
   elya: true,
+  kael: true,
+  solenne: true,
 };
 
 export interface RarityPromotionRule {
@@ -96,8 +126,10 @@ export interface RarityPromotionRule {
 }
 
 export const RARITY_PROMOTIONS: ReadonlyArray<RarityPromotionRule> = [
+  { from: 'r', to: 'sr', reqAwakening: MAX_AWAKENING_R, goldCost: 200, shardCost: 8 },
   { from: 'sr', to: 'ssr', reqAwakening: MAX_AWAKENING_SR, goldCost: 350, shardCost: 12 },
-  { from: 'ssr', to: 'mythic', reqAwakening: 20, goldCost: 1800, shardCost: 42 },
+  { from: 'ssr', to: 'ur', reqAwakening: 20, goldCost: 900, shardCost: 24 },
+  { from: 'ur', to: 'mythic', reqAwakening: 40, goldCost: 1800, shardCost: 42 },
 ];
 
 export function getNextPromotion(
@@ -112,7 +144,7 @@ export function getTotalPromotionSpent(
   base: HeroRarity,
   current: HeroRarity,
 ): { gold: number; shards: number } {
-  const order: HeroRarity[] = ['sr', 'ssr', 'mythic'];
+  const order: HeroRarity[] = ['r', 'sr', 'ssr', 'ur', 'mythic'];
   const i0 = order.indexOf(base);
   const i1 = order.indexOf(current);
   let gold = 0;
@@ -322,6 +354,22 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Génère +12 % d’énergie bonus pour toute l’escouade toutes les 10 s de combat.',
     accent: '#d89eff',
   },
+  kael: {
+    id: 'zenith_aim',
+    name: 'Visée du Zénith',
+    icon: '🎯',
+    shortDesc: 'ATK +12% · CRIT +8% (toujours)',
+    desc: 'L’œil de l’archer ne tremble jamais : +12 % d’attaque et +8 % de chance de critique en permanence.',
+    accent: '#7df2c8',
+  },
+  solenne: {
+    id: 'eclipse_halo',
+    name: 'Halo d’Éclipse',
+    icon: '🌑',
+    shortDesc: 'PV +14% · DÉF +10% · Régén. 3%/6s',
+    desc: 'Le halo cramoisi de Solenne renforce son corps (+14 % PV, +10 % DÉF) et régénère 3 % de ses PV toutes les 6 s.',
+    accent: '#ff8fb0',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -340,6 +388,8 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   sera: { critDmgPct: 150, lifestealPct: 2, tenacityPct: 20, energyGainPct: 100, armorPenPct: 5 },
   velian: { critDmgPct: 175, lifestealPct: 6, tenacityPct: 8, energyGainPct: 104, armorPenPct: 14 },
   elya: { critDmgPct: 158, lifestealPct: 0, tenacityPct: 12, energyGainPct: 112, armorPenPct: 8 },
+  kael: { critDmgPct: 165, lifestealPct: 3, tenacityPct: 10, energyGainPct: 102, armorPenPct: 10 },
+  solenne: { critDmgPct: 160, lifestealPct: 4, tenacityPct: 16, energyGainPct: 108, armorPenPct: 9 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -457,6 +507,66 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
       critDmgPct: 28,
       armorPenPct: 18,
       combatEffect: 'Battement Astral inflige aussi 85 % ATK en dégâts stellaires à tous les ennemis.',
+    },
+  ],
+  kael: [
+    {
+      id: 'kael_hunter',
+      heroId: 'kael',
+      branch: 'A',
+      name: 'Chasseur du Méridien',
+      icon: '🏹',
+      tag: 'TIREUR D’ÉLITE',
+      color: '#7df2c8',
+      summary: 'CRIT +12% · Dég. CRIT +30% · Pén. +16%',
+      critPct: 12,
+      critDmgPct: 30,
+      armorPenPct: 16,
+      combatEffect: 'Flèche du Zénith ignore +20 % de défense supplémentaire.',
+    },
+    {
+      id: 'kael_sentinel',
+      heroId: 'kael',
+      branch: 'B',
+      name: 'Sentinelle du Parvis',
+      icon: '🛡',
+      tag: 'ÉCLAIREUR VIVE',
+      color: '#ffe078',
+      summary: 'PV +16% · VIT +14% · Énergie +18%',
+      hpPct: 16,
+      speedPct: 14,
+      energyGainPct: 18,
+      combatEffect: 'Visée du Zénith confère aussi +10 % de vitesse d’attaque.',
+    },
+  ],
+  solenne: [
+    {
+      id: 'solenne_eclipse',
+      heroId: 'solenne',
+      branch: 'A',
+      name: 'Prêtresse d’Éclipse',
+      icon: '🌙',
+      tag: 'SOUTIEN & SOIN',
+      color: '#ff8fb0',
+      summary: 'Énergie +22% · PV +16% · Ténacité +18%',
+      energyGainPct: 22,
+      hpPct: 16,
+      tenacityPct: 18,
+      combatEffect: 'Éclipse Solaire soigne +35 % de plus et applique FAILLE aux ennemis.',
+    },
+    {
+      id: 'solenne_dawn',
+      heroId: 'solenne',
+      branch: 'B',
+      name: 'Aube Cramoisie',
+      icon: '🌅',
+      tag: 'MAGE ÉQUILIBRE',
+      color: '#ffb37d',
+      summary: 'ATK +18% · Dég. CRIT +24% · Pén. +14%',
+      atkPct: 18,
+      critDmgPct: 24,
+      armorPenPct: 14,
+      combatEffect: 'Halo d’Éclipse régénère 5 % PV / 6 s au lieu de 3 %.',
     },
   ],
 };
@@ -594,6 +704,79 @@ export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = {
       unlockStageId: '2-10',
       unlockHint: 'Vaincre le Boss 2-10 (ou 820 OR)',
       goldCost: 820,
+      atkBonusPct: 2,
+    },
+  ],
+  kael: [
+    {
+      id: 'default',
+      heroId: 'kael',
+      name: 'Tenue du Guetteur',
+      tag: 'CLASSIQUE',
+      accent: '#7df2c8',
+      cssFilter: 'hue-rotate(95deg) saturate(1.25) brightness(1.06)',
+      unlockHint: 'Tenue de base',
+      goldCost: 0,
+      atkBonusPct: 0,
+    },
+    {
+      id: 'kael_zenith',
+      heroId: 'kael',
+      name: 'Kael du Zénith',
+      tag: 'HD PIXEL',
+      accent: '#ffe078',
+      cssFilter: 'hue-rotate(35deg) saturate(1.3) brightness(1.08)',
+      unlockStageId: '1-5',
+      unlockHint: 'Vaincre l’Élite 1-5 (ou 420 OR)',
+      goldCost: 420,
+      atkBonusPct: 3,
+    },
+    {
+      id: 'kael_dusk',
+      heroId: 'kael',
+      name: 'Kael du Crépuscule',
+      tag: 'PRESTIGE',
+      accent: '#8ad8ff',
+      cssFilter: 'hue-rotate(-60deg) saturate(1.35) brightness(1.05)',
+      unlockStageId: '2-5',
+      unlockHint: 'Vaincre l’Élite 2-5 (ou 680 OR)',
+      goldCost: 680,
+      atkBonusPct: 2,
+    },
+  ],
+  solenne: [
+    {
+      id: 'default',
+      heroId: 'solenne',
+      name: 'Voile d’Éclipse',
+      tag: 'CLASSIQUE',
+      accent: '#ff8fb0',
+      unlockHint: 'Tenue de base',
+      goldCost: 0,
+      atkBonusPct: 0,
+    },
+    {
+      id: 'solenne_crimson',
+      heroId: 'solenne',
+      name: 'Solenne Cramoisie',
+      tag: 'HD PIXEL',
+      accent: '#ff5d7d',
+      cssFilter: 'hue-rotate(120deg) saturate(1.35) brightness(1.06)',
+      unlockStageId: '2-10',
+      unlockHint: 'Vaincre le Boss 2-10 (ou 720 OR)',
+      goldCost: 720,
+      atkBonusPct: 3,
+    },
+    {
+      id: 'solenne_astral',
+      heroId: 'solenne',
+      name: 'Solenne Astrale',
+      tag: 'PRESTIGE',
+      accent: '#c4a8ff',
+      cssFilter: 'hue-rotate(-40deg) saturate(1.3) brightness(1.1)',
+      unlockStageId: '3-5',
+      unlockHint: 'Vaincre l’Élite 3-5 (ou 950 OR)',
+      goldCost: 950,
       atkBonusPct: 2,
     },
   ],

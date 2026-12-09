@@ -46,6 +46,12 @@ export interface UltiMetrics {
   atkBuffMult: number; // e.g. 1.40 = +40% ATK
   hasteMult: number; // e.g. 1.32 = +32% attack speed
   buffDuration: number; // seconds
+  // Kael — Flèche du Zénith
+  zenithArrowMult: number; // x ATK per arrow
+  zenithBleedPct: number; // 0..1 of ATK bleed per tick
+  // Solenne — Éclipse Solaire
+  eclipseHealPct: number; // 0..1 of ally maxHp heal
+  eclipseDmgMult: number; // x ATK spectral damage
 }
 
 export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetrics {
@@ -76,6 +82,12 @@ export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetric
     atkBuffMult: 1.4 + rank * 0.04, // +40% → +76% ATK
     hasteMult: 1.32 + rank * 0.03, // +32% → +59% VIT
     buffDuration: +(8.0 + rank * 0.4).toFixed(1), // 8.0s → 11.6s
+    // Kael — Flèche du Zénith
+    zenithArrowMult: 3.4 + rank * 0.42, // 340% → 718% ATK
+    zenithBleedPct: 0.3 + rank * 0.03, // 30% → 57% ATK / tick
+    // Solenne — Éclipse Solaire
+    eclipseHealPct: 0.4 + rank * 0.045, // 40% → 80.5% PV
+    eclipseDmgMult: 2.2 + rank * 0.3, // 220% → 490% ATK
   };
 }
 
@@ -127,6 +139,36 @@ export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatL
         label: 'Dégâts totaux',
         current: `${curTotal}% ATK`,
         next: nxt ? `${nxtTotal}%` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'kael') {
+    return [
+      {
+        label: 'Flèche du Zénith',
+        current: `${Math.round(cur.zenithArrowMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.zenithArrowMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Saignement (par tick)',
+        current: `${Math.round(cur.zenithBleedPct * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.zenithBleedPct * 100)}%` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'solenne') {
+    return [
+      {
+        label: 'Soin lunaire global',
+        current: `${Math.round(cur.eclipseHealPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.eclipseHealPct * 100)}%` : undefined,
+      },
+      {
+        label: 'Dégâts spectraux (zone)',
+        current: `${Math.round(cur.eclipseDmgMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.eclipseDmgMult * 100)}%` : undefined,
       },
     ];
   }

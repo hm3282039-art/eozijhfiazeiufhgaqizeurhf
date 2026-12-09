@@ -106,6 +106,20 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '115% ATK + Faille + Soin ciblé 16%',
   },
+  kael: {
+    heroId: 'kael',
+    name: 'FLÈCHE PERFORANTE',
+    color: '#7df2c8',
+    everyHits: 4,
+    summary: '175% ATK + Saignement + Cécité',
+  },
+  solenne: {
+    heroId: 'solenne',
+    name: 'LANCE LUNAIRE',
+    color: '#ff8fb0',
+    everyHits: 4,
+    summary: '130% ATK + Faille + Soin 12%',
+  },
 };
 
 /** Arena anchor slots ordered [back, mid, front] for swappable hero positioning (#016). */
