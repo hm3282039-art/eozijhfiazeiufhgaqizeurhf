@@ -10,6 +10,7 @@ import { buildDarkOrbitSvg, buildLightOrbitSvg } from '../../hub/components/butt
 import { autoFarmManager, type AutoFarmSession } from './battleAutoFarm';
 import { BattleEngine } from './battleEngine';
 import { BOSS_BAR_LAYERS, SECONDARY_SKILLS } from './battleStatuses';
+import { getLaneTactic } from './formationTactics';
 import {
   HERO_RARITY_META,
   describeAwakening,
@@ -811,6 +812,10 @@ export class BattleScreen implements ScreenController {
       dom.btn.classList.toggle('is-overcharged', h.overcharged);
       dom.btn.classList.toggle('is-ko', !h.alive);
       dom.laneBadge.textContent = h.laneCode;
+      const laneIndex = h.laneCode === 'ARR' ? 0 : h.laneCode === 'MIL' ? 1 : 2;
+      const tactic = getLaneTactic(laneIndex);
+      dom.laneBadge.title = `${tactic.label} : ${tactic.detailRule}`;
+      dom.laneBadge.setAttribute('aria-label', dom.laneBadge.title);
       dom.laneBadge.classList.toggle('is-front', h.laneCode === 'AVT');
       dom.hpFill.style.width = `${Math.max(0, (h.hp / h.maxHp) * 100)}%`;
       dom.shieldFill.style.width = `${Math.min(100, (h.shield / h.maxHp) * 100)}%`;

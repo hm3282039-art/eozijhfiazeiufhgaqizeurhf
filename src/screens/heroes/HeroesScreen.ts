@@ -9,7 +9,6 @@ import { HEROES, HERO_MAP } from '../../data/heroesData';
 import { type ChestKind } from '../../data/equipmentData';
 import { MAX_ULTI_LEVEL, computeUltiMetrics, formatUltiStatLines } from '../../data/ultiScaling';
 import { playerStore } from '../../core/store';
-import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import { sfx } from '../../core/sfx';
 import { AmbientParticleLayer } from '../../core/ambientCanvas';
 import { buildDarkOrbitSvg, buildLightOrbitSvg } from '../../hub/components/buttonOrnaments';
@@ -34,7 +33,6 @@ import {
   findSpecById,
   renderAwakeningStarsHtml,
 } from '../../data/heroProgressionData';
-import { computeRealTimeHubTint } from '../../hub/effects/hubAmbientDetails';
 import {
   buildRankingView,
   renderCodexModalHtml,
@@ -43,6 +41,12 @@ import {
   renderWorldRankingModalHtml,
 } from './summonAndRankingModals';
 import type { SummonMultiResult } from '../../data/summonData';
+import {
+  bindSettingsMenu,
+  renderActionMenuHtml,
+  renderSettingsMenuHtml,
+  syncSettingsMenu,
+} from '../settingsMenu';
 
 type InspectorTab = 'hero' | 'ulti' | 'awaken' | 'gear';
 type HeroesScreenMode = 'heroes' | 'summon';
@@ -69,6 +73,7 @@ export class HeroesScreen implements ScreenController {
   private flashTimer = 0;
   private previewTimer = 0;
   private previewing = false;
+  private settingsCleanup: (() => void) | null = null;
 
   private readonly onKeyDownBound: (ev: KeyboardEvent) => void;
 
@@ -168,16 +173,26 @@ export class HeroesScreen implements ScreenController {
         </div>
 
         <div class="rpg-topbar-right">
-          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="auto-equip-squad" title="Équiper automatiquement les meilleures pièces sur les 3 héros">⚡ OPTI ×3</button>
-          <button type="button" class="rpg-pref-btn is-reward-btn" data-role="open-summon" title="Invoquer R / SR / SSR / UR · Pity 30 / 50">🌟 INVOCATION</button>
-          <button type="button" class="rpg-pref-btn" data-role="open-ranking" title="Classement mondial de puissance · 5000 bots">🏆 MONDE</button>
-          <button type="button" class="rpg-pref-btn" data-role="open-codex" title="Fiche complète de tout le jeu">📖 CODEX</button>
-          <button type="button" class="rpg-pref-btn" data-role="open-squad" title="Composer l’escouade (1–3 héros + Familier)">⚔ ESCOUADE</button>
-          <button type="button" class="rpg-pref-btn" data-role="compare-squad" title="Comparer les 3 héros côte à côte (puissance, Ultime, sets)">⚖ COMPARER</button>
-          <button type="button" class="rpg-pref-btn" data-role="hub-cycle" title="Teinte Jour/Nuit réelle sur l’écran d’accueil">☀ AUTO</button>
-          <button type="button" class="rpg-pref-btn" data-role="gfx" title="Qualité graphique (BAS / ÉLEVÉ / ULTRA)">ÉLEVÉ</button>
-          <button type="button" class="rpg-pref-btn" data-role="crisp" title="Mode Pixel Crisp (NET / DOUX)">DOUX</button>
-          <button type="button" class="rpg-pref-btn" data-role="mute" title="Activer / Couper le son">♪</button>
+          <button type="button" class="rpg-pref-btn is-reward-btn topbar-main-action" data-role="open-summon" title="Invoquer R / SR / SSR / UR · Pity 30 / 50">🌟 INVOCATION</button>
+          <button type="button" class="rpg-pref-btn topbar-main-action" data-role="open-squad" title="Composer l’escouade (1–3 héros + Familier)">⚔ ESCOUADE</button>
+          ${renderActionMenuHtml(
+            'ACTIONS',
+            '⚡',
+            'ACTIONS',
+            `<button type="button" class="settings-option" data-role="auto-equip-squad" title="Équiper automatiquement les meilleures pièces sur les 3 héros">
+              <span>⚡ Optimiser l’escouade ×3</span><b>AUTO</b>
+            </button>
+            <button type="button" class="settings-option" data-role="open-ranking" title="Classement mondial de puissance · 5000 bots">
+              <span>🏆 Classement mondial</span><b>MONDE</b>
+            </button>
+            <button type="button" class="settings-option" data-role="open-codex" title="Fiche complète de tout le jeu">
+              <span>📖 Codex du jeu</span><b>OUVRIR</b>
+            </button>
+            <button type="button" class="settings-option" data-role="compare-squad" title="Comparer les 3 héros côte à côte (puissance, Ultime, sets)">
+              <span>⚖ Comparer les héros</span><b>×3</b>
+            </button>`,
+          )}
+          ${renderSettingsMenuHtml()}
           <div class="rpg-power-pill" title="Puissance totale de l’équipe">
             <span class="rpg-pill-label">ÉQUIPE</span>
             <span class="rpg-pill-val" data-role="squad-power">0</span>
@@ -423,11 +438,6 @@ export class HeroesScreen implements ScreenController {
         this.showHeroToast('✓ Tous les héros portent déjà leur meilleur équipement');
       }
     });
-    el.querySelector('[data-role="mute"]')?.addEventListener('click', () => {
-      playerStore.toggleMuted();
-      sfx.syncAmbienceMute();
-      sfx.playClick();
-    });
     el.querySelector('[data-role="open-squad"]')?.addEventListener('click', () => {
       this.openSquadComposeModal();
     });
@@ -642,14 +652,6 @@ export class HeroesScreen implements ScreenController {
       }
     });
 
-    el.querySelector('[data-role="gfx"]')?.addEventListener('click', () => {
-      playerStore.cycleGraphicsQuality();
-      sfx.playClick();
-    });
-    el.querySelector('[data-role="crisp"]')?.addEventListener('click', () => {
-      playerStore.togglePixelCrisp();
-      sfx.playClick();
-    });
     el.querySelector('[data-role="preview-atk"]')?.addEventListener('click', () => {
       this.playPosePreview('attack');
     });
@@ -676,6 +678,8 @@ export class HeroesScreen implements ScreenController {
     }
 
     this.buildRoster(el);
+    this.settingsCleanup?.();
+    this.settingsCleanup = bindSettingsMenu(el);
     this.unsubStore = playerStore.subscribe(() => this.syncView());
     window.addEventListener('keydown', this.onKeyDownBound);
   }
@@ -689,6 +693,8 @@ export class HeroesScreen implements ScreenController {
     }
     this.ambient?.destroy();
     this.unsubStore?.();
+    this.settingsCleanup?.();
+    this.settingsCleanup = null;
     window.removeEventListener('keydown', this.onKeyDownBound);
   }
 
@@ -1162,27 +1168,8 @@ export class HeroesScreen implements ScreenController {
       btn.disabled = selectedLocked;
     });
 
-    const cycleBtn = el.querySelector('[data-role="hub-cycle"]');
-    if (cycleBtn) {
-      const tint = computeRealTimeHubTint();
-      cycleBtn.textContent = save.hubRealTimeTint ? `☀ ${tint.label.toUpperCase()}` : '☀ FIXE';
-      cycleBtn.classList.toggle('is-active', save.hubRealTimeTint);
-    }
-    const gfxBtn = el.querySelector('[data-role="gfx"]');
-    if (gfxBtn) {
-      gfxBtn.textContent = `GFX · ${GRAPHICS_PROFILES[save.graphicsQuality].shortLabel}`;
-      gfxBtn.classList.toggle('is-active', save.graphicsQuality === 'ultra');
-    }
-    const crispBtn = el.querySelector('[data-role="crisp"]');
-    if (crispBtn) {
-      crispBtn.textContent = save.pixelCrisp ? 'PX · NET' : 'PX · DOUX';
-      crispBtn.classList.toggle('is-active', save.pixelCrisp);
-    }
-    const muteBtn = el.querySelector('[data-role="mute"]');
-    if (muteBtn) {
-      muteBtn.textContent = save.muted ? '✕' : '♪';
-      muteBtn.classList.toggle('is-active', !save.muted);
-    }
+    syncSettingsMenu(el);
+
     const anyBetterGearSquad =
       playerStore.heroHasAnyBetterGear('sera') ||
       playerStore.heroHasAnyBetterGear('velian') ||

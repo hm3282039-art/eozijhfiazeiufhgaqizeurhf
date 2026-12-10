@@ -122,8 +122,9 @@ Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps 
 - Sélection des chapitres par la carte mondiale.
 - Niveaux représentés sur une constellation.
 - Dossier du niveau : ennemis, puissance recommandée, récompenses et étoiles.
-- Boutons de combat, Blitz et farm automatique.
-- **Coffre AFK**, **Quêtes**, activation/désactivation du son et options graphiques.
+- Boutons de combat, Blitz et farm automatique. Le bouton **LANCER LE COMBAT** reste ancré en bas du dossier ; seul le contenu central défile.
+- Menu **🎁 Récompenses** pour le **Coffre AFK** et les **Quêtes**.
+- Menu **⚙️ Réglages** pour le son et les options graphiques.
 - Accès rapide à l’écran Héros.
 
 ### 3.3 Écran Héros : deux onglets principaux
@@ -152,11 +153,13 @@ Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps 
 | Fenêtre | Accès | Fonction |
 | --- | --- | --- |
 | ⚔ Escouade | Écran Héros | Déployer 1 à 3 héros, changer les positions, choisir le familier |
-| ⚖ Comparer | Écran Héros | Comparer puissance, Ultime et sets |
-| 🏆 Monde | Écran Héros | Classement mondial sur 5 001 participants |
-| 📖 Codex | Écran Héros | Fiche intégrée des héros, sets, chapitres et systèmes |
+| ⚖ Comparer | Écran Héros → ⚡ Actions | Comparer puissance, Ultime et sets |
+| 🏆 Monde | Écran Héros → ⚡ Actions | Classement mondial sur 5 001 participants |
+| 📖 Codex | Écran Héros → ⚡ Actions | Fiche intégrée des héros, sets, chapitres et systèmes |
+| ⚡ Optimiser ×3 | Écran Héros → ⚡ Actions | Équiper automatiquement les meilleures pièces des trois héros |
+| 🎁 Récompenses | Barre de la Campagne | Coffre AFK et Quêtes / Hauts Faits |
 | Réinitialisation | Inspecteur héros | Rembourse 100 % des investissements du héros |
-| ↺ Réglages | Barre supérieure | Qualité graphique, Pixel Crisp, son, teinte du Hub |
+| ⚙️ Réglages | Barre supérieure de Campagne et Héros | Qualité graphique, Pixel Crisp, son et teinte du Hub, regroupés dans un seul menu |
 
 ---
 
@@ -239,7 +242,7 @@ Ancien duelliste de la Nef d’Éclipse banni pour avoir refusé la guerre contr
 **Progression de l’Ultime, rang 1 → rang 10 :**
 
 - Chaque entaille : 115% → 241% ATK
-- Finisher : ×1.75 → ×2.4699999999999998
+- Finisher : ×1.75 → ×2.47
 
 ### 5.4 ÉLYA — Oracle de la Brèche
 
@@ -290,6 +293,8 @@ Né au bord de la Faille, Kael fut le premier éclaireur à cartographier les co
 - Flèche : 340% → 718% ATK
 - Saignement par tick : 30% → 57% ATK
 
+**Identité visuelle en combat :** Kael décoche une **flèche de lumière perforante**, avec fût lumineux, pointe blanche, empennage doré et trait de lumière qui transperce la cible. Sa compétence FLÈCHE PERFORANTE et son Ultime utilisent cette même signature.
+
 ### 5.6 SOLENNE — Prêtresse d’Éclipse
 
 **Soutien · UR · Obscurité · Rareté de base UR · Ultime [5]**
@@ -312,6 +317,8 @@ Solenne est la dernière prêtresse de l’ancien sanctuaire d’Éclipse. Là o
 
 - Soin : 40% → 80.5% des PV
 - Dégâts spectraux : 220% → 490% ATK
+
+**Identité visuelle en combat :** Solenne projette une **lune noire d’éclipse**, disque sombre entouré d’une couronne rose/violette et d’éclats orbitaux. Sa LANCE LUNAIRE et son Ultime font apparaître une éclipse lunaire distincte des effets des autres héros.
 
 
 ### 5.7 Compétences secondaires automatiques
@@ -982,6 +989,8 @@ Les statistiques indiquées sont celles **au niveau +0**. La colonne « Par nive
 
 Les multiplicateurs propres à chaque niveau s’appliquent ensuite à ces valeurs. Les boss possèdent une barre segmentée, une attaque chargée interruptible et une entrée cinématique.
 
+**Familles tactiques :** le Faucheur Crépusculaire est un **tireur** ; le Spectre d’Améthyste et l’Archonte Noctis sont des **assassins** ; les trois autres ennemis utilisent la famille **mêlée**. Cette famille détermine leur ciblage et l’éventuelle vulnérabilité de l’Arrière.
+
 ---
 
 ## 17. Système de combat
@@ -989,7 +998,16 @@ Les multiplicateurs propres à chaque niveau s’appliquent ensuite à ces valeu
 ### 17.1 Escouade et formation
 
 - **1 à 3 héros** peuvent être déployés.
-- Les positions **Arrière / Milieu / Avant** sont interchangeables.
+- Les positions **Arrière / Milieu / Avant** sont interchangeables et ont des effets réels :
+
+| Position | Ciblage et effet mécanique |
+| --- | --- |
+| **ARRIÈRE** | **0 %** des attaques de mêlée ordinaires tant qu’un allié peut les intercepter ; **+20 % de dégâts subis** des tireurs et assassins. Les tireurs visent l’Arrière dans **55 %** des cas, les assassins dans **75 %**. |
+| **MILIEU** | Reçoit **30 %** des attaques de mêlée et gagne **+10 % d’ATK** pendant le combat. |
+| **AVANT** | Reçoit **70 %** des attaques de mêlée et récupère **+15 points d’énergie** à chaque fois qu’il est touché. |
+
+- Les pourcentages de ciblage se renormalisent entre les héros encore en vie : un héros seul à l’Arrière peut être attaqué, afin que le combat puisse toujours se terminer.
+- Les ennemis de mêlée ordinaires utilisent la répartition 0 / 30 / 70 ; les tireurs utilisent 55 / 30 / 15 (Arrière / Milieu / Avant) ; les assassins utilisent 75 / 25 / 0.
 - Les héros non déployés sont « au repos ».
 - Un 4ᵉ emplacement est affiché comme verrouillé pour le **Chapitre 10**, mais ce contenu n’est pas encore disponible.
 - Le combat est en temps réel, avec attaques automatiques et Ultimes déclenchés par le joueur ou l’AUTO.
@@ -1051,7 +1069,7 @@ Le compteur de Résonances sert aussi à une quête.
 
 ### 18.1 Accès
 
-**HÉROS → 🌟 INVOCATION**. Le bouton de la barre supérieure ouvre le même onglet.
+**HÉROS → 🌟 INVOCATION**. Le bouton **🌟 INVOCATION** de la barre supérieure ouvre le même onglet.
 
 ### 18.2 Coûts et garanties
 
@@ -1331,7 +1349,7 @@ Cette section distingue clairement ce qui est jouable de ce qui reste une accroc
 - Le classement mondial utilise **5 000 bots locaux** : ce n’est pas encore un classement en ligne entre vrais joueurs.
 - Le mode multijoueur/PvP n’est pas présent.
 - Les niveaux multi-vagues sont prévus pour plus tard ; les niveaux actuels ont une seule vague.
-- Kael et Solenne utilisent leurs propres illustrations, mais certaines animations de combat reposent sur les familles d’effets existantes.
+- Kael et Solenne possèdent désormais leurs propres projectiles et animations signature : flèche de lumière perforante pour Kael, éclipse lunaire noire et couronnée pour Solenne.
 - Les 5 héros sont pleinement utilisables une fois débloqués, avec passifs, Ultimes, compétences secondaires, specs, skins et équipements.
 
 ---

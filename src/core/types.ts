@@ -260,6 +260,8 @@ export interface EnemyDefinition {
   baseAtk: number;
   atkInterval: number;
   isMelee: boolean;
+  /** Tactical targeting/damage family. Defaults to isMelee ? melee : shooter. */
+  combatStyle?: 'melee' | 'shooter' | 'assassin';
   chargeDuration?: number;
   chargeSkillName?: string;
 }

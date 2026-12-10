@@ -37,6 +37,12 @@ import {
   hasStatus,
 } from './battleStatuses';
 import { battleImages, renderBattleCanvas, resolveHeroPose } from './battleVfx';
+import {
+  getIncomingDamageMultiplier,
+  getLaneTactic,
+  pickTacticalTarget,
+  type EnemyCombatStyle,
+} from './formationTactics';
 import type { GroundDecal, LootChestDrop, PixelDeathShard } from './battleVfxExtras';
 import { BattleWeatherSystem } from './battleWeather';
 
@@ -281,7 +287,7 @@ export class BattleEngine {
         hp: stats.hp,
         displayHp: stats.hp,
         maxHp: stats.hp,
-        atk: stats.atk,
+        atk: Math.round(stats.atk * getLaneTactic(laneIdx).atkMult),
         defStat: stats.def,
         critChance: stats.critPct / 100,
         shield: 0,
@@ -900,6 +906,16 @@ export class BattleEngine {
       this.screenFlash = isEx ? 0.62 : 0.4;
       this.screenFlashColor = isEx ? '#ffd6e4' : '#ffc4d6';
       sfx.playUltiHeal();
+      this.effects.push({
+        kind: 'eclipse',
+        x: 0.61,
+        y: 0.39,
+        radius: isEx ? 360 : 290,
+        color: '#ff79b0',
+        secondary: '#b99aff',
+        timer: 0,
+        duration: isEx ? 1.55 : 1.3,
+      });
       this.effects.push({
         kind: 'dome',
         x: hero.x + 0.04,
@@ -2033,15 +2049,26 @@ export class BattleEngine {
         const dmg = Math.round(h.atk * buff * variance * 1.75 * (shotCrit ? 1.75 : 1));
         sfx.playSlash();
         this.effects.push({
-          kind: 'slash',
-          x: target.x - 0.03,
-          y: target.y - 0.16,
-          angle: 0.1,
-          radius: 110,
-          color: '#7df2c8',
-          secondary: '#ffffff',
+          kind: 'light_arrow',
+          x: h.x + 0.055,
+          y: h.y - 0.19,
+          x2: Math.min(1.08, target.x + (target.def.isBoss ? 0.22 : 0.16)),
+          y2: target.y - (target.def.isBoss ? 0.21 : 0.15),
+          radius: target.def.isBoss ? 160 : 115,
+          color: '#8affdf',
+          secondary: '#fff5bd',
           timer: 0,
-          duration: 0.3,
+          duration: 0.42,
+        });
+        this.effects.push({
+          kind: 'astrolabe',
+          x: h.x + 0.035,
+          y: h.y - 0.06,
+          radius: 92,
+          color: '#7df2c8',
+          secondary: '#fff3b0',
+          timer: 0,
+          duration: 0.34,
         });
         this.damageEnemy(target, dmg, shotCrit, '#9dffda', shotCrit, shotCrit ? 'crit' : 'skill', true, 'kael');
         if (target.state !== 'dead') {
@@ -2055,6 +2082,16 @@ export class BattleEngine {
       if (h.def.id === 'solenne') {
         // LANCE LUNAIRE: 130% ATK + Faille + soigne l’allié le plus blessé 12% PV
         const dmg = Math.round(h.atk * buff * variance * 1.3 * (isCrit ? 1.75 : 1));
+        this.effects.push({
+          kind: 'eclipse',
+          x: target.x,
+          y: target.y - (target.def.isBoss ? 0.22 : 0.17),
+          radius: target.def.isBoss ? 220 : 155,
+          color: '#f075ad',
+          secondary: '#bda2ff',
+          timer: 0,
+          duration: 0.72,
+        });
         this.effects.push({
           kind: 'ground_ring',
           x: target.x,
@@ -2109,6 +2146,7 @@ export class BattleEngine {
         life: dist / spd,
         radius: 11,
         trail: [],
+        sourceHeroId: 'elya',
       });
       const wounded = this.heroes
         .filter((a) => a.alive)
@@ -2194,8 +2232,29 @@ export class BattleEngine {
       const tx = target.x;
       const ty = target.y - (target.def.isBoss ? 0.21 : 0.15);
       const dist = Math.hypot(tx - sx, ty - sy);
-      const spd = 1.02;
-      this.burstParticles(sx, sy, '#9eeeff', 8, 'petal');
+      const spd = h.def.id === 'kael' ? 1.42 : h.def.id === 'solenne' ? 0.72 : 1.02;
+      const visual =
+        h.def.id === 'kael' ? 'kael_arrow' : h.def.id === 'solenne' ? 'solenne_eclipse' : undefined;
+      const shotColor = h.def.id === 'kael' ? '#8affdf' : h.def.id === 'solenne' ? '#f075ad' : '#a8e4ff';
+      this.burstParticles(
+        sx,
+        sy,
+        h.def.id === 'solenne' ? '#d9a6ff' : h.def.id === 'kael' ? '#fff0a6' : '#9eeeff',
+        h.def.id === 'kael' || h.def.id === 'solenne' ? 12 : 8,
+        h.def.id === 'solenne' ? 'shard' : 'petal',
+      );
+      if (h.def.id === 'solenne') {
+        this.effects.push({
+          kind: 'eclipse',
+          x: sx,
+          y: sy,
+          radius: 62,
+          color: '#ff79b0',
+          secondary: '#bda2ff',
+          timer: 0,
+          duration: 0.34,
+        });
+      }
       this.projectiles.push({
         fromHero: true,
         x: sx,
@@ -2205,11 +2264,13 @@ export class BattleEngine {
         targetUid: target.uid,
         damage: dmg,
         isCrit,
-        color: '#a8e4ff',
-        coreColor: '#fff9de',
+        color: shotColor,
+        coreColor: h.def.id === 'solenne' ? '#241432' : '#fff9de',
         life: dist / spd,
-        radius: isCrit ? 9.5 : 7,
+        radius: h.def.id === 'kael' ? (isCrit ? 10 : 8) : h.def.id === 'solenne' ? 12 : isCrit ? 9.5 : 7,
         trail: [],
+        sourceHeroId: h.def.id,
+        visual,
       });
 
       const wounded = this.heroes
@@ -2482,6 +2543,15 @@ export class BattleEngine {
     });
   }
 
+  private getEnemyCombatStyle(e: BattleEnemy): EnemyCombatStyle {
+    return e.def.combatStyle ?? (e.def.isMelee ? 'melee' : 'shooter');
+  }
+
+  private pickEnemyTarget(e: BattleEnemy): BattleHero | null {
+    const ready = this.heroes.filter((h) => h.alive && h.animPhase !== 'enter');
+    return pickTacticalTarget(ready, this.getEnemyCombatStyle(e));
+  }
+
   private updateEnemies(dt: number): void {
     const aliveHeroes = this.heroes.filter((h) => h.alive && h.animPhase !== 'enter');
     const frontHero = aliveHeroes.slice().sort((a, b) => b.baseX - a.baseX)[0] ?? null;
@@ -2611,7 +2681,9 @@ export class BattleEngine {
         e.tilt = 0.08 * p;
         if (p >= 1) {
           const target =
-            this.heroes.find((h) => h.def.id === e.targetHeroId && h.alive) ?? frontHero;
+            this.heroes.find((h) => h.def.id === e.targetHeroId && h.alive) ??
+            this.pickEnemyTarget(e) ??
+            frontHero;
           if (!target) {
             e.state = 'idle';
             continue;
@@ -2679,7 +2751,9 @@ export class BattleEngine {
         if (!e.strikeHitDone && p >= 0.16) {
           e.strikeHitDone = true;
           const target =
-            this.heroes.find((h) => h.def.id === e.targetHeroId && h.alive) ?? frontHero;
+            this.heroes.find((h) => h.def.id === e.targetHeroId && h.alive) ??
+            this.pickEnemyTarget(e) ??
+            frontHero;
           if (target) this.deliverEnemyHit(e, target);
         }
 
@@ -2742,7 +2816,7 @@ export class BattleEngine {
           }
         }
         e.atkTimer = e.def.atkInterval * (0.9 + Math.random() * 0.2);
-        e.targetHeroId = frontHero.def.id;
+        e.targetHeroId = (this.pickEnemyTarget(e) ?? frontHero).def.id;
         e.state = 'windup';
         e.phaseTimer = 0;
         e.phaseDuration = e.def.isBoss ? 0.22 : 0.16;
@@ -2804,6 +2878,7 @@ export class BattleEngine {
         life: dist / spd,
         radius: 8,
         trail: [],
+        sourceCombatStyle: this.getEnemyCombatStyle(e),
       });
     }
   }
@@ -2853,7 +2928,7 @@ export class BattleEngine {
     });
 
     for (const h of this.heroes) {
-      if (h.alive) this.damageHero(h, e.atk * 1.85);
+      if (h.alive) this.damageHero(h, e.atk * 1.85, this.getEnemyCombatStyle(e));
     }
   }
 
@@ -2933,15 +3008,39 @@ export class BattleEngine {
     }
   }
 
-  private damageHero(h: BattleHero, rawDmg: number): void {
+  private damageHero(
+    h: BattleHero,
+    rawDmg: number,
+    sourceCombatStyle: EnemyCombatStyle = 'melee',
+  ): void {
     if (!h.alive) return;
     // #089 Séra passive: Serment du Pont (+30% DEF when any ally < 50% HP / < 60% Rempart Sacré)
     const effectiveDef = h.passiveActive ? h.defStat * 1.3 : h.defStat;
     // #098 Tenacity reduces burst damage lightly in addition to stun resistance
     const tenacityMit = 1 - Math.min(0.18, h.tenacityPct * 0.0022);
     const mitigation = (100 / (100 + effectiveDef * 0.9)) * tenacityMit;
-    let dmg = Math.max(8, Math.round(rawDmg * mitigation));
+    const tacticalMult = getIncomingDamageMultiplier(h.laneIndex, sourceCombatStyle);
+    let dmg = Math.max(8, Math.round(rawDmg * mitigation * tacticalMult));
     this.gainEnergy(h, 12);
+
+    // Avant: holding aggro feeds its Ultimate; Arrière: vulnerable to ranged/assassin pressure.
+    const tactic = getLaneTactic(h.laneIndex);
+    if (tactic.hitEnergy > 0) {
+      this.gainEnergy(h, tactic.hitEnergy);
+      if (h.energy < 100) {
+        this.spawnPopup(
+          h.x + 0.035,
+          h.y - 0.3,
+          `+${tactic.hitEnergy} ÉN.`,
+          '#ffe88a',
+          12,
+          true,
+          false,
+          'AVANT',
+          'status',
+        );
+      }
+    }
 
     // #095 Séra Paladine du Zénith: solar counter-attack (45% ATK, CD 2.5s)
     if (h.def.id === 'sera' && h.specId === 'sera_zenith' && h.counterCd <= 0) {
@@ -3002,7 +3101,17 @@ export class BattleEngine {
       h.scaleY = 1.07;
     }
     this.spawnDust(h.x - 0.015, h.y, 3);
-    this.spawnPopup(h.x, h.y - 0.23, `-${dmg}`, '#ff708a', 19, false, false, undefined, 'enemy');
+    this.spawnPopup(
+      h.x,
+      h.y - 0.23,
+      `-${dmg}`,
+      '#ff708a',
+      19,
+      false,
+      false,
+      tacticalMult > 1 ? (sourceCombatStyle === 'assassin' ? '+20% ASSASSIN' : '+20% TIR') : undefined,
+      'enemy',
+    );
 
     if (h.hp <= 0) {
       h.alive = false;
@@ -3038,11 +3147,11 @@ export class BattleEngine {
               t,
               p.damage,
               p.isCrit,
-              p.isSecondary ? '#d8a6ff' : undefined,
+              p.visual === 'kael_arrow' ? '#9dffda' : p.visual === 'solenne_eclipse' ? '#ff9fc2' : p.isSecondary ? '#d8a6ff' : undefined,
               false,
               p.isCrit ? 'crit' : p.isSecondary ? 'skill' : 'normal',
               true,
-              'elya',
+              p.sourceHeroId ?? 'elya',
             );
             if (p.applyStatus && t.state !== 'dead') {
               applyOrRefreshStatus(
@@ -3052,20 +3161,48 @@ export class BattleEngine {
                 p.applyStatus.power,
               );
             }
-            this.effects.push({
-              kind: 'ring',
-              x: t.x,
-              y: t.y - (t.def.isBoss ? 0.21 : 0.15),
-              radius: p.isSecondary ? 76 : p.isCrit ? 62 : 46,
-              color: p.color,
-              secondary: '#ffffff',
-              timer: 0,
-              duration: 0.28,
-            });
+            if (p.visual === 'kael_arrow') {
+              this.effects.push({
+                kind: 'light_arrow',
+                x: t.x - 0.12,
+                y: t.y - (t.def.isBoss ? 0.24 : 0.17),
+                x2: t.x + 0.12,
+                y2: t.y - (t.def.isBoss ? 0.18 : 0.12),
+                radius: p.isCrit ? 115 : 82,
+                color: '#8affdf',
+                secondary: '#fff5bd',
+                timer: 0,
+                duration: 0.3,
+              });
+              this.burstParticles(t.x, t.y - 0.14, '#a8ffe0', p.isCrit ? 18 : 10, 'spark');
+            } else if (p.visual === 'solenne_eclipse') {
+              this.effects.push({
+                kind: 'eclipse',
+                x: t.x,
+                y: t.y - (t.def.isBoss ? 0.23 : 0.17),
+                radius: p.isCrit ? 145 : 105,
+                color: '#ff79b0',
+                secondary: '#bda2ff',
+                timer: 0,
+                duration: 0.58,
+              });
+              this.burstParticles(t.x, t.y - 0.14, '#f0a6ff', p.isCrit ? 18 : 10, 'shard');
+            } else {
+              this.effects.push({
+                kind: 'ring',
+                x: t.x,
+                y: t.y - (t.def.isBoss ? 0.21 : 0.15),
+                radius: p.isSecondary ? 76 : p.isCrit ? 62 : 46,
+                color: p.color,
+                secondary: '#ffffff',
+                timer: 0,
+                duration: 0.28,
+              });
+            }
           }
         } else {
           const h = this.heroes.find((a) => a.def.id === p.targetHeroId && a.alive);
-          if (h) this.damageHero(h, p.damage);
+          if (h) this.damageHero(h, p.damage, p.sourceCombatStyle ?? 'melee');
         }
       }
     }

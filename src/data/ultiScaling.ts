@@ -74,8 +74,8 @@ export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetric
     stunBoss: +(2.9 + rank * 0.15).toFixed(2), // 2.9s → 4.25s
     stunNormal: +(3.2 + rank * 0.18).toFixed(2),
     // Vélian
-    riftHitMult: 1.15 + rank * 0.14, // 115% → 241% ATK × 6 + final
-    riftFinisherRatio: 1.75 + rank * 0.08, // 1.75× → 2.47×
+    riftHitMult: +(1.15 + rank * 0.14).toFixed(2), // 115% → 241% ATK × 6 + final
+    riftFinisherRatio: +(1.75 + rank * 0.08).toFixed(2), // 1.75× → 2.47×
     // Élya
     healPct: 0.54 + rank * 0.05, // 54% → 99% PV
     revivePct: 0.55 + rank * 0.05, // 55% → 100% PV

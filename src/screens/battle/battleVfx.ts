@@ -1374,6 +1374,90 @@ function drawProjectiles(
     ctx.globalAlpha = 1;
     const sx = p.x * viewW;
     const sy = p.y * viewH;
+
+    if (p.visual === 'kael_arrow') {
+      // Kael — piercing light arrow: long luminous shaft, sharp head and twin fletching.
+      const ang = Math.atan2(p.vy * viewH, p.vx * viewW);
+      const len = (p.isCrit ? 62 : 48) * scale;
+      const w = Math.max(px, (p.isCrit ? 4.2 : 3.1) * scale);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(ang);
+      drawSoftBloom(ctx, 0, 0, p.radius * 6.2 * scale, '#7df2c8', 0.62);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = 'rgba(125,242,200,0.42)';
+      ctx.fillRect(-len * 0.9, -w * 1.8, len * 1.3, w * 3.6);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-len * 0.55, -w * 0.62, len, w * 1.24);
+      ctx.fillStyle = '#fff7c7';
+      ctx.fillRect(-len * 0.42, -w * 0.2, len * 0.9, Math.max(px * 0.7, w * 0.4));
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(len * 0.72, 0);
+      ctx.lineTo(len * 0.34, -w * 1.45);
+      ctx.lineTo(len * 0.42, 0);
+      ctx.lineTo(len * 0.34, w * 1.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff1a8';
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.48, 0);
+      ctx.lineTo(-len * 0.82, -w * 1.7);
+      ctx.lineTo(-len * 0.68, 0);
+      ctx.lineTo(-len * 0.82, w * 1.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    if (p.visual === 'solenne_eclipse') {
+      // Solenne — dark lunar projectile: black moon disc, pink corona and orbiting shards.
+      const r = p.radius * 1.55 * scale;
+      ctx.save();
+      ctx.translate(sx, sy);
+      drawSoftBloom(ctx, 0, 0, r * 3.4, '#d45cff', 0.58);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = Math.max(px, 2.4 * scale);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#c8b0ff';
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.42, p.life * 2.8, p.life * 2.8 + Math.PI * 1.25);
+      ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const a = p.life * 3.2 + (i * Math.PI * 2) / 3;
+        const ox = Math.cos(a) * r * 1.6;
+        const oy = Math.sin(a) * r * 1.6;
+        ctx.fillStyle = i === 1 ? '#ffffff' : '#e5b5ff';
+        ctx.globalAlpha = 0.9;
+        drawPixelDiamond(ctx, ox, oy, 3.4 * scale, px);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      const moon = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.08, 0, 0, r);
+      moon.addColorStop(0, '#251334');
+      moon.addColorStop(0.68, '#0b0714');
+      moon.addColorStop(1, '#030208');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = moon;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = '#fff0f8';
+      ctx.lineWidth = Math.max(px * 0.7, scale);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.94, Math.PI * 1.08, Math.PI * 1.72);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+
     drawSoftBloom(ctx, sx, sy, p.radius * 5.2 * scale, p.color, 0.52);
     ctx.fillStyle = p.color;
     drawPixelDiamond(ctx, sx, sy, p.radius * 2.15, px);
@@ -1642,6 +1726,124 @@ function drawAerialEffects(
       ctx.fillStyle = '#ffffff';
       ctx.globalAlpha = alpha * 0.8;
       drawPixelRing(ctx, sx, sy - ease * 176 * scale, r * 0.58, r * 0.18, px, px, true, -p * 3.8);
+    } else if (ef.kind === 'light_arrow') {
+      const x2 = (ef.x2 ?? ef.x + 0.3) * viewW;
+      const y2 = (ef.y2 ?? ef.y) * viewH;
+      const travel = Math.min(1, p / 0.58);
+      const eased = 1 - Math.pow(1 - travel, 3);
+      const tipX = sx + (x2 - sx) * eased;
+      const tipY = sy + (y2 - sy) * eased;
+      const tailT = Math.max(0, eased - 0.42);
+      const tailX = sx + (x2 - sx) * tailT;
+      const tailY = sy + (y2 - sy) * tailT;
+      const ang = Math.atan2(y2 - sy, x2 - sx);
+      const fade = p > 0.68 ? (1 - p) / 0.32 : 1;
+
+      drawSoftBloom(ctx, tipX, tipY, 95 * scale, ef.color, 0.5 * fade);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ef.color;
+      ctx.globalAlpha = 0.42 * fade;
+      ctx.lineWidth = 17 * scale;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = ef.secondary;
+      ctx.globalAlpha = 0.88 * fade;
+      ctx.lineWidth = 5.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = fade;
+      ctx.lineWidth = Math.max(px, 1.8 * scale);
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+
+      const head = (p < 0.7 ? 20 : 15) * scale;
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = fade;
+      ctx.beginPath();
+      ctx.moveTo(head * 1.25, 0);
+      ctx.lineTo(-head * 0.3, -head * 0.64);
+      ctx.lineTo(head * 0.12, 0);
+      ctx.lineTo(-head * 0.3, head * 0.64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      if (p > 0.46) {
+        const hitP = Math.min(1, (p - 0.46) / 0.54);
+        ctx.globalAlpha = (1 - hitP) * fade;
+        drawPixelCross(ctx, x2, y2, (1 - hitP) * ef.radius * 0.42 * scale, px);
+        ctx.fillStyle = ef.secondary;
+        drawPixelRing(ctx, x2, y2, hitP * ef.radius * 0.55 * scale, hitP * ef.radius * 0.55 * scale, px * 1.5, px);
+      }
+    } else if (ef.kind === 'eclipse') {
+      const appear = Math.min(1, p / 0.18);
+      const fade = p > 0.7 ? (1 - p) / 0.3 : 1;
+      const r = ef.radius * scale * (0.72 + appear * 0.28);
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      // Violet/pink solar corona, visible before and after the dark lunar disc.
+      ctx.globalCompositeOperation = 'screen';
+      drawSoftBloom(ctx, 0, 0, r * 1.48, ef.color, 0.55 * fade);
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = i === 1 ? ef.secondary : ef.color;
+        ctx.globalAlpha = (0.55 - i * 0.12) * fade;
+        ctx.lineWidth = (5 - i) * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (1.08 + i * 0.11), p * (1.4 + i * 0.3) + i, p * (1.4 + i * 0.3) + Math.PI * (1.15 + i * 0.18));
+        ctx.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + p * 0.65;
+        const inner = r * (1.16 + (i % 3) * 0.035);
+        const outer = r * (1.36 + (i % 4) * 0.09) * (0.92 + appear * 0.08);
+        ctx.strokeStyle = i % 2 === 0 ? ef.color : ef.secondary;
+        ctx.globalAlpha = (0.28 + (i % 3) * 0.1) * fade;
+        ctx.lineWidth = Math.max(px, 1.6 * scale);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a + 0.035) * outer, Math.sin(a + 0.035) * outer);
+        ctx.stroke();
+      }
+
+      // The moon itself must stay dark, hence source-over rather than additive blending.
+      ctx.globalCompositeOperation = 'source-over';
+      const moon = ctx.createRadialGradient(-r * 0.18, -r * 0.22, r * 0.06, 0, 0, r);
+      moon.addColorStop(0, '#24132f');
+      moon.addColorStop(0.62, '#0c0815');
+      moon.addColorStop(0.9, '#05030b');
+      moon.addColorStop(1, '#1b0c25');
+      ctx.globalAlpha = Math.min(1, appear * 1.4) * fade;
+      ctx.fillStyle = moon;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.82 * fade;
+      ctx.strokeStyle = '#ffe7f5';
+      ctx.lineWidth = Math.max(px, 2 * scale);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.93, Math.PI * 1.08, Math.PI * 1.68);
+      ctx.stroke();
+      ctx.fillStyle = '#fff5ff';
+      for (let i = 0; i < 5; i++) {
+        const a = i * 2.17 + p * 1.3;
+        const d = r * (0.3 + (i % 3) * 0.17);
+        ctx.globalAlpha = (0.35 + (i % 2) * 0.3) * fade;
+        drawPixelDiamond(ctx, Math.cos(a) * d, Math.sin(a) * d, (2.2 + (i % 2)) * scale, px);
+      }
+      ctx.restore();
     } else if (ef.kind === 'boss_burst' || ef.kind === 'ring') {
       const r = ef.radius * scale * (0.25 + p * 1.18);
       drawSoftBloom(ctx, sx, sy, r * 1.1, ef.color, alpha * (ef.kind === 'boss_burst' ? 0.42 : 0.3));

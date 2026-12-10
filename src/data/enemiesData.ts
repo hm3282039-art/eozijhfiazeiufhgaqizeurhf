@@ -75,6 +75,7 @@ export const ENEMY_MAP: Record<EnemyId, EnemyDefinition> = {
     baseAtk: 68,
     atkInterval: 1.9,
     isMelee: false,
+    combatStyle: 'shooter',
   },
   reaper: {
     id: 'reaper',
@@ -93,6 +94,7 @@ export const ENEMY_MAP: Record<EnemyId, EnemyDefinition> = {
     baseAtk: 82,
     atkInterval: 1.76,
     isMelee: true,
+    combatStyle: 'assassin',
   },
   boss_noctis: {
     id: 'boss_noctis',
@@ -112,6 +114,7 @@ export const ENEMY_MAP: Record<EnemyId, EnemyDefinition> = {
     baseAtk: 124,
     atkInterval: 2.15,
     isMelee: true,
+    combatStyle: 'assassin',
     chargeDuration: 2.9,
     chargeSkillName: 'JUGEMENT D’ÉCLIPSE',
   },

@@ -182,6 +182,9 @@ export interface BattleProjectile {
   life: number;
   radius: number;
   trail: Array<{ x: number; y: number }>;
+  sourceCombatStyle?: import('./formationTactics').EnemyCombatStyle;
+  sourceHeroId?: HeroId;
+  visual?: 'kael_arrow' | 'solenne_eclipse';
 }
 
 export interface BattleEffect {
@@ -196,7 +199,9 @@ export interface BattleEffect {
     | 'astrolabe'
     | 'aurora'
     | 'heal_wave'
-    | 'boss_burst';
+    | 'boss_burst'
+    | 'light_arrow'
+    | 'eclipse';
   x: number;
   y: number;
   x2?: number;

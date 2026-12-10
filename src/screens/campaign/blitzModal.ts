@@ -3,6 +3,7 @@ import { HERO_MAP } from '../../data/heroesData';
 import { RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
+import { LANE_TACTICS } from '../battle/formationTactics';
 
 export interface BlitzSummary {
   stage: StageDefinition;
@@ -24,7 +25,7 @@ export function renderFormationStrip(
     <div class="dossier-section dossier-formation">
       <div class="formation-head">
         <span class="dossier-kicker">FORMATION · CLIQUER POUR ÉCHANGER</span>
-        <span class="formation-hint">${selectedIdx !== null ? 'CHOISIS LA 2ᵉ PLACE' : 'ARR → MIL → AVT'}</span>
+        <span class="formation-hint">${selectedIdx !== null ? 'CHOISIS LA 2ᵉ PLACE' : 'MÊLÉE : 0 / 30 / 70%'}</span>
       </div>
       <div class="formation-row">
         ${order
@@ -39,7 +40,7 @@ export function renderFormationStrip(
                 class="formation-slot${isFront ? ' is-front' : ''}${isSel ? ' is-picked' : ''}"
                 data-form-idx="${idx}"
                 style="--f-accent:${h.accent}"
-                title="${h.name} — ${slot.label}${isFront ? ' (encaisse en 1er)' : ''}"
+                title="${h.name} — ${slot.label} : ${LANE_TACTICS[idx].detailRule}"
               >
                 <span class="fslot-pos">${slot.code}${isFront ? ' 🛡' : ''}</span>
                 <span class="fslot-thumb">
@@ -51,6 +52,19 @@ export function renderFormationStrip(
           })
           .join('')}
       </div>
+      <div class="formation-tactics" aria-label="Effets tactiques des positions">
+        ${LANE_TACTICS.map(
+          (t) => `
+            <div class="formation-tactic is-${t.code.toLowerCase()}" title="${t.detailRule}">
+              <b>${t.code}</b>
+              <span>${t.shortRule}</span>
+            </div>`,
+        ).join('')}
+      </div>
+      <p class="formation-tactic-note">
+        Les tireurs visent souvent l’arrière (55%) ; les assassins frappent surtout l’arrière (75%).
+        Les pourcentages de mêlée se répartissent entre les héros encore en vie.
+      </p>
     </div>
   `;
 }
