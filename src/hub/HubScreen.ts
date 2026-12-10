@@ -5,6 +5,7 @@ import { HubState } from './hubState';
 import { HubCanvasRenderer } from './HubCanvasRenderer';
 import { HubActionButton } from './components/HubActionButton';
 import { hubAudio } from './hubAudio';
+import { bindSettingsMenu, renderSettingsMenuHtml } from '../screens/settingsMenu';
 
 /**
  * Pure, full-bleed atmospheric Home Hub containing ONLY the two access portals:
@@ -22,6 +23,7 @@ export class HubScreen implements ScreenController {
   private root: HTMLElement | null = null;
   private renderer: HubCanvasRenderer | null = null;
   private unsubState: (() => void) | null = null;
+  private settingsCleanup: (() => void) | null = null;
   private navTimer: number | null = null;
   private navigating = false;
   private lastTrailAt = 0;
@@ -58,7 +60,7 @@ export class HubScreen implements ScreenController {
       hubAudio.unlock();
       if (this.navigating) return;
       const target = ev.target as HTMLElement | null;
-      if (target && target.closest('.hub-btn')) return;
+      if (target && target.closest('.hub-btn, [data-settings-menu]')) return;
       const realm: HubRealm = ev.clientX <= window.innerWidth * 0.56 ? 'light' : 'dark';
       this.renderer?.emitSkyRipple(ev.clientX, ev.clientY, realm);
       hubAudio.playSkyRipple(realm);
@@ -99,7 +101,11 @@ export class HubScreen implements ScreenController {
       nav.appendChild(btn.element);
     }
 
-    screen.append(canvas, vignette, nav);
+    const settings = document.createElement('div');
+    settings.className = 'hub-settings';
+    settings.innerHTML = renderSettingsMenuHtml();
+
+    screen.append(canvas, vignette, nav, settings);
     container.replaceChildren(screen);
     this.root = screen;
 
@@ -107,6 +113,7 @@ export class HubScreen implements ScreenController {
 
     this.renderer = new HubCanvasRenderer(canvas, this.hubState);
     this.renderer.start();
+    this.settingsCleanup = bindSettingsMenu(settings);
 
     window.addEventListener('pointermove', this.onPointerMove, { passive: true });
     window.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
@@ -152,10 +159,11 @@ export class HubScreen implements ScreenController {
     const { hoveredAction, selectedAction, ready } = this.hubState.snapshot;
 
     root.classList.toggle('is-ready', ready);
+    const isDarkAction = (id: HubActionId | null) => id === 'heroes' || id === 'summon';
     root.classList.toggle('is-hover-light', hoveredAction === 'campaign');
-    root.classList.toggle('is-hover-dark', hoveredAction === 'heroes');
+    root.classList.toggle('is-hover-dark', isDarkAction(hoveredAction));
     root.classList.toggle('is-selected-light', selectedAction === 'campaign');
-    root.classList.toggle('is-selected-dark', selectedAction === 'heroes');
+    root.classList.toggle('is-selected-dark', isDarkAction(selectedAction));
     root.querySelector('.hub-actions')?.classList.toggle('has-selection', Boolean(selectedAction));
 
     for (const [id, btn] of this.buttons) {
@@ -175,6 +183,8 @@ export class HubScreen implements ScreenController {
     window.removeEventListener('keydown', this.onKeyDown);
     this.unsubState?.();
     this.unsubState = null;
+    this.settingsCleanup?.();
+    this.settingsCleanup = null;
     this.renderer?.destroy();
     this.renderer = null;
     this.root = null;

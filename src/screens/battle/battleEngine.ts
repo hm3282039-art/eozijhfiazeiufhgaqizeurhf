@@ -8,7 +8,7 @@ import type {
 } from '../../core/types';
 import { HEROES } from '../../data/heroesData';
 import { ENEMY_MAP } from '../../data/enemiesData';
-import { EQUIPMENT_MAP, RARITY_META, rollStageBonusDrop } from '../../data/equipmentData';
+import { RARITY_META, rollStageBonusDrop } from '../../data/equipmentData';
 import { computeUltiMetrics } from '../../data/ultiScaling';
 import { FAMILIAR_MAP, type FamiliarDef } from '../../data/heroProgressionData';
 import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
@@ -3496,11 +3496,7 @@ export class BattleEngine {
 
     if (isFinalEnemy && !this.spawnedStageChests) {
       this.spawnedStageChests = true;
-      const wasFirst = !playerStore.isStageCleared(this.stage.id);
       const chests: EquipmentDefinition[] = [];
-      if (wasFirst && this.stage.firstClearGearId && EQUIPMENT_MAP[this.stage.firstClearGearId]) {
-        chests.push(EQUIPMENT_MAP[this.stage.firstClearGearId]);
-      }
       if (this.preRolledBonusDrop) chests.push(this.preRolledBonusDrop);
 
       chests.forEach((def, idx) => {

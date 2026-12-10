@@ -41,12 +41,6 @@ import {
   renderWorldRankingModalHtml,
 } from './summonAndRankingModals';
 import type { SummonMultiResult } from '../../data/summonData';
-import {
-  bindSettingsMenu,
-  renderActionMenuHtml,
-  renderSettingsMenuHtml,
-  syncSettingsMenu,
-} from '../settingsMenu';
 
 type InspectorTab = 'hero' | 'ulti' | 'awaken' | 'gear';
 type HeroesScreenMode = 'heroes' | 'summon';
@@ -73,7 +67,6 @@ export class HeroesScreen implements ScreenController {
   private flashTimer = 0;
   private previewTimer = 0;
   private previewing = false;
-  private settingsCleanup: (() => void) | null = null;
 
   private readonly onKeyDownBound: (ev: KeyboardEvent) => void;
 
@@ -173,26 +166,6 @@ export class HeroesScreen implements ScreenController {
         </div>
 
         <div class="rpg-topbar-right">
-          <button type="button" class="rpg-pref-btn is-reward-btn topbar-main-action" data-role="open-summon" title="Invoquer R / SR / SSR / UR · Pity 30 / 50">🌟 INVOCATION</button>
-          <button type="button" class="rpg-pref-btn topbar-main-action" data-role="open-squad" title="Composer l’escouade (1–3 héros + Familier)">⚔ ESCOUADE</button>
-          ${renderActionMenuHtml(
-            'ACTIONS',
-            '⚡',
-            'ACTIONS',
-            `<button type="button" class="settings-option" data-role="auto-equip-squad" title="Équiper automatiquement les meilleures pièces sur les 3 héros">
-              <span>⚡ Optimiser l’escouade ×3</span><b>AUTO</b>
-            </button>
-            <button type="button" class="settings-option" data-role="open-ranking" title="Classement mondial de puissance · 5000 bots">
-              <span>🏆 Classement mondial</span><b>MONDE</b>
-            </button>
-            <button type="button" class="settings-option" data-role="open-codex" title="Fiche complète de tout le jeu">
-              <span>📖 Codex du jeu</span><b>OUVRIR</b>
-            </button>
-            <button type="button" class="settings-option" data-role="compare-squad" title="Comparer les 3 héros côte à côte (puissance, Ultime, sets)">
-              <span>⚖ Comparer les héros</span><b>×3</b>
-            </button>`,
-          )}
-          ${renderSettingsMenuHtml()}
           <div class="rpg-power-pill" title="Puissance totale de l’équipe">
             <span class="rpg-pill-label">ÉQUIPE</span>
             <span class="rpg-pill-val" data-role="squad-power">0</span>
@@ -207,15 +180,6 @@ export class HeroesScreen implements ScreenController {
           </div>
         </div>
       </header>
-
-      <nav class="heroes-mode-tabs" role="tablist" aria-label="Sections Héros">
-        <button type="button" class="heroes-mode-tab is-active" role="tab" aria-selected="true" data-mode-tab="heroes">
-          🦸 HÉROS
-        </button>
-        <button type="button" class="heroes-mode-tab" role="tab" aria-selected="false" data-mode-tab="summon">
-          🌟 INVOCATION
-        </button>
-      </nav>
 
       <main class="heroes-layout" data-role="heroes-main">
         <!-- Left Roster Rail -->
@@ -371,12 +335,6 @@ export class HeroesScreen implements ScreenController {
         </section>
       </main>
 
-      <!-- Dedicated Invocation tab (full page, not a modal) -->
-      <section class="heroes-summon-tab is-hidden" data-role="summon-tab" aria-label="Invocation"></section>
-
-      <!-- #091 + #099 Squad Composition & Familiar Modal -->
-      <div class="sc-overlay is-hidden" data-role="squad-overlay"></div>
-
       <!-- #097 Hero 100% Refund Reset Modal -->
       <div class="sc-overlay is-hidden" data-role="reset-overlay"></div>
 
@@ -422,51 +380,8 @@ export class HeroesScreen implements ScreenController {
     el.querySelector('[data-role="test-ulti-btn"]')?.addEventListener('click', () => {
       this.launchLiveUltiTest();
     });
-    el.querySelector('[data-role="auto-equip-squad"]')?.addEventListener('click', () => {
-      const res = playerStore.autoEquipSquad();
-      const delta = res.powerAfter - res.powerBefore;
-      if (res.changed > 0) {
-        sfx.playChestClaim();
-        this.triggerFlash();
-        this.showHeroToast(
-          delta > 0
-            ? `⚡ ${res.changed} pièce${res.changed > 1 ? 's' : ''} équipée${res.changed > 1 ? 's' : ''} · +${delta.toLocaleString('fr-FR')} PUISS.`
-            : `⚡ Escouade optimisée (${res.changed} échange${res.changed > 1 ? 's' : ''})`,
-        );
-      } else {
-        sfx.playClick();
-        this.showHeroToast('✓ Tous les héros portent déjà leur meilleur équipement');
-      }
-    });
-    el.querySelector('[data-role="open-squad"]')?.addEventListener('click', () => {
-      this.openSquadComposeModal();
-    });
-    el.querySelector('[data-role="stage-familiar"]')?.addEventListener('click', () => {
-      this.openSquadComposeModal();
-    });
     el.querySelector('[data-role="reset-hero-btn"]')?.addEventListener('click', () => {
       this.openHeroResetModal();
-    });
-    el.querySelector('[data-role="compare-squad"]')?.addEventListener('click', () => {
-      this.openSquadCompareModal();
-    });
-    el.querySelectorAll<HTMLButtonElement>('[data-mode-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.modeTab === 'summon' ? 'summon' : 'heroes';
-        if (mode === this.activeMode) return;
-        sfx.playClick();
-        this.setScreenMode(mode);
-      });
-    });
-    el.querySelector('[data-role="open-summon"]')?.addEventListener('click', () => {
-      if (this.activeMode !== 'summon') sfx.playClick();
-      this.setScreenMode('summon');
-    });
-    el.querySelector('[data-role="open-ranking"]')?.addEventListener('click', () => {
-      this.openRankingModal();
-    });
-    el.querySelector('[data-role="open-codex"]')?.addEventListener('click', () => {
-      this.openCodexModal();
     });
     el.querySelector('[data-role="hub-cycle"]')?.addEventListener('click', () => {
       playerStore.toggleHubRealTimeTint();
@@ -678,8 +593,6 @@ export class HeroesScreen implements ScreenController {
     }
 
     this.buildRoster(el);
-    this.settingsCleanup?.();
-    this.settingsCleanup = bindSettingsMenu(el);
     this.unsubStore = playerStore.subscribe(() => this.syncView());
     window.addEventListener('keydown', this.onKeyDownBound);
   }
@@ -693,8 +606,6 @@ export class HeroesScreen implements ScreenController {
     }
     this.ambient?.destroy();
     this.unsubStore?.();
-    this.settingsCleanup?.();
-    this.settingsCleanup = null;
     window.removeEventListener('keydown', this.onKeyDownBound);
   }
 
@@ -1167,8 +1078,6 @@ export class HeroesScreen implements ScreenController {
     ).forEach((btn) => {
       btn.disabled = selectedLocked;
     });
-
-    syncSettingsMenu(el);
 
     const anyBetterGearSquad =
       playerStore.heroHasAnyBetterGear('sera') ||

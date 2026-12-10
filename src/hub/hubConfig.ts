@@ -12,7 +12,7 @@ import type {
 export const HUB_BACKGROUND_ASSET = './assets/hub/citadel-split-sun-px.png?v=px4';
 export const HUB_ASSET_DEFAULT_SIZE = { width: 1360, height: 768 } as const;
 
-/** The ONLY two interactive accesses on the home hub */
+/** The three primary destinations, all reachable from the central Hub. */
 export const HUB_ACTIONS: readonly HubActionConfig[] = [
   {
     id: 'campaign',
@@ -23,6 +23,12 @@ export const HUB_ACTIONS: readonly HubActionConfig[] = [
   {
     id: 'heroes',
     label: 'HÉROS',
+    realm: 'dark',
+    focusBiasX: 0.46,
+  },
+  {
+    id: 'summon',
+    label: 'INVOCATION',
     realm: 'dark',
     focusBiasX: 0.46,
   },

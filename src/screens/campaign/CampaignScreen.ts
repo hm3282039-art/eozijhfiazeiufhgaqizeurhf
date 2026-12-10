@@ -6,23 +6,15 @@ import {
   getStageUnlockHint,
 } from '../../data/campaignData';
 import { ENEMY_MAP } from '../../data/enemiesData';
-import { EQUIPMENT_MAP, RARITY_META, getStageDropChancePct } from '../../data/equipmentData';
-import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { playerStore } from '../../core/store';
 import { sfx } from '../../core/sfx';
 import { AmbientParticleLayer } from '../../core/ambientCanvas';
 import {
   pickDefaultHeroForRealm,
   renderBlitzModalHtml,
-  renderFormationStrip,
   type BlitzSummary,
 } from './blitzModal';
 import { renderWorldConstellationHtml } from './worldConstellationMap';
-import {
-  attachSquadComposeHandlers,
-  renderSquadComposeModalHtml,
-} from '../heroes/squadComposeModal';
-import { FAMILIAR_MAP } from '../../data/heroProgressionData';
 import {
   renderAfkModalHtml,
   renderChapterStarChestsHtml,
@@ -30,24 +22,18 @@ import {
   type QuestFilter,
   type RewardToastBanner,
 } from './afkAndQuestsModals';
-import {
-  bindSettingsMenu,
-  renderActionMenuHtml,
-  renderSettingsMenuHtml,
-  syncSettingsMenu,
-} from '../settingsMenu';
+import { renderActionMenuHtml } from '../settingsMenu';
 
 /**
  * Campaign World & Chapter Selection screen ("CAMPAGNE").
  * Enforces sequential chapter & stage unlock progression (must defeat Ch. I boss 1-10
  * to unlock Ch. II, and clear stage N-1 to launch stage N).
- * Displays Gold, Éclats Astraux & guaranteed first-clear equipment drops.
+ * Displays Gold & Éclats Astraux rewards. Equipment drops are fully random.
  */
 export class CampaignScreen implements ScreenController {
   private readonly navigate: (next: ScreenRoute) => void;
   private selectedChapterId: string;
   private selectedStageId: string;
-  private pickedFormationIdx: number | null = null; // #016 swap state
   private viewMode: 'stages' | 'world' = 'stages'; // #069 Constellation world map toggle
   private worldZoom = 1; // #069 World map zoom (0.8..1.45)
   private newlyClearedEdgeId: string | null = null; // #071 Progressive unlock glow
@@ -60,7 +46,6 @@ export class CampaignScreen implements ScreenController {
   private questFilter: QuestFilter = 'all';
   private modalBanner: RewardToastBanner | null = null;
   private toastTimer: number | null = null;
-  private settingsCleanup: (() => void) | null = null;
 
   private readonly onKeyDownBound: (ev: KeyboardEvent) => void;
 
@@ -163,13 +148,6 @@ export class CampaignScreen implements ScreenController {
               <span class="rpg-notif-badge is-hidden" data-role="quests-badge">0</span>
             </button>`,
           )}
-          <button type="button" class="rpg-pref-btn topbar-world-btn" data-role="world-toggle" title="Basculer entre la Carte du Monde Constellation et les 10 étapes">✦ MONDE</button>
-          ${renderSettingsMenuHtml()}
-          <button type="button" class="rpg-power-pill is-clickable" data-role="goto-heroes" title="Améliorer les héros">
-            <span class="rpg-pill-label">HÉROS</span>
-            <span class="rpg-pill-val" data-role="squad-power">0</span>
-            <span class="rpg-notif-dot is-hidden" data-role="heroes-dot"></span>
-          </button>
           <div class="rpg-blitz-pill" data-role="blitz-pill" title="Clés Blitz — Combat rapide instantané sur les niveaux 3★ (+1 / 15 min)">
             <span class="rpg-blitz-icon" aria-hidden="true">⚡</span>
             <span class="rpg-pill-val" data-role="blitz-keys">8/15</span>
@@ -186,8 +164,16 @@ export class CampaignScreen implements ScreenController {
       </header>
 
       <main class="campaign-layout">
-        <!-- Chapter selector ribbon -->
-        <nav class="chapter-rail" aria-label="Chapitres" data-role="chapter-rail"></nav>
+        <!-- Single large Monde portal replacing the former chapter rail -->
+        <button type="button" class="campaign-world-portal" data-role="world-toggle" title="Ouvrir la carte du Monde et choisir un chapitre">
+          <span class="cwp-icon" aria-hidden="true">✦</span>
+          <span class="cwp-copy">
+            <small data-role="world-kicker">CARTE DU MONDE</small>
+            <strong data-role="world-label">MONDE</strong>
+          </span>
+          <span class="cwp-chapter" data-role="world-chapter"></span>
+          <span class="cwp-arrow" aria-hidden="true">›</span>
+        </button>
 
         <!-- 10-Stage Constellation Map -->
         <section class="campaign-map-panel">
@@ -216,9 +202,6 @@ export class CampaignScreen implements ScreenController {
       <!-- Instant Blitz Reward Modal (#025) -->
       <div class="blitz-overlay is-hidden" data-role="blitz-overlay"></div>
 
-      <!-- Squad Composition & Familiar Modal (#091 + #099) -->
-      <div class="sc-overlay is-hidden" data-role="squad-overlay"></div>
-
       <!-- AFK Idle Chest & Quests Modal -->
       <div class="enh-overlay is-hidden" data-role="enh-overlay"></div>
 
@@ -240,11 +223,6 @@ export class CampaignScreen implements ScreenController {
       this.navigate({ name: 'hub' });
     });
 
-    el.querySelector('[data-role="goto-heroes"]')?.addEventListener('click', () => {
-      sfx.playClick();
-      this.navigate({ name: 'heroes' });
-    });
-
     el.querySelector('[data-role="world-toggle"]')?.addEventListener('click', () => {
       this.viewMode = this.viewMode === 'world' ? 'stages' : 'world';
       sfx.playClick();
@@ -263,8 +241,6 @@ export class CampaignScreen implements ScreenController {
       this.renderEnhModal();
     });
 
-    this.settingsCleanup?.();
-    this.settingsCleanup = bindSettingsMenu(el);
     this.unsubStore = playerStore.subscribe(() => this.renderAll());
     this.regenIntervalId = window.setInterval(() => {
       playerStore.syncBlitzKeys(true);
@@ -292,8 +268,6 @@ export class CampaignScreen implements ScreenController {
     }
     this.ambient?.destroy();
     this.unsubStore?.();
-    this.settingsCleanup?.();
-    this.settingsCleanup = null;
     window.removeEventListener('keydown', this.onKeyDownBound);
   }
 
@@ -477,62 +451,26 @@ export class CampaignScreen implements ScreenController {
     if (shardEl) shardEl.textContent = save.astralShards.toLocaleString('fr-FR');
     const powerEl = el.querySelector('[data-role="squad-power"]');
     if (powerEl) powerEl.textContent = playerStore.getSquadPower().toLocaleString('fr-FR');
-    const worldBtn = el.querySelector('[data-role="world-toggle"]');
+    const worldBtn = el.querySelector<HTMLButtonElement>('[data-role="world-toggle"]');
     if (worldBtn) {
-      worldBtn.textContent = this.viewMode === 'world' ? '‹ ÉTAPES' : '✦ MONDE';
-      worldBtn.classList.toggle('is-active', this.viewMode === 'world');
+      const inWorld = this.viewMode === 'world';
+      const kicker = worldBtn.querySelector('[data-role="world-kicker"]');
+      const label = worldBtn.querySelector('[data-role="world-label"]');
+      const chapter = worldBtn.querySelector('[data-role="world-chapter"]');
+      if (kicker) kicker.textContent = inWorld ? 'RETOUR À L’ÉTAPE SÉLECTIONNÉE' : 'CARTE DU MONDE';
+      if (label) label.textContent = inWorld ? '‹ ÉTAPES' : 'MONDE';
+      if (chapter) chapter.textContent = `CHAPITRE ${ch.roman} · ${ch.name}`;
+      worldBtn.classList.toggle('is-active', inWorld);
+      worldBtn.title = inWorld
+        ? 'Revenir à la constellation des étapes'
+        : 'Ouvrir la carte du Monde et choisir un chapitre';
     }
-    syncSettingsMenu(el);
     this.updateBlitzPill();
     this.updateRewardIndicators();
 
-    this.renderChapterRail(el);
     this.renderConstellation(el, ch);
     if (this.openModal) this.renderEnhModal();
     this.renderDossier(el, ch);
-  }
-
-  private renderChapterRail(el: HTMLElement): void {
-    const rail = el.querySelector<HTMLElement>('[data-role="chapter-rail"]');
-    if (!rail) return;
-    rail.innerHTML = '';
-
-    for (const ch of CHAPTERS) {
-      const unlocked = playerStore.isChapterUnlocked(ch.id);
-      const cleared = ch.stages.filter((s) => playerStore.isStageCleared(s.id)).length;
-      const total = ch.stages.length;
-      const reqInfo = ch.requiresStageId ? findStageById(ch.requiresStageId) : null;
-
-      let metaText = `${cleared}/${total} ★ · ${ch.realmLabel}`;
-      if (ch.locked) {
-        metaText = '🔒 À VENIR';
-      } else if (!unlocked && reqInfo) {
-        metaText = `🔒 FINIR ${reqInfo.stage.code}`;
-      }
-
-      const claimableChests = unlocked ? playerStore.getClaimableStarChestCount(ch.id) : 0;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `ch-pill realm-${ch.realm}${ch.id === this.selectedChapterId ? ' is-active' : ''}${!unlocked ? ' is-locked' : ''}`;
-      btn.style.setProperty('--c-accent', ch.accent);
-      btn.innerHTML = `
-        <span class="ch-pill-roman">${unlocked ? ch.roman : '🔒'}</span>
-        <span class="ch-pill-text">
-          <span class="ch-pill-name">${ch.name}</span>
-          <span class="ch-pill-meta">${metaText}${claimableChests > 0 ? ` · ✦ ${claimableChests} coffre` : ''}</span>
-        </span>
-        ${claimableChests > 0 ? '<span class="rpg-notif-dot ch-chest-dot" title="Coffre d’étoiles prêt !"></span>' : ''}
-      `;
-      btn.addEventListener('click', () => {
-        if (this.selectedChapterId === ch.id) return;
-        this.selectedChapterId = ch.id;
-        this.selectedStageId = unlocked ? this.pickDefaultStage(ch) : '';
-        if (unlocked) sfx.playHover(ch.realm);
-        else sfx.playLocked();
-        this.renderAll();
-      });
-      rail.appendChild(btn);
-    }
   }
 
   private renderConstellation(el: HTMLElement, ch: ChapterDefinition): void {
@@ -723,7 +661,6 @@ export class CampaignScreen implements ScreenController {
       const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
       const isCurrent = st.id === frontierId;
       const selected = st.id === this.selectedStageId;
-      const hasLoot = Boolean(st.firstClearGearId && !cleared);
       // #070 Floating animated mini Boss sprite hovering above node X-10
       let bossFloatHtml = '';
       if (st.isBoss) {
@@ -754,7 +691,6 @@ export class CampaignScreen implements ScreenController {
           <span class="node-code">${!stageUnlocked ? '🔒' : st.isBoss ? 'BOSS' : st.number}</span>
         </span>
         ${cleared ? `<span class="node-star-pip${stars === 3 ? ' is-max' : ''}" aria-label="${stars} étoiles">${'★'.repeat(stars)}</span>` : ''}
-        ${hasLoot && stageUnlocked ? '<span class="node-loot-pip" title="Équipement garanti (1ʳᵉ victoire)">✦</span>' : ''}
         <span class="node-tag">${!stageUnlocked ? `🔒 ${st.code} · ${st.name}` : st.isBoss ? `${st.code} · ${st.name}` : st.isElite ? `◆ ${st.name}` : st.name}</span>
       `;
       node.addEventListener('click', () => {
@@ -809,7 +745,6 @@ export class CampaignScreen implements ScreenController {
     const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
     const squadPower = playerStore.getSquadPower();
     const powerOk = squadPower >= st.recommendedPower * 0.85;
-    const squadOrder = playerStore.getSquadOrder();
 
     // Count enemies per type across the stage wave(s)
     const counts = new Map<string, { def: (typeof ENEMY_MAP)[keyof typeof ENEMY_MAP]; qty: number }>();
@@ -826,8 +761,6 @@ export class CampaignScreen implements ScreenController {
 
     const featured = Array.from(counts.values()).sort((a, b) => Number(b.def.isBoss) - Number(a.def.isBoss))[0]?.def;
 
-    const lootDef = st.firstClearGearId ? EQUIPMENT_MAP[st.firstClearGearId] : null;
-    const lootRar = lootDef ? RARITY_META[lootDef.rarity] : null;
     const chStars = ch.stages.reduce((acc, s) => acc + playerStore.getStageStars(s.id), 0);
     const chMaxStars = ch.stages.length * 3;
 
@@ -879,8 +812,6 @@ export class CampaignScreen implements ScreenController {
           </div>
         </div>
 
-        ${stageUnlocked ? renderFormationStrip(squadOrder, this.pickedFormationIdx) : ''}
-
         <div class="dossier-meta-grid">
           <div class="dossier-meta-box">
             <span class="dossier-kicker">PUISSANCE REC.</span>
@@ -895,19 +826,6 @@ export class CampaignScreen implements ScreenController {
             <span class="dossier-meta-val is-shard">${st.rewardShards}${!cleared ? ` <em>+${st.firstClearShards}</em>` : ''} ✦</span>
           </div>
         </div>
-
-        ${
-          lootDef && lootRar
-            ? `<div class="dossier-loot-card rarity-${lootDef.rarity}${cleared ? ' is-claimed' : ''}" style="--g-color:${lootRar.color};--g-bg:${lootRar.bg};--g-glow:${lootRar.glow}">
-                <div class="dlc-icon">${renderEquipmentIcon(lootDef.icon)}</div>
-                <div class="dlc-info">
-                  <span class="dlc-kicker">${cleared ? `✓ OBTENU · ${lootRar.label}` : `1ʳᵉ VICTOIRE · ${lootRar.label}`}</span>
-                  <span class="dlc-name">${lootDef.name}</span>
-                  <span class="dlc-chance">+${getStageDropChancePct(st.isBoss, st.isElite)}% chance de stuff bonus à chaque victoire</span>
-                </div>
-              </div>`
-            : ''
-        }
 
         ${
           stageUnlocked && cleared
@@ -935,20 +853,6 @@ export class CampaignScreen implements ScreenController {
       <div class="dossier-actions">
         <button
           type="button"
-          class="rpg-ghost-btn dossier-squad-btn"
-          data-role="open-squad-compose"
-          title="Choisir les héros déployés, leur ordre et le Familier avant le combat (#091 / #099)"
-        >
-          ${(() => {
-            const activeCount = playerStore.getActiveSquad().length;
-            const famId = playerStore.getActiveFamiliar();
-            const famLabel = famId ? ` · 🐾 ${FAMILIAR_MAP[famId].name}` : '';
-            return `⚔ ESCOUADE (${activeCount}/3)${famLabel} ›`;
-          })()}
-        </button>
-
-        <button
-          type="button"
           class="rpg-cta-btn${stageUnlocked ? ' is-affordable' : ' is-locked-cta'} dossier-launch"
           data-role="launch"
           ${!stageUnlocked ? 'disabled' : ''}
@@ -957,26 +861,6 @@ export class CampaignScreen implements ScreenController {
         </button>
       </div>
     `;
-
-    // #016 Swappable Back / Mid / Front formation tiles
-    dossier.querySelectorAll<HTMLButtonElement>('[data-form-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.formIdx);
-        if (this.pickedFormationIdx === null) {
-          this.pickedFormationIdx = idx;
-          sfx.playClick();
-          this.renderDossier(el, ch);
-        } else if (this.pickedFormationIdx === idx) {
-          this.pickedFormationIdx = null;
-          sfx.playClick();
-          this.renderDossier(el, ch);
-        } else {
-          playerStore.swapFormation(this.pickedFormationIdx, idx);
-          this.pickedFormationIdx = null;
-          sfx.playEquip();
-        }
-      });
-    });
 
     // #025 Instant Blitz buttons
     dossier.querySelectorAll<HTMLButtonElement>('[data-blitz]').forEach((btn) => {
@@ -993,54 +877,14 @@ export class CampaignScreen implements ScreenController {
       this.navigate({ name: 'battle', chapterId: ch.id, stageId: st.id, autoFarm: true });
     });
 
-    dossier.querySelector('[data-role="open-squad-compose"]')?.addEventListener('click', () => {
-      sfx.playClick();
-      this.openSquadComposeModal(ch, st, stageUnlocked);
-    });
-
     dossier.querySelector('[data-role="launch"]')?.addEventListener('click', () => {
       if (!playerStore.isStageUnlocked(ch.id, st.id)) {
         sfx.playLocked();
         return;
       }
       sfx.playClick();
-      this.navigate({ name: 'battle', chapterId: ch.id, stageId: st.id });
+      this.navigate({ name: 'preparation', chapterId: ch.id, stageId: st.id });
     });
-  }
-
-  /** #091 + #099 Opens the pre-battle Squad Composition & Familiar modal. */
-  private openSquadComposeModal(
-    ch: ChapterDefinition,
-    st: StageDefinition,
-    stageUnlocked: boolean,
-  ): void {
-    const overlay = this.rootEl?.querySelector<HTMLElement>('[data-role="squad-overlay"]');
-    if (!overlay) return;
-    const state = { pickedSlotIdx: null as number | null };
-    const close = () => {
-      overlay.classList.add('is-hidden');
-      overlay.innerHTML = '';
-    };
-    const render = () => {
-      overlay.innerHTML = renderSquadComposeModalHtml({
-        pickedSlotIdx: state.pickedSlotIdx,
-        stageSubtitle: `${st.code} · ${st.name}`,
-        launchLabel: stageUnlocked ? `⚔ LANCER ${st.code}` : undefined,
-      });
-    };
-    render();
-    overlay.classList.remove('is-hidden');
-    attachSquadComposeHandlers(
-      overlay,
-      state,
-      render,
-      close,
-      () => sfx.playClick(),
-      () => sfx.playBack(),
-      stageUnlocked
-        ? () => this.navigate({ name: 'battle', chapterId: ch.id, stageId: st.id })
-        : undefined,
-    );
   }
 
   private runBlitz(ch: ChapterDefinition, st: StageDefinition, runs: 1 | 3): void {

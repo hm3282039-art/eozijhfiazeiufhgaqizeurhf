@@ -943,7 +943,7 @@ export class BattleScreen implements ScreenController {
           <div class="result-gear-drop rarity-${drop.def.rarity}" style="--g-color:${rar.color};--g-glow:${rar.glow};--g-bg:${rar.bg}">
             <div class="rgd-icon">${renderEquipmentIcon(drop.def.icon)}</div>
             <div class="rgd-info">
-              <span class="rgd-kicker">${drop.isFirstClear ? '✦ 1ʳᵉ VICTOIRE' : '✦ BUTIN BONUS'} · ${rar.label}</span>
+              <span class="rgd-kicker">✦ BUTIN ALÉATOIRE · ${rar.label}</span>
               <span class="rgd-name">${drop.def.name}</span>
             </div>
             <button type="button" class="rgd-btn" data-equip-drop="${i}">ÉQUIPER ›</button>

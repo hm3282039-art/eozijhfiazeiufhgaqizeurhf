@@ -671,7 +671,7 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 5px;
   padding: 4px;
   border-radius: 10px;
@@ -2551,3 +2551,22 @@
   }
 }
 
+
+/* Short desktop windows: keep hero upgrades and all useful controls above the fold. */
+@media (max-height: 800px) and (min-width: 781px) {
+  .heroes-inspector {
+    gap: 9px;
+  }
+
+  .insp-pane {
+    gap: 8px;
+  }
+
+  .heroes-inspector .inspector-lore {
+    display: none;
+  }
+
+  .heroes-inspector .insp-tab {
+    height: 28px;
+  }
+}

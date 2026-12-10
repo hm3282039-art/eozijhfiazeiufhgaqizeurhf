@@ -1,0 +1,43 @@
+/* Hub-level Invocation screen */
+.summon-screen {
+  isolation: isolate;
+  background: #0b0818;
+}
+
+.summon-bg {
+  position: absolute;
+  inset: -6px;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 26% 24%, rgba(255, 194, 229, 0.17), transparent 35%),
+    radial-gradient(circle at 76% 30%, rgba(141, 113, 255, 0.22), transparent 40%),
+    linear-gradient(145deg, #1a102b, #090714 68%);
+}
+
+.summon-bg-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 62% at 50% 35%, rgba(255, 127, 198, 0.08), transparent 70%),
+    linear-gradient(180deg, rgba(8, 5, 18, 0.36), rgba(8, 5, 18, 0.84));
+}
+
+.summon-screen .heroes-summon-tab {
+  position: relative;
+  z-index: 5;
+  padding-bottom: 12px;
+}
+
+.summon-screen .sum-modal.is-embedded {
+  margin-top: 4px;
+}
+
+.summon-screen .sum-pool:not([open]) {
+  padding-bottom: 4px;
+}
+
+.summon-screen .prep-toast {
+  bottom: 24px;
+}

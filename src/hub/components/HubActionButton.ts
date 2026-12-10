@@ -25,10 +25,11 @@ export class HubActionButton {
   constructor(config: HubActionConfig, callbacks: HubActionButtonCallbacks) {
     this.config = config;
     const isLight = config.realm === 'light';
+    const isSummon = config.id === 'summon';
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `hub-btn ${isLight ? 'hub-btn--light' : 'hub-btn--dark'}`;
+    btn.className = `hub-btn ${isSummon ? 'hub-btn--summon' : isLight ? 'hub-btn--light' : 'hub-btn--dark'}`;
     btn.dataset.action = config.id;
     btn.setAttribute('aria-pressed', 'false');
 

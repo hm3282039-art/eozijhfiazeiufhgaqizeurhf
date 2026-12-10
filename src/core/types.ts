@@ -153,6 +153,8 @@ export type ScreenRoute =
       slot?: EquipmentSlot;
     }
   | { name: 'campaign'; chapterId?: string }
+  | { name: 'preparation'; chapterId: string; stageId: string }
+  | { name: 'summon' }
   | { name: 'battle'; chapterId: string; stageId: string; autoFarm?: boolean };
 
 export interface ScreenController {
@@ -299,7 +301,7 @@ export interface StageDefinition {
   firstClearBonus: number;
   rewardShards: number; // Éclats Astraux (replays)
   firstClearShards: number; // Bonus Éclats Astraux on first clear
-  firstClearGearId?: string; // Guaranteed equipment drop on first clear
+  firstClearGearId?: string; // Legacy chapter data (drops are now fully random)
   mapPos: { x: number; y: number }; // percentage on constellation canvas
   waves: WaveDefinition[]; // 1 wave per stage for early chapters; multi-wave planned around Ch. 40+
   introDialogue?: DialogueEntry[];

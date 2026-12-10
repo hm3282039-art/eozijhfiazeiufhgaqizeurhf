@@ -1200,15 +1200,7 @@ class PlayerStore {
     const gearDrops: LootedGearEntry[] = [];
     const added: OwnedEquipment[] = [];
 
-    // Guaranteed first-clear item
-    if (wasFirstClear && stage.firstClearGearId && EQUIPMENT_MAP[stage.firstClearGearId]) {
-      const def = EQUIPMENT_MAP[stage.firstClearGearId];
-      const uid = makeUid(`fc_${stage.id}`, def.id);
-      added.push({ uid, defId: def.id, level: 0 });
-      gearDrops.push({ uid, def, isFirstClear: true });
-    }
-
-    // Bonus random combat drop (use pre-rolled drop when provided so the floor chest matches!)
+    // Combat equipment is always rolled randomly — no guaranteed first-clear item.
     const bonusDef =
       preRolledBonusDrop !== undefined
         ? preRolledBonusDrop

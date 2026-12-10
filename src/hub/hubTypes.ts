@@ -1,4 +1,4 @@
-export type HubActionId = 'campaign' | 'heroes';
+export type HubActionId = 'campaign' | 'heroes' | 'summon';
 export type HubRealm = 'light' | 'dark';
 
 export interface HubActionConfig {

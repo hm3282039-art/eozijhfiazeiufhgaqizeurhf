@@ -31,82 +31,103 @@
   padding: 4px clamp(14px, 2.8vw, 34px) clamp(14px, 2.4vh, 26px);
 }
 
-/* Chapter Selector Ribbon */
-.chapter-rail {
+/* Large single Monde portal replacing the old chapter-pill rail. */
+.campaign-world-portal {
   grid-column: 1 / -1;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 2px 0;
-}
-
-.ch-pill {
+  min-height: 66px;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 16px 8px 10px;
-  border-radius: 12px;
-  background: rgba(11, 10, 26, 0.74);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 246, 224, 0.16);
+  gap: 14px;
+  padding: 9px 18px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--screen-accent) 62%, rgba(255,255,255,.18));
+  background:
+    radial-gradient(ellipse 42% 140% at 14% 50%, color-mix(in srgb, var(--screen-accent) 24%, transparent), transparent 70%),
+    linear-gradient(105deg, rgba(27, 21, 43, 0.94), rgba(10, 8, 24, 0.9));
+  color: #fff4d2;
   text-align: left;
-  flex-shrink: 0;
-  transition: border-color 200ms, transform 200ms var(--ease-luxury), background 200ms, box-shadow 220ms;
+  cursor: pointer;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 248, 224, 0.15),
+    0 0 20px color-mix(in srgb, var(--screen-accent) 12%, transparent);
+  transition: transform 180ms var(--ease-luxury), border-color 180ms, box-shadow 180ms;
 }
 
-.ch-pill:hover {
-  border-color: color-mix(in srgb, var(--c-accent) 68%, #fff);
-  transform: translateY(-1px);
+.campaign-world-portal:hover,
+.campaign-world-portal.is-active {
+  transform: translateY(-2px);
+  border-color: var(--screen-accent);
+  box-shadow:
+    0 15px 34px rgba(0, 0, 0, 0.46),
+    0 0 26px color-mix(in srgb, var(--screen-accent) 26%, transparent);
 }
 
-.ch-pill.is-active {
-  border-color: var(--c-accent);
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--c-accent) 24%, rgba(16, 14, 34, 0.92)) 0%,
-    rgba(10, 9, 24, 0.86) 100%
-  );
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px color-mix(in srgb, var(--c-accent) 30%, transparent);
-}
-
-.ch-pill.is-locked {
-  opacity: 0.62;
-}
-
-.ch-pill-roman {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+.cwp-icon {
+  width: 43px;
+  height: 43px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid color-mix(in srgb, var(--c-accent) 58%, transparent);
-  color: var(--c-accent);
-  font-size: 0.9rem;
-  font-weight: 800;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--screen-accent) 22%, rgba(8, 7, 20, 0.8));
+  border: 1px solid color-mix(in srgb, var(--screen-accent) 66%, #fff);
+  color: #fff0ae;
+  font-size: 1.35rem;
+  text-shadow: 0 0 12px var(--screen-accent);
 }
 
-.ch-pill-text {
+.cwp-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 150px;
 }
 
-.ch-pill-name {
+.cwp-copy small {
+  font-family: 'Silkscreen', monospace;
+  font-size: 0.53rem;
+  letter-spacing: 0.13em;
+  color: rgba(239, 229, 209, 0.66);
+}
+
+.cwp-copy strong {
+  font-family: 'Cinzel', serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  color: #fff2c6;
+}
+
+.cwp-chapter {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(245, 236, 217, 0.78);
   font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #fff9ec;
+  letter-spacing: 0.07em;
 }
 
-.ch-pill-meta {
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  color: rgba(228, 224, 242, 0.7);
+.cwp-arrow {
+  flex-shrink: 0;
+  color: var(--screen-accent);
+  font-size: 2rem;
+  line-height: 1;
 }
 
-/* Constellation Stage Map */
+@media (max-height: 760px) {
+  .campaign-world-portal {
+    min-height: 56px;
+    padding-block: 7px;
+  }
+
+  .cwp-icon {
+    width: 38px;
+    height: 38px;
+  }
+}
+  /* Constellation Stage Map */
 .campaign-map-panel {
   position: relative;
   display: flex;

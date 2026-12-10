@@ -316,17 +316,17 @@ export type ChestKind = 'gold' | 'astral';
 
 export const CHEST_RATES: Record<ChestKind, ReadonlyArray<[EquipmentRarity, number]>> = {
   gold: [
-    ['uncommon', 44],
-    ['rare', 34],
-    ['epic', 16],
-    ['legendary', 5],
-    ['mythic', 1],
+    ['uncommon', 45],
+    ['rare', 35],
+    ['epic', 17],
+    ['legendary', 2.9],
+    ['mythic', 0.1],
   ],
   astral: [
-    ['rare', 35],
-    ['epic', 40],
-    ['legendary', 20],
-    ['mythic', 5],
+    ['rare', 38],
+    ['epic', 45],
+    ['legendary', 16.5],
+    ['mythic', 0.5],
   ],
 };
 
@@ -355,46 +355,46 @@ export function rollStageBonusDrop(
   if (chapterNumber <= 1) {
     const weights: ReadonlyArray<[EquipmentRarity, number]> = isBoss
       ? [
-          ['rare', 42],
-          ['epic', 42],
-          ['legendary', 15],
-          ['mythic', 1],
+          ['rare', 62],
+          ['epic', 33],
+          ['legendary', 4.9],
+          ['mythic', 0.1],
         ]
       : isElite
         ? [
             ['uncommon', 25],
-            ['rare', 52],
-            ['epic', 21],
-            ['legendary', 2],
+            ['rare', 58],
+            ['epic', 16.5],
+            ['legendary', 0.5],
           ]
         : [
-            ['common', 18],
-            ['uncommon', 52],
-            ['rare', 26],
-            ['epic', 4],
+            ['common', 25],
+            ['uncommon', 55],
+            ['rare', 19.5],
+            ['epic', 0.5],
           ];
     return pickRandomOfRarity(pickWeightedRarity(weights));
   }
 
-  // Chapter 2+
+  // Chapter 2+ — Legendary stays rare, Mythic is exceptionally scarce.
   const weights: ReadonlyArray<[EquipmentRarity, number]> = isBoss
     ? [
-        ['epic', 46],
-        ['legendary', 42],
-        ['mythic', 12],
+        ['epic', 63],
+        ['legendary', 36.5],
+        ['mythic', 0.5],
       ]
     : isElite
       ? [
-          ['rare', 22],
-          ['epic', 56],
-          ['legendary', 20],
-          ['mythic', 2],
+          ['rare', 30],
+          ['epic', 59],
+          ['legendary', 10.8],
+          ['mythic', 0.2],
         ]
       : [
-          ['uncommon', 15],
-          ['rare', 48],
-          ['epic', 32],
-          ['legendary', 5],
+          ['uncommon', 18],
+          ['rare', 60],
+          ['epic', 21.5],
+          ['legendary', 0.5],
         ];
   return pickRandomOfRarity(pickWeightedRarity(weights));
 }
