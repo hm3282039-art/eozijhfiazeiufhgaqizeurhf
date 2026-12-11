@@ -5,7 +5,7 @@
 export const GAME_VERSION = {
   commit: 'f9d4aa9',
   shortCommit: 'f9d4aa9',
-  date: '2026-12-07',
+  date: '2026-12-11',
   lots: [
     { id: 1, range: '1-20', title: 'Rayons + brume + oiseaux', status: 'done' as const, commit: 'a7c3705' },
     { id: 2, range: '21-40', title: 'Feuilles, aurore, soleil, lune, phare, cristal', status: 'done' as const, commit: 'cbcb8b0' },
@@ -13,7 +13,7 @@ export const GAME_VERSION = {
     { id: 4, range: '61-80', title: 'Herbe, fleur, nuages, arc-en-ciel, feu & fumée', status: 'done' as const, commit: '5d1d7c9' },
     { id: 5, range: '81-100', title: 'Corde, papier, fil or, constellations, météore, dragon', status: 'done' as const, commit: 'f9d4aa9' },
   ],
-  next: 'Graphismes 101-200 : VFX combat + UI polish',
+  next: 'Graphismes 101-200 : VFX combat + UI polish — Campagne & Invocation PREMIUM fait ✅',
 } as const;
 
 export const GITHACK_URL = `https://rawcdn.githack.com/hm3282039-art/eozijhfiazeiufhgaqizeurhf/${GAME_VERSION.commit}/dist/index.html`;
