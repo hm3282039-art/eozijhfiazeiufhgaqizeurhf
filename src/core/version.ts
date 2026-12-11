@@ -7,7 +7,7 @@ export const GAME_VERSION = {
   shortCommit: '7c1dc7e',
   date: '2026-12-11',
   lots: [
-    { id: 1, range: '1-20', title: 'Rayons + brume + oiseaux', status: 'done' as const, commit: '7c1dc7e' },
+    { id: 1, range: '1-20', title: 'Rayons + brume + oiseaux', status: 'done' as const, commit: 'a7c3705' },
     { id: 2, range: '21-40', title: 'Feuilles, aurore, soleil, lune, phare, cristal', status: 'done' as const, commit: '7c1dc7e' },
     { id: 3, range: '41-60', title: 'Fissure, lave, givre, bloom, grain', status: 'done' as const, commit: '7c1dc7e' },
     { id: 4, range: '61-80', title: 'Herbe, fleur, nuages, arc-en-ciel, feu & fumée', status: 'done' as const, commit: '7c1dc7e' },
