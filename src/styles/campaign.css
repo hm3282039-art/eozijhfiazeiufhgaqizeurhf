@@ -2170,3 +2170,13 @@
 /* 48 bloom light sources */
 .campaign-bg{filter:blur(1.5px) brightness(0.6) saturate(1.22) contrast(1.06)}
 .world-path-diamond.is-boss{filter:drop-shadow(0 0 12px rgba(255,200,60,0.6))}
+
+/* === Lot3 41-60: fissure, lave, givre, bloom, grain, heat, bouclier === */
+@keyframes fissurePulse{0%,100%{opacity:0.6}50%{opacity:1}}
+.world-path-diamond.is-locked{animation:fissurePulse 2s ease-in-out infinite}
+@keyframes laveBubble{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}100%{transform:translateY(0) scale(1)}}
+.afk-pending-pill.is-gear{animation:laveBubble 1.8s ease-in-out infinite}
+@keyframes bloomPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.08) drop-shadow(0 0 10px rgba(255,200,80,0.3))}}
+.campaign-bg{animation:bloomPulse 3s ease-in-out infinite}
+/* 43 givre bords si sombre */
+:root:has(.realm-dark) .campaign-bg-veil{box-shadow:inset 0 0 40px rgba(160,210,255,0.15)}

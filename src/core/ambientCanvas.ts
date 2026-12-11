@@ -202,6 +202,55 @@ export class AmbientParticleLayer {
         ctx.fillStyle=`rgba(210,180,120,${0.04+Math.sin(this.time*0.2)*0.01})`;
         ctx.fillRect(0,this.h*0.45,this.w,this.h*0.12);
       }
+      // Lot3 41-60: fissure pulse, lave bulles, givre bords, vignette, bloom, grain
+      // 41 fissure pulse rouge (subtle cracks)
+      {
+        const pulse = 0.28 + Math.sin(this.time*1.4)*0.12;
+        ctx.strokeStyle=`rgba(255,60,40,${pulse*0.35})`; ctx.lineWidth=2; ctx.shadowColor='rgba(255,40,20,0.6)'; ctx.shadowBlur=6;
+        ctx.beginPath();
+        const fx=this.w*0.68, fy=this.h*0.72;
+        ctx.moveTo(fx,fy); ctx.lineTo(fx+8,fy-14); ctx.lineTo(fx+2,fy-22); ctx.lineTo(fx+12,fy-34);
+        ctx.stroke(); ctx.shadowBlur=0;
+      }
+      // 42 lave bulles
+      {
+        for(let i=0;i<3;i++){ const bx=this.w*(0.72+i*0.06)+Math.sin(this.time*1.1+i)*4; const by=this.h*0.86 + Math.sin(this.time*2+i*1.3)*3;
+          const r=3+Math.sin(this.time*2.5+i)*1.2; ctx.fillStyle=`rgba(255,120,30,${0.5+Math.sin(this.time*3+i)*0.2})`;
+          ctx.beginPath(); ctx.arc(bx,by,Math.max(0.5,r),0,Math.PI*2); ctx.fill(); }
+      }
+      // 43 givre bords (si realm dark) + 46 vignette
+      {
+        if(this.realm==='dark'){
+          const frost=ctx.createRadialGradient(this.w*0.5,this.h*0.5, this.w*0.35, this.w*0.5,this.h*0.5, this.w*0.7);
+          frost.addColorStop(0,'rgba(180,220,255,0)'); frost.addColorStop(1,'rgba(160,210,255,0.18)');
+          ctx.fillStyle=frost; ctx.fillRect(0,0,this.w,this.h);
+        }
+        // vignette douce
+        const vig=ctx.createRadialGradient(this.w*0.5,this.h*0.5, this.h*0.3, this.w*0.5,this.h*0.5, this.w*0.8);
+        vig.addColorStop(0,'rgba(0,0,0,0)'); vig.addColorStop(1,'rgba(0,0,0,0.38)');
+        ctx.fillStyle=vig; ctx.fillRect(0,0,this.w,this.h);
+        // 47 bloom sur sources (halo central)
+        ctx.fillStyle=`rgba(255,220,120,${0.06+Math.sin(this.time*0.9)*0.02})`;
+        ctx.beginPath(); ctx.arc(this.w*0.5,this.h*0.5,this.w*0.08,0,Math.PI*2); ctx.fill();
+      }
+      // 50 grain pellicule 2% (noise dots)
+      {
+        ctx.save(); ctx.globalAlpha=0.025;
+        for(let i=0;i<40;i++){ const gx=(Math.random()*this.w)|0; const gy=(Math.random()*this.h)|0; ctx.fillStyle= Math.random()>0.5 ? '#fff':'#000'; ctx.fillRect(gx,gy,1,1); }
+        ctx.restore();
+      }
+      // 52 vague chaleur (heat shimmer line)
+      {
+        ctx.save(); ctx.globalAlpha=0.08; ctx.strokeStyle='rgba(255,200,80,0.6)'; ctx.lineWidth=1;
+        ctx.beginPath();
+        for(let x=0;x<this.w;x+=6){ const y=this.h*0.68 + Math.sin(x*0.015 + this.time*2.5)*4; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        ctx.stroke(); ctx.restore();
+      }
+      // 54 ondulation bouclier (pulse ring)
+      {
+        const pr = (this.time*0.7)%2; const alpha = 0.25*(1-pr/2);
+        ctx.strokeStyle=`rgba(120,200,255,${alpha})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(this.w*0.5,this.h*0.5, 18+pr*22,0,Math.PI*2); ctx.stroke();
+      }
       // 29 étoile filante rare chaque ~18s (acceleré pour voir)
       {
         const t = this.time % 18; if(t<1.2){
