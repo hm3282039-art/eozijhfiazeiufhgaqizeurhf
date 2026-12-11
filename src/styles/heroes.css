@@ -446,6 +446,7 @@
   max-height: 76vh;
   width: min(100%, 540px);
   padding-bottom: 10px;
+  overflow: visible;
 }
 
 .heroes-portrait-stage.is-switching {

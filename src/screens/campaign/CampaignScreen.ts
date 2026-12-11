@@ -135,19 +135,6 @@ export class CampaignScreen implements ScreenController {
         </div>
 
         <div class="rpg-topbar-right">
-          ${renderActionMenuHtml(
-            'RÉCOMPENSES',
-            '🎁',
-            'RÉCOMPENSES',
-            `<button type="button" class="settings-option" data-role="afk-btn" title="Coffre AFK — Gains passifs hors-ligne (max 12h)">
-              <span>⏳ Coffre AFK</span>
-              <span class="rpg-notif-dot is-hidden" data-role="afk-dot"></span>
-            </button>
-            <button type="button" class="settings-option" data-role="quests-btn" title="Quêtes & Hauts Faits de la Cité">
-              <span>♛ Quêtes & Hauts Faits</span>
-              <span class="rpg-notif-badge is-hidden" data-role="quests-badge">0</span>
-            </button>`,
-          )}
           <div class="rpg-shard-pill" title="Éclats Astraux — améliorent les Ultimes">
             <span class="rpg-shard-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="shards">0</span>
