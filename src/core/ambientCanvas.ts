@@ -13,6 +13,7 @@ interface AmbientMote {
   twinkle: boolean;
   bokeh: boolean;
   warm: boolean;
+  kind?: 'dust'|'ember'|'fog'|'bird';
 }
 
 /**
@@ -78,25 +79,27 @@ export class AmbientParticleLayer {
   }
 
   private seedMotes(): void {
-    const count = this.mode === 'sanctuary' ? 64 : 78;
+    const count = this.mode === 'sanctuary' ? 88 : 94;
     this.motes = Array.from({ length: count }, (_, i) => {
       const x = Math.random();
       const bokeh = i % 7 === 0;
       const twinkle = this.mode === 'constellation' ? i % 2 === 0 : i % 4 === 0;
+      const kind = i % 13 === 0 ? 'bird' : i % 9 === 0 ? 'ember' : i % 11 === 0 ? 'fog' : 'dust';
       return {
         x,
         y: Math.random(),
         vx: (Math.random() - 0.5) * (bokeh ? 0.012 : 0.009),
         vy:
           this.mode === 'sanctuary'
-            ? -(0.012 + Math.random() * 0.028)
+            ? kind==='bird' ? -0.04 - Math.random()*0.02 : kind==='fog' ? -0.002 : -(0.012 + Math.random() * 0.028)
             : -(0.004 + Math.random() * 0.012),
-        size: bokeh ? 7 + Math.random() * 14 : 1.4 + Math.random() * 2.6,
+        size: bokeh ? 7 + Math.random() * 14 : kind==='bird' ? 3 : kind==='fog' ? 22+Math.random()*30 : 1.4 + Math.random() * 2.6,
         phase: Math.random() * Math.PI * 2,
         speed: 1.4 + Math.random() * 2.6,
         twinkle,
         bokeh,
         warm: x < 0.5,
+        kind,
       };
     });
   }
@@ -123,27 +126,35 @@ export class AmbientParticleLayer {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
 
-    // Subtle live sanctuary split-sun light shafts & flickering sconces
+    // Lot 1: rayons volumétriques qui bougent + poussière + brume basse
     if (this.mode === 'sanctuary') {
-      const pulseL = 0.055 + Math.sin(this.time * 1.1) * 0.016;
+      const drift = Math.sin(this.time*0.22)*0.018;
+      const pulseL = 0.06 + Math.sin(this.time * 1.1) * 0.018;
       ctx.fillStyle = `rgba(255, 212, 118, ${pulseL})`;
       ctx.beginPath();
-      ctx.moveTo(this.w * 0.04, 0);
-      ctx.lineTo(this.w * 0.24, 0);
-      ctx.lineTo(this.w * 0.48, this.h * 0.92);
-      ctx.lineTo(this.w * 0.28, this.h * 0.92);
+      ctx.moveTo(this.w * (0.04+drift), 0);
+      ctx.lineTo(this.w * (0.24+drift), 0);
+      ctx.lineTo(this.w * (0.48+drift*0.5), this.h * 0.92);
+      ctx.lineTo(this.w * (0.28+drift*0.5), this.h * 0.92);
       ctx.closePath();
       ctx.fill();
-
-      const pulseR = 0.05 + Math.cos(this.time * 0.95) * 0.015;
+      const pulseR = 0.055 + Math.cos(this.time * 0.95) * 0.016;
       ctx.fillStyle = `rgba(116, 198, 255, ${pulseR})`;
       ctx.beginPath();
-      ctx.moveTo(this.w * 0.96, 0);
-      ctx.lineTo(this.w * 0.76, 0);
-      ctx.lineTo(this.w * 0.52, this.h * 0.92);
-      ctx.lineTo(this.w * 0.72, this.h * 0.92);
+      ctx.moveTo(this.w * (0.96+drift), 0);
+      ctx.lineTo(this.w * (0.76+drift), 0);
+      ctx.lineTo(this.w * (0.52+drift*0.5), this.h * 0.92);
+      ctx.lineTo(this.w * (0.72+drift*0.5), this.h * 0.92);
       ctx.closePath();
       ctx.fill();
+      // brume basse qui rampe
+      const fogY = this.h*0.78;
+      const fogGrad = ctx.createLinearGradient(0, fogY, 0, this.h);
+      fogGrad.addColorStop(0, 'rgba(220,210,180,0)');
+      fogGrad.addColorStop(0.5, `rgba(220,210,180,${0.07+Math.sin(this.time*0.3)*0.02})`);
+      fogGrad.addColorStop(1, 'rgba(180,170,150,0.12)');
+      ctx.fillStyle=fogGrad;
+      ctx.fillRect(0, fogY, this.w, this.h-fogY);
 
       // Flickering torch halos left (gold) & right (cyan)
       const flk = 0.86 + Math.sin(this.time * 9.3) * 0.14;
@@ -178,6 +189,26 @@ export class AmbientParticleLayer {
       const sx = m.x * this.w;
       const sy = m.y * this.h;
       const pulse = 0.42 + 0.58 * Math.sin(this.time * m.speed + m.phase);
+      // Lot 1: oiseaux en V + braises + brume
+      if ((m as any).kind==='bird') {
+        if (this.mode!=='sanctuary') continue;
+        if (sy<this.h*0.15 || sy>this.h*0.45) continue;
+        ctx.fillStyle=`rgba(30,30,30,${0.55*pulse})`;
+        ctx.beginPath();
+        ctx.moveTo(sx-3, sy); ctx.lineTo(sx, sy-2); ctx.lineTo(sx+3, sy);
+        ctx.strokeStyle=`rgba(20,20,20,${0.4*pulse})`; ctx.lineWidth=1; ctx.stroke();
+        continue;
+      }
+      if ((m as any).kind==='fog') {
+        ctx.fillStyle=`rgba(210,200,170,${0.04*pulse})`;
+        ctx.beginPath(); ctx.ellipse(sx, sy, (m.size*3), m.size*0.6, 0, 0, Math.PI*2); ctx.fill();
+        continue;
+      }
+      if ((m as any).kind==='ember') {
+        ctx.fillStyle=`rgba(255,120,40,${0.5*pulse})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI*2); ctx.fill();
+        continue;
+      }
 
       let rgb = '255, 226, 140';
       if (this.mode === 'sanctuary') {
