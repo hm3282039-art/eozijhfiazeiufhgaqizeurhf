@@ -55,7 +55,7 @@ const THEMES: readonly ExtraChapterTheme[] = [
   { name: 'Les Jardins de Lune', shortName: 'Lune', subtitle: 'Les pétales d’argent', realm: 'light', emblem: '☾' },
   { name: 'La Fosse aux Étoiles', shortName: 'Abysse', subtitle: 'Le puits céleste', realm: 'rift', emblem: '✺' },
   { name: 'Le Rempart d’Émeraude', shortName: 'Émeraude', subtitle: 'La muraille vivante', realm: 'light', emblem: '⬢' },
-  { name: 'Les Cryptes d’Opale', shortName: 'Opale', subtitle: 'Les veines du passé', realm: 'dark', emblem: '◇' },
+  { name: 'Les Cryptes d’Opale', shortName: 'Cryptes', subtitle: 'Les veines du passé', realm: 'dark', emblem: '◇' },
   { name: 'Le Zénith Interdit', shortName: 'Zénith', subtitle: 'La porte sans ombre', realm: 'light', emblem: '☀' },
   { name: 'L’Œil du Soleil Fendu', shortName: 'Œil', subtitle: 'Le dernier regard de l’astre', realm: 'rift', emblem: '◉' },
 ];
