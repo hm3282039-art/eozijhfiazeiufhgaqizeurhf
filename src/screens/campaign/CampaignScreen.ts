@@ -557,49 +557,70 @@ export class CampaignScreen implements ScreenController {
       return;
     }
 
-    // Parcours séquentiel vertical, identique à la Carte du Monde.
+    // Chemin sinueux (winding path) pour les niveaux — même principe que les chapitres
     const frontierId = ch.stages.find(
       (stage) => playerStore.isStageUnlocked(ch.id, stage.id) && !playerStore.isStageCleared(stage.id),
     )?.id;
 
-    const rows = ch.stages
+    const stepY = 92;
+    const padTop = 24;
+    const stageHeight = ch.stages.length * stepY + padTop + 36;
+    const stagePts = ch.stages.map((_, i) => {
+      const t = i * 1.05;
+      const xPct = 50 + Math.sin(t) * 28;
+      const y = padTop + i * stepY + 28;
+      return { xPct, y };
+    });
+    let d = `M ${stagePts[0].xPct}% ${stagePts[0].y}`;
+    for (let i = 1; i < stagePts.length; i++) {
+      const prev = stagePts[i - 1];
+      const cur = stagePts[i];
+      const cY = (prev.y + cur.y) / 2;
+      d += ` C ${prev.xPct}% ${cY}, ${cur.xPct}% ${cY}, ${cur.xPct}% ${cur.y}`;
+    }
+    const stageNodes = ch.stages
       .map((st, index) => {
+        const pt = stagePts[index];
         const cleared = playerStore.isStageCleared(st.id);
         const stars = playerStore.getStageStars(st.id);
         const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
         const selected = st.id === this.selectedStageId;
         const current = st.id === frontierId;
-        const badge = st.isBoss ? 'BOSS' : st.isElite ? 'ÉLITE' : `NIVEAU ${index + 1}`;
         return `
           <button
             type="button"
-            class="stage-seq-row${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${!stageUnlocked ? ' is-locked' : ''}${current ? ' is-current' : ''}${selected ? ' is-selected' : ''}"
+            class="stage-path-node${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${!stageUnlocked ? ' is-locked' : ''}${current ? ' is-current' : ''}${selected ? ' is-selected' : ''}"
             data-stage-id="${st.id}"
+            style="left:${pt.xPct}%; top:${pt.y}px"
             title="${stageUnlocked ? `${st.code} — ${st.name}` : getStageUnlockHint(ch.id, st.id)}"
           >
-            <span class="ssr-index">${!stageUnlocked ? '🔒' : st.isBoss ? '♛' : st.isElite ? '◆' : st.number}</span>
-            <span class="ssr-copy">
-              <small>${st.code} · ${badge}</small>
+            <span class="spn-disc"><span class="spn-num">${!stageUnlocked ? '🔒' : st.isBoss ? '♛' : st.isElite ? '◆' : st.number}</span></span>
+            <span class="spn-label">
+              <small>${st.code}</small>
               <strong>${st.name}</strong>
-              <em>${st.summary}</em>
             </span>
-            <span class="ssr-stars">${cleared ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : stageUnlocked ? 'À JOUER' : 'VERROUILLÉ'}</span>
+            <span class="spn-stars">${cleared ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : ''}</span>
+            ${selected ? '<span class="spn-pulse"></span>' : ''}
           </button>
         `;
       })
       .join('');
 
     area.innerHTML = `
-      <div class="stage-sequence" data-role="stage-sequence">
-        ${rows}
+      <div class="stage-path-viewport" data-role="stage-sequence">
+        <div class="stage-path-track" style="height:${stageHeight}px">
+          <svg class="stage-path-svg" viewBox="0 0 100 ${stageHeight}" preserveAspectRatio="none" aria-hidden="true">
+            <path class="stage-path-glow" d="${d}" />
+            <path class="stage-path-line" d="${d}" />
+            <path class="stage-path-dash" d="${d}" />
+          </svg>
+          ${stageNodes}
+        </div>
       </div>
     `;
 
     const sequence = area.querySelector<HTMLElement>('[data-role="stage-sequence"]');
-    const selectedRow = sequence?.querySelector<HTMLElement>('.stage-seq-row.is-selected');
-    if (sequence && selectedRow) {
-      sequence.scrollTop = Math.max(0, selectedRow.offsetTop - sequence.clientHeight / 2 + selectedRow.clientHeight / 2);
-    }
+    const selectedRow = sequence?.querySelector<HTMLElement>('.stage-path-node.is-selected');
 
     area.querySelectorAll<HTMLButtonElement>('[data-stage-id]').forEach((button) => {
       button.addEventListener('click', () => {

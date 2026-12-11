@@ -2,51 +2,82 @@ import { CHAPTERS } from '../../data/campaignData';
 import { playerStore } from '../../core/store';
 
 /**
- * Carte du Monde séquentielle : les 30 chapitres se parcourent verticalement à
- * la molette. Aucun zoom, pourcentage ou découpage en « Ères ».
+ * Carte du Monde — chemin sinueux vertical (winding path) pour les 30 chapitres.
+ * Chaque chapitre est un nœud sur une route qui serpente, pas une liste.
  */
 export function renderWorldConstellationHtml(selectedChapterId: string): string {
-  const rows = CHAPTERS.map((chapter) => {
+  const count = CHAPTERS.length;
+  const stepY = 118;
+  const padTop = 60;
+  const height = count * stepY + padTop + 40;
+
+  // positions serpentine
+  const pts = CHAPTERS.map((_, i) => {
+    // sinus pour chemin naturel
+    const t = i * 0.85;
+    const xPct = 50 + Math.sin(t) * 30; // 20% à 80%
+    const y = padTop + i * stepY + 32;
+    return { xPct, y };
+  });
+
+  // SVG path lisse entre les points
+  let d = `M ${pts[0].xPct}% ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const cur = pts[i];
+    const cY = (prev.y + cur.y) / 2;
+    d += ` C ${prev.xPct}% ${cY}, ${cur.xPct}% ${cY}, ${cur.xPct}% ${cur.y}`;
+  }
+
+  // glow path
+  const glowD = d;
+
+  const nodes = CHAPTERS.map((chapter, i) => {
+    const pt = pts[i];
     const unlocked = playerStore.isChapterUnlocked(chapter.id);
     const selected = chapter.id === selectedChapterId;
+    const cleared = chapter.stages.filter((s) => playerStore.isStageCleared(s.id)).length;
     const total = chapter.stages.length;
-    const cleared = chapter.stages.filter((stage) => playerStore.isStageCleared(stage.id)).length;
-    const stars = chapter.stages.reduce((sum, stage) => sum + playerStore.getStageStars(stage.id), 0);
-    const maxStars = total * 3;
+    const stars = chapter.stages.reduce((s, st) => s + playerStore.getStageStars(st.id), 0);
     return `
       <button
         type="button"
-        class="world-seq-row realm-${chapter.realm}${unlocked ? ' is-open' : ' is-locked'}${selected ? ' is-selected' : ''}"
+        class="world-path-node realm-${chapter.realm}${unlocked ? ' is-open' : ' is-locked'}${selected ? ' is-selected' : ''}"
         data-world-chapter="${chapter.id}"
-        style="--wi-accent:${chapter.accent}"
+        style="--wi-accent:${chapter.accent}; left:${pt.xPct}%; top:${pt.y}px"
       >
-        <span class="wsr-thumb" style="background-image:url('${chapter.arenaImage}')">
-          <span class="wsr-roman">${unlocked ? chapter.roman : '🔒'}</span>
+        <span class="wpn-halo" aria-hidden="true"></span>
+        <span class="wpn-disc" style="background-image:url('${chapter.arenaImage}')">
+          <span class="wpn-disc-veil"></span>
+          <span class="wpn-roman">${unlocked ? chapter.roman : '🔒'}</span>
         </span>
-        <span class="wsr-copy">
-          <small>CHAPITRE ${chapter.roman} · ${chapter.realmLabel.toUpperCase()}</small>
+        <span class="wpn-label">
+          <small>CH. ${chapter.roman} · ${chapter.realmLabel.toUpperCase()}</small>
           <strong>${chapter.name}</strong>
-          <em>${chapter.subtitle}</em>
+          <em>${unlocked ? `${cleared}/${total} · ${stars}/${total * 3}★` : 'VERROUILLÉ'}</em>
         </span>
-        <span class="wsr-progress">
-          <b>${cleared}/${total}</b>
-          <small>${stars}/${maxStars} ★</small>
-        </span>
-        <span class="wsr-arrow" aria-hidden="true">${unlocked ? '›' : '🔒'}</span>
+        ${selected ? '<span class="wpn-pulse" aria-hidden="true"></span>' : ''}
       </button>
     `;
   }).join('');
 
   return `
-    <div class="world-map-wrap" data-role="world-map">
+    <div class="world-map-wrap is-path" data-role="world-map">
       <div class="world-map-toolbar">
-        <span class="wm-title">✦ CARTE DU MONDE · ${CHAPTERS.length} CHAPITRES</span>
-        <span class="wm-scroll-hint">MOLETTE POUR DESCENDRE</span>
+        <span class="wm-title">✦ CARTE DU MONDE · ${count} CHAPITRES</span>
+        <span class="wm-scroll-hint">CHEMIN SINUEUX — MOLETTE</span>
       </div>
-      <div class="world-sequence" data-role="world-sequence">
-        ${rows}
+      <div class="world-path-viewport" data-role="world-sequence">
+        <div class="world-path-track" style="height:${height}px">
+          <svg class="world-path-svg" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
+            <path class="world-path-glow" d="${glowD}" />
+            <path class="world-path-line" d="${d}" />
+            <path class="world-path-dash" d="${d}" />
+          </svg>
+          ${nodes}
+        </div>
       </div>
-      <div class="world-map-foot">Parcours séquentiel : termine chaque chapitre pour ouvrir le suivant.</div>
+      <div class="world-map-foot">Suis le chemin — chaque chapitre débloque le suivant.</div>
     </div>
   `;
 }

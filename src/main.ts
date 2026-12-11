@@ -9,6 +9,7 @@ import './styles/hero-progression.css';
 import './styles/enhancements.css';
 import './styles/preparation.css';
 import './styles/summon.css';
+import './styles/summon-ref.css';
 
 import { AppRouter } from './core/router';
 import { playerStore } from './core/store';
