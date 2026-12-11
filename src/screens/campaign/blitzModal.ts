@@ -1,7 +1,5 @@
 import type { EquipmentDefinition, FormationOrder, HeroId, StageDefinition } from '../../core/types';
 import { HERO_MAP } from '../../data/heroesData';
-import { RARITY_META } from '../../data/equipmentData';
-import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
 import { LANE_TACTICS } from '../battle/formationTactics';
 import { FEATURE_FLAGS } from '../../core/featureFlags';
@@ -74,28 +72,7 @@ export function renderFormationStrip(
  * Builds the instant Combat Rapide (Blitz) reward overlay HTML (#025).
  */
 export function renderBlitzModalHtml(summary: BlitzSummary): string {
-  const dropsHtml =
-    !FEATURE_FLAGS.equipment
-      ? ''
-      : summary.drops.length > 0
-      ? `<div class="blitz-drops-list">
-          ${summary.drops
-            .map((def, i) => {
-              const rar = RARITY_META[def.rarity];
-              return `
-                <div class="blitz-drop-row rarity-${def.rarity}" style="--g-color:${rar.color};--g-bg:${rar.bg};--g-glow:${rar.glow}">
-                  <div class="rgd-icon">${renderEquipmentIcon(def.icon)}</div>
-                  <div class="rgd-info">
-                    <span class="rgd-kicker">✦ BUTIN · ${rar.label}</span>
-                    <span class="rgd-name">${def.name}</span>
-                  </div>
-                  <button type="button" class="rgd-btn" data-blitz-equip="${i}">ÉQUIPER ›</button>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>`
-      : `<div class="blitz-no-drop">Aucun équipement bonus sur ${summary.runs > 1 ? `ces ${summary.runs} raids` : 'ce raid'}.</div>`;
+  const dropsHtml = '';
 
   return `
     <div class="blitz-card rpg-panel">

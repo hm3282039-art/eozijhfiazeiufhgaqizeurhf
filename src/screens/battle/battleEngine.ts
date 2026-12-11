@@ -8,7 +8,7 @@ import type {
 } from '../../core/types';
 import { HEROES } from '../../data/heroesData';
 import { ENEMY_MAP } from '../../data/enemiesData';
-import { RARITY_META, rollStageBonusDrop } from '../../data/equipmentData';
+
 import { computeUltiMetrics } from '../../data/ultiScaling';
 import { FAMILIAR_MAP, type FamiliarDef } from '../../data/heroProgressionData';
 import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
@@ -217,13 +217,12 @@ export class BattleEngine {
     this.skipDialogueAuto = skipDialogueAuto;
     this.onResizeBound = () => this.resize();
     this.weather = new BattleWeatherSystem(chapter.number, stage.number, chapter.realm);
-    this.preRolledBonusDrop = rollStageBonusDrop(chapter.number, stage.isBoss, stage.isElite);
+    this.preRolledBonusDrop = null; // équipement désactivé
     const activeFamId = FEATURE_FLAGS.familiars ? playerStore.getActiveFamiliar() : null;
-    this.familiarDef = activeFamId ? FAMILIAR_MAP[activeFamId] : null;
+    this.familiarDef = null; // familiers désactivés
 
     // Preload ALL idle, attack, ulti, victory, ko, hurt, cut-in, equipped skin (#093) & familiar (#099) sprites
     const srcs: string[] = [chapter.arenaImage];
-    if (this.familiarDef) srcs.push(this.familiarDef.image);
     for (const h of HEROES) {
       srcs.push(h.image, h.attackImage, h.cutInImage, playerStore.getHeroDisplayImage(h.id));
       if (h.ultiImage) srcs.push(h.ultiImage);
@@ -3487,7 +3486,7 @@ export class BattleEngine {
         this.stage,
         this.chapter.number,
         starsEarned,
-        FEATURE_FLAGS.equipment ? this.preRolledBonusDrop : null,
+        null,
       );
       // Celebratory sparkles on dedicated victory poses (#030)
       for (const h of this.heroes) {
@@ -3716,7 +3715,7 @@ export class BattleEngine {
     if (isFinalEnemy && !this.spawnedStageChests) {
       this.spawnedStageChests = true;
       const chests: EquipmentDefinition[] = [];
-      if (FEATURE_FLAGS.equipment && this.preRolledBonusDrop) chests.push(this.preRolledBonusDrop);
+      // équipement désactivé
 
       chests.forEach((def, idx) => {
         const offset = chests.length > 1 ? (idx === 0 ? -0.045 : 0.045) : 0;
@@ -3728,7 +3727,7 @@ export class BattleEngine {
           vz: 0.34 + idx * 0.05,
           bounces: 0,
           rarity: def.rarity,
-          label: RARITY_META[def.rarity].label.toUpperCase(),
+          label: def.rarity.toUpperCase(),
           age: 0,
         });
       });

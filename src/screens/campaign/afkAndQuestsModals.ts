@@ -1,8 +1,6 @@
 import type { EquipmentDefinition } from '../../core/types';
 import { playerStore } from '../../core/store';
 import { FEATURE_FLAGS } from '../../core/featureFlags';
-import { EQUIPMENT_MAP, RARITY_META } from '../../data/equipmentData';
-import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import {
   AFK_FAST_GOLD_COST,
   CHAPTER_STAR_CHESTS,
@@ -26,7 +24,7 @@ export function renderChapterStarChestsHtml(chapterId: string): string {
     .map((c) => {
       const claimed = playerStore.isStarChestClaimed(c.id);
       const ready = !claimed && stars >= c.starsRequired;
-      const gDef = FEATURE_FLAGS.equipment && c.gearId ? EQUIPMENT_MAP[c.gearId] : null;
+      const gDef = null as any;
       const tip = `${c.label} (${c.starsRequired}★) : +${c.gold} OR, +${c.shards} ✦, +${c.blitzKeys} ⚡${
         gDef ? `, ${gDef.name}` : ''
       }`;
@@ -56,17 +54,7 @@ export function renderChapterStarChestsHtml(chapterId: string): string {
 
 function renderLootSummaryStrip(banner: RewardToastBanner | null): string {
   if (!banner) return '';
-  const gearChips = (FEATURE_FLAGS.equipment ? banner.gears : [])
-    .map((g) => {
-      const rar = RARITY_META[g.rarity];
-      return `
-        <span class="reward-mini-gear" style="--g-color:${rar.color};--g-bg:${rar.bg}">
-          <span class="rmg-ico">${renderEquipmentIcon(g.icon)}</span>
-          <span>${g.name}</span>
-        </span>
-      `;
-    })
-    .join('');
+  const gearChips = '';
   return `
     <div class="modal-loot-toast">
       <div class="mlt-title">✦ ${banner.title}</div>
@@ -171,8 +159,8 @@ export function renderQuestsModalHtml(
   const rowsHtml = filtered
     .map((item) => {
       const { def, current, target, pct, claimed, claimable } = item;
-      const gDef = FEATURE_FLAGS.equipment && def.rewardGearId ? EQUIPMENT_MAP[def.rewardGearId] : null;
-      const gRar = gDef ? RARITY_META[gDef.rarity] : null;
+      const gDef = null as any;
+      const gRar = null as any;
       return `
         <div class="quest-row${claimable ? ' is-claimable' : claimed ? ' is-claimed' : ''}">
           <div class="qr-icon" aria-hidden="true">${def.icon}</div>

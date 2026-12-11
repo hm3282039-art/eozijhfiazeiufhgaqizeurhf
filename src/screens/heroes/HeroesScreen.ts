@@ -499,75 +499,11 @@ export class HeroesScreen implements ScreenController {
         return;
       }
 
-      const equipBtn = target.closest<HTMLButtonElement>('[data-equip-uid]');
-      if (equipBtn) {
-        const uid = equipBtn.dataset.equipUid;
-        const jumpSlot = equipBtn.dataset.jumpSlot as EquipmentSlot | undefined;
-        if (jumpSlot) this.activeSlot = jumpSlot;
-        if (uid && playerStore.equipItem(this.selectedId, uid)) {
-          sfx.playEquip();
-          this.triggerFlash();
-        }
-        return;
-      }
+      // équipement désactivé
 
-      const autoBtn = target.closest<HTMLButtonElement>('[data-auto-equip]');
-      if (autoBtn && !autoBtn.disabled) {
-        if (playerStore.autoEquipHero(this.selectedId) > 0) {
-          sfx.playEquip();
-          this.triggerFlash();
-        }
-        return;
-      }
+      // coffres désactivés
 
-      const chestBtn = target.closest<HTMLButtonElement>('[data-open-chest]');
-      if (chestBtn && !chestBtn.disabled) {
-        const kind = chestBtn.dataset.openChest as ChestKind;
-        const res = playerStore.openGearChest(kind);
-        if (res.ok && res.item && res.def) {
-          this.lastChest = { uid: res.item.uid, def: res.def };
-          this.activeSlot = res.def.slot;
-          this.rarityFilter = 'all';
-          if (res.def.rarity === 'mythic' || res.def.rarity === 'legendary') {
-            sfx.playUltiUpgrade();
-          } else {
-            sfx.playForge();
-          }
-          this.triggerFlash();
-          this.syncView();
-        }
-        return;
-      }
-
-      const filterBtn = target.closest<HTMLButtonElement>('[data-rar-filter]');
-      if (filterBtn) {
-        this.rarityFilter = (filterBtn.dataset.rarFilter as EquipmentRarity | 'all') ?? 'all';
-        sfx.playClick();
-        this.syncView();
-        return;
-      }
-
-      const sellBtn = target.closest<HTMLButtonElement>('[data-sell-uid]');
-      if (sellBtn) {
-        const uid = sellBtn.dataset.sellUid;
-        if (uid) {
-          if (this.lastChest?.uid === uid) this.lastChest = null;
-          const res = playerStore.sellEquipment(uid);
-          if (res.ok) sfx.playClick();
-        }
-        return;
-      }
-
-      const sellLowBtn = target.closest<HTMLButtonElement>('[data-sell-low]');
-      if (sellLowBtn) {
-        const res = playerStore.sellUnusedLowRarity();
-        if (res.count > 0) {
-          if (this.lastChest && !playerStore.getItemByUid(this.lastChest.uid)) {
-            this.lastChest = null;
-          }
-          sfx.playClick();
-        }
-      }
+      // filtre/vente désactivés
     });
 
     el.querySelector('[data-role="preview-atk"]')?.addEventListener('click', () => {

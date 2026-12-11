@@ -897,25 +897,7 @@ export class BattleScreen implements ScreenController {
     }
   }
 
-  private renderDropRows(
-    drops: Array<{ def: BattleResult['gearDrops'][number]['def']; isFirstClear: boolean }>,
-  ): string {
-    return drops
-      .map((drop, i) => {
-        const rar = RARITY_META[drop.def.rarity];
-        return `
-          <div class="result-gear-drop rarity-${drop.def.rarity}" style="--g-color:${rar.color};--g-glow:${rar.glow};--g-bg:${rar.bg}">
-            <div class="rgd-icon">${renderEquipmentIcon(drop.def.icon)}</div>
-            <div class="rgd-info">
-              <span class="rgd-kicker">✦ BUTIN ALÉATOIRE · ${rar.label}</span>
-              <span class="rgd-name">${drop.def.name}</span>
-            </div>
-            <button type="button" class="rgd-btn" data-equip-drop="${i}">ÉQUIPER ›</button>
-          </div>
-        `;
-      })
-      .join('');
-  }
+    private renderDropRows(_d:any):string{return ''}
 
   private showResultOverlay(el: HTMLElement, res: BattleResult): void {
     const {

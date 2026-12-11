@@ -458,69 +458,32 @@ class PlayerStore {
   }
 
   public getItemByUid(uid: string | null | undefined): OwnedEquipment | null {
-    if (!uid) return null;
-    return this.data.inventory.find((it) => it.uid === uid) ?? null;
-  }
-
-  public getEquippedItem(heroId: HeroId, slot: EquipmentSlot): OwnedEquipment | null {
-    return this.getItemByUid(this.data.equipped[heroId]?.[slot]);
-  }
-
-  public getHeroEquippedList(heroId: HeroId): OwnedEquipment[] {
-    const out: OwnedEquipment[] = [];
-    for (const slot of SLOTS) {
-      const it = this.getEquippedItem(heroId, slot);
-      if (it) out.push(it);
-    }
-    return out;
-  }
-
-  public findItemOwner(uid: string): HeroId | null {
-    for (const h of HERO_IDS) {
-      for (const s of SLOTS) {
-        if (this.data.equipped[h]?.[s] === uid) return h;
-      }
-    }
     return null;
   }
 
-  public getInventoryForSlot(
-    slot: EquipmentSlot,
-    heroId?: HeroId,
-    rarityFilter: EquipmentRarity | 'all' = 'all',
-  ): OwnedEquipment[] {
-    const realm = heroId ? HERO_MAP[heroId].realm : undefined;
-    return this.data.inventory
-      .filter((it) => {
-        const def = EQUIPMENT_MAP[it.defId];
-        if (!def || def.slot !== slot) return false;
-        if (rarityFilter !== 'all' && def.rarity !== rarityFilter) return false;
-        return true;
-      })
-      .slice()
-      .sort((a, b) => {
-        const ra = RARITY_META[EQUIPMENT_MAP[a.defId].rarity].rank;
-        const rb = RARITY_META[EQUIPMENT_MAP[b.defId].rarity].rank;
-        if (rb !== ra) return rb - ra;
-        return computeGearStats(b, realm).score - computeGearStats(a, realm).score;
-      });
+  public getEquippedItem(heroId: HeroId, slot: EquipmentSlot): OwnedEquipment | null {
+    return null;
+  }
+
+  public getHeroEquippedList(heroId: HeroId): OwnedEquipment[] {
+    return [];
+  }
+
+  public findItemOwner(uid: string): HeroId | null {
+    return null;
+  }
+
+  public getInventoryForSlot(slot: EquipmentSlot): OwnedEquipment[] {
+    return [];
   }
 
   /** True if an unequipped item in the bag strictly beats what `heroId` currently wears in `slot`. */
   public hasBetterUnwornGear(heroId: HeroId, slot: EquipmentSlot): boolean {
-    const realm = HERO_MAP[heroId].realm;
-    const cur = this.getEquippedItem(heroId, slot);
-    const curScore = cur ? computeGearStats(cur, realm).score : 0;
-    return this.data.inventory.some((it) => {
-      const def = EQUIPMENT_MAP[it.defId];
-      if (!def || def.slot !== slot) return false;
-      if (this.findItemOwner(it.uid) !== null) return false;
-      return computeGearStats(it, realm).score > curScore;
-    });
+    return false;
   }
 
   public heroHasAnyBetterGear(heroId: HeroId): boolean {
-    return SLOTS.some((s) => this.hasBetterUnwornGear(heroId, s));
+    return false;
   }
 
   public canUpgradeHeroUlti(id: HeroId): boolean {
@@ -530,158 +493,71 @@ class PlayerStore {
   }
 
   public getHeroRarity(id: HeroId): HeroRarity {
-    return this.data.heroRarities[id] ?? HERO_BASE_RARITY[id];
+    return 'sr';
   }
 
   public getHeroMaxAwakening(id: HeroId): number {
-    return HERO_RARITY_META[this.getHeroRarity(id)].maxAwakening;
+    return 0;
   }
 
   public getHeroAwakening(id: HeroId): number {
-    return clampAwakeningForRarity(this.data.heroAwakenings[id] ?? 0, this.getHeroRarity(id));
+    return 0;
   }
 
   public canAwakenHero(id: HeroId): boolean {
-    const awk = this.getHeroAwakening(id);
-    const max = this.getHeroMaxAwakening(id);
-    if (awk >= max) return false;
-    const cost = getAwakeningUpgradeCost(awk);
-    return this.data.gold >= cost.gold && this.data.astralShards >= cost.shards;
+    return false;
   }
 
   /** #090 Ascends hero awakening by `count` steps, strictly enforcing rarity cap (SR hard-capped at 8 = 3★ Red!). */
   public awakenHero(id: HeroId, count = 1): { ok: boolean; steps: number; newRank: number } {
-    const cur = this.getHeroAwakening(id);
-    const max = this.getHeroMaxAwakening(id);
-    if (cur >= max) return { ok: false, steps: 0, newRank: cur };
-    const multi = getMultiAwakeningCost(cur, count, max);
-    if (multi.steps <= 0) return { ok: false, steps: 0, newRank: cur };
-    if (this.data.gold < multi.gold || this.data.astralShards < multi.shards) {
-      return { ok: false, steps: 0, newRank: cur };
-    }
-    const nextRank = cur + multi.steps;
-    this.data = {
-      ...this.data,
-      gold: this.data.gold - multi.gold,
-      astralShards: this.data.astralShards - multi.shards,
-      heroAwakenings: {
-        ...this.data.heroAwakenings,
-        [id]: nextRank,
-      },
-    };
-    this.persist();
-    this.emit();
-    return { ok: true, steps: multi.steps, newRank: nextRank };
+    return { ok: false, steps: 0, newRank: 0 };
   }
 
   /** #094 Promotes a starter hero rarity SR → SSR → MYTHIQUE (breaks the 3★ Red SR cap!). */
   public promoteHeroRarity(id: HeroId): { ok: boolean; newRarity: HeroRarity } {
-    const cur = this.getHeroRarity(id);
-    const rule = getNextPromotion(id, cur);
-    if (!rule) return { ok: false, newRarity: cur };
-    if (this.getHeroAwakening(id) < rule.reqAwakening) return { ok: false, newRarity: cur };
-    if (this.data.gold < rule.goldCost || this.data.astralShards < rule.shardCost) {
-      return { ok: false, newRarity: cur };
-    }
-    this.data = {
-      ...this.data,
-      gold: this.data.gold - rule.goldCost,
-      astralShards: this.data.astralShards - rule.shardCost,
-      heroRarities: {
-        ...this.data.heroRarities,
-        [id]: rule.to,
-      },
-    };
-    this.persist();
-    this.emit();
-    return { ok: true, newRarity: rule.to };
+    return { ok: false, newRarity: 'sr' };
   }
 
   public canPromoteHeroRarity(id: HeroId): boolean {
-    const cur = this.getHeroRarity(id);
-    const rule = getNextPromotion(id, cur);
-    if (!rule) return false;
-    return (
-      this.getHeroAwakening(id) >= rule.reqAwakening &&
-      this.data.gold >= rule.goldCost &&
-      this.data.astralShards >= rule.shardCost
-    );
+    return false;
   }
 
   /** #095 Specialization tree (2 branches unlocked at LV. 30). */
   public getHeroSpec(id: HeroId): HeroSpecId | null {
-    if (this.getHeroLevel(id) < SPEC_UNLOCK_LEVEL) return null;
-    return this.data.heroSpecs[id] ?? null;
+    return null;
   }
 
   public setHeroSpec(id: HeroId, specId: HeroSpecId): boolean {
-    if (this.getHeroLevel(id) < SPEC_UNLOCK_LEVEL) return false;
-    const valid = HERO_SPECS[id].some((s) => s.id === specId);
-    if (!valid) return false;
-    this.data = {
-      ...this.data,
-      heroSpecs: { ...this.data.heroSpecs, [id]: specId },
-    };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   /** #093 Alternate pixel-art Skins. */
   public getHeroSkin(id: HeroId): ActiveSkinId {
-    return this.data.heroSkins[id] ?? 'default';
+    return 'default' as ActiveSkinId;
   }
 
   public isSkinUnlocked(heroId: HeroId, skinId: ActiveSkinId): boolean {
-    if (skinId === 'default') return true;
-    if (this.data.unlockedSkins.includes(skinId)) return true;
-    const def = HERO_SKINS[heroId].find((s) => s.id === skinId);
-    if (def?.unlockStageId && this.isStageCleared(def.unlockStageId)) return true;
     return false;
   }
 
-  public getHeroSkinAtkBonusPct(heroId: HeroId): number {
-    return HERO_SKINS[heroId].reduce(
-      (sum, sk) => sum + (this.isSkinUnlocked(heroId, sk.id) ? sk.atkBonusPct : 0),
-      0,
-    );
+  public getHeroSkinAtkBonusPct(id: HeroId): number {
+    return 0;
   }
 
   public getHeroDisplayImage(heroId: HeroId): string {
-    if (!FEATURE_FLAGS.skins) return HERO_MAP[heroId].image;
-    const sk = getHeroSkinDef(heroId, this.getHeroSkin(heroId));
-    return sk.image ?? HERO_MAP[heroId].image;
+    return HERO_MAP[heroId].image;
   }
 
   public getHeroDisplayFilter(heroId: HeroId): string {
-    if (!FEATURE_FLAGS.skins) return '';
-    const sk = getHeroSkinDef(heroId, this.getHeroSkin(heroId));
-    return sk.cssFilter ?? '';
+    return '';
   }
 
   public unlockSkinWithGold(heroId: HeroId, skinId: ActiveSkinId): boolean {
-    if (this.isSkinUnlocked(heroId, skinId)) return true;
-    const def = HERO_SKINS[heroId].find((s) => s.id === skinId);
-    if (!def || def.goldCost <= 0 || this.data.gold < def.goldCost) return false;
-    this.data = {
-      ...this.data,
-      gold: this.data.gold - def.goldCost,
-      unlockedSkins: [...new Set([...this.data.unlockedSkins, skinId])],
-    };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   public equipSkin(heroId: HeroId, skinId: ActiveSkinId): boolean {
-    if (!this.isSkinUnlocked(heroId, skinId)) return false;
-    this.data = {
-      ...this.data,
-      heroSkins: { ...this.data.heroSkins, [heroId]: skinId },
-    };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   /** Active squad composition (1..5 deployed heroes). New heroes must be summoned first. */
@@ -736,37 +612,19 @@ class PlayerStore {
 
   /** #099 Squad Familiars / Spirits. */
   public getActiveFamiliar(): FamiliarId | null {
-    return this.data.activeFamiliar;
+    return null;
   }
 
   public isFamiliarUnlocked(famId: FamiliarId): boolean {
-    if (famId === 'astrolabe') return true;
-    if (this.data.unlockedFamiliars.includes(famId)) return true;
-    const def = FAMILIARS.find((f) => f.id === famId);
-    if (def?.unlockStageId && this.isStageCleared(def.unlockStageId)) return true;
     return false;
   }
 
   public unlockFamiliarWithGold(famId: FamiliarId): boolean {
-    if (this.isFamiliarUnlocked(famId)) return true;
-    const def = FAMILIARS.find((f) => f.id === famId);
-    if (!def || def.goldCost <= 0 || this.data.gold < def.goldCost) return false;
-    this.data = {
-      ...this.data,
-      gold: this.data.gold - def.goldCost,
-      unlockedFamiliars: [...new Set([...this.data.unlockedFamiliars, famId])],
-    };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   public equipFamiliar(famId: FamiliarId | null): boolean {
-    if (famId !== null && !this.isFamiliarUnlocked(famId)) return false;
-    this.data = { ...this.data, activeFamiliar: famId };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   /** #097 Exact 100% Gold & Astral Shards refund calculation for "RÉINITIALISER HÉROS". */
@@ -1032,191 +890,36 @@ class PlayerStore {
 
   /** Equips an owned item onto `heroId` (cleanly swaps if another hero wears it). */
   public equipItem(heroId: HeroId, uid: string): boolean {
-    const item = this.getItemByUid(uid);
-    if (!item) return false;
-    const def = EQUIPMENT_MAP[item.defId];
-    if (!def) return false;
-
-    const slot = def.slot;
-    const prevUid = this.data.equipped[heroId][slot];
-    if (prevUid === uid) return false;
-
-    const otherOwner = this.findItemOwner(uid);
-    const nextEquipped: PlayerSave['equipped'] = {
-      sera: { ...this.data.equipped.sera },
-      velian: { ...this.data.equipped.velian },
-      elya: { ...this.data.equipped.elya },
-      kael: { ...this.data.equipped.kael },
-      solenne: { ...this.data.equipped.solenne },
-      nael: { ...this.data.equipped.nael },
-      thera: { ...this.data.equipped.thera },
-    };
-
-    nextEquipped[heroId][slot] = uid;
-    if (otherOwner && otherOwner !== heroId) {
-      nextEquipped[otherOwner][slot] = prevUid;
-    }
-
-    this.data = {
-      ...this.data,
-      equipped: nextEquipped,
-    };
-    this.persist();
-    this.emit();
-    return true;
+    return false;
   }
 
   /** Automatically equips the strongest unequipped item for each of the 4 slots on `heroId`. */
   public autoEquipHero(heroId: HeroId): number {
-    const realm = HERO_MAP[heroId].realm;
-    const nextHeroSlots = { ...this.data.equipped[heroId] };
-    let changes = 0;
-
-    for (const slot of SLOTS) {
-      const cur = this.getItemByUid(nextHeroSlots[slot]);
-      let bestUid = cur?.uid ?? null;
-      let bestScore = cur ? computeGearStats(cur, realm).score : -1;
-
-      for (const item of this.data.inventory) {
-        const def = EQUIPMENT_MAP[item.defId];
-        if (!def || def.slot !== slot) continue;
-        const owner = this.findItemOwner(item.uid);
-        if (owner !== null && owner !== heroId) continue;
-        const sc = computeGearStats(item, realm).score;
-        if (sc > bestScore) {
-          bestScore = sc;
-          bestUid = item.uid;
-        }
-      }
-
-      if (bestUid && bestUid !== nextHeroSlots[slot]) {
-        nextHeroSlots[slot] = bestUid;
-        changes++;
-      }
-    }
-
-    if (changes === 0) return 0;
-    this.data = {
-      ...this.data,
-      equipped: {
-        ...this.data.equipped,
-        [heroId]: nextHeroSlots,
-      },
-    };
-    this.persist();
-    this.emit();
-    return changes;
+    return 0;
   }
 
   /** Forges (+1 level) an owned equipment piece costing Gold. */
   public upgradeEquipment(uid: string): { ok: boolean; newLevel: number; spent: number } {
-    const idx = this.data.inventory.findIndex((it) => it.uid === uid);
-    if (idx < 0) return { ok: false, newLevel: 0, spent: 0 };
-    const item = this.data.inventory[idx];
-    const def = EQUIPMENT_MAP[item.defId];
-    if (!def || item.level >= MAX_GEAR_LEVEL) {
-      return { ok: false, newLevel: item.level, spent: 0 };
-    }
-    const cost = getGearUpgradeCost(def.rarity, item.level);
-    if (this.data.gold < cost) {
-      return { ok: false, newLevel: item.level, spent: 0 };
-    }
-    const nextLv = item.level + 1;
-    const nextInv = this.data.inventory.slice();
-    nextInv[idx] = { ...item, level: nextLv };
-    this.data = {
-      ...this.data,
-      gold: this.data.gold - cost,
-      inventory: nextInv,
-      lifetimeGearUpgrades: this.data.lifetimeGearUpgrades + 1,
-    };
-    this.persist();
-    this.emit();
-    return { ok: true, newLevel: nextLv, spent: cost };
+    return { ok: false, newLevel: 0, spent: 0 };
   }
 
   /** Opens a Gold Chest (70 OR) or Astral Chest (12 Éclats) to forge a new random item. */
-  public openGearChest(
-    kind: ChestKind,
-  ): { ok: boolean; item: OwnedEquipment | null; def: EquipmentDefinition | null } {
-    if (kind === 'gold') {
-      if (this.data.gold < GOLD_CHEST_COST) return { ok: false, item: null, def: null };
-    } else {
-      if (this.data.astralShards < ASTRAL_CHEST_COST) return { ok: false, item: null, def: null };
-    }
-    const def = rollChestEquipment(kind);
-    const item: OwnedEquipment = {
-      uid: makeUid(`chest_${kind}`, def.id),
-      defId: def.id,
-      level: 0,
-    };
-    this.data = {
-      ...this.data,
-      gold: kind === 'gold' ? this.data.gold - GOLD_CHEST_COST : this.data.gold,
-      astralShards:
-        kind === 'astral' ? this.data.astralShards - ASTRAL_CHEST_COST : this.data.astralShards,
-      inventory: [...this.data.inventory, item],
-    };
-    this.persist();
-    this.emit();
-    return { ok: true, item, def };
+  public openGearChest(kind: ChestKind): { ok: boolean; item: OwnedEquipment | null; def: EquipmentDefinition | null } {
+    return { ok: false, item: null, def: null };
   }
 
   /** Sells an unequipped item for Gold (refunds 50% of forge gold too). */
   public sellEquipment(uid: string): { ok: boolean; goldGained: number } {
-    if (this.findItemOwner(uid) !== null) return { ok: false, goldGained: 0 };
-    const item = this.getItemByUid(uid);
-    if (!item) return { ok: false, goldGained: 0 };
-    const goldGained = getGearSellValue(item);
-    this.data = {
-      ...this.data,
-      gold: this.data.gold + goldGained,
-      inventory: this.data.inventory.filter((it) => it.uid !== uid),
-    };
-    this.persist();
-    this.emit();
-    return { ok: true, goldGained };
+    return { ok: false, goldGained: 0 };
   }
 
   /** Bulk-sells all unequipped Common & Uncommon items in the bag. */
   public countUnusedLowRarity(): { count: number; totalGold: number } {
-    let count = 0;
-    let totalGold = 0;
-    for (const item of this.data.inventory) {
-      if (this.findItemOwner(item.uid) !== null) continue;
-      const def = EQUIPMENT_MAP[item.defId];
-      if (!def) continue;
-      if (def.rarity === 'common' || def.rarity === 'uncommon') {
-        count++;
-        totalGold += getGearSellValue(item);
-      }
-    }
-    return { count, totalGold };
+    return { count: 0, totalGold: 0 };
   }
 
   public sellUnusedLowRarity(): { count: number; goldGained: number } {
-    let count = 0;
-    let goldGained = 0;
-    const kept: OwnedEquipment[] = [];
-    for (const item of this.data.inventory) {
-      const def = EQUIPMENT_MAP[item.defId];
-      const isLow = def && (def.rarity === 'common' || def.rarity === 'uncommon');
-      if (isLow && this.findItemOwner(item.uid) === null) {
-        count++;
-        goldGained += getGearSellValue(item);
-      } else {
-        kept.push(item);
-      }
-    }
-    if (count === 0) return { count: 0, goldGained: 0 };
-    this.data = {
-      ...this.data,
-      gold: this.data.gold + goldGained,
-      inventory: kept,
-    };
-    this.persist();
-    this.emit();
-    return { count, goldGained };
+    return { count: 0, goldGained: 0 };
   }
 
   public recordStageVictory(
@@ -1390,10 +1093,7 @@ class PlayerStore {
 
   /** Returns the rarity of the hero's currently equipped weapon for battle weapon halos (#034). */
   public getHeroWeaponRarity(heroId: HeroId): EquipmentRarity {
-    const uid = this.data.equipped[heroId]?.weapon;
-    const item = this.getItemByUid(uid);
-    if (!item) return 'common';
-    return EQUIPMENT_MAP[item.defId]?.rarity ?? 'common';
+    return 'common';
   }
 
   private load(): PlayerSave {
