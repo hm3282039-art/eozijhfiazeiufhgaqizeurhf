@@ -1,5 +1,6 @@
 import type { EquipmentDefinition } from '../../core/types';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { EQUIPMENT_MAP, RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import {
@@ -25,7 +26,7 @@ export function renderChapterStarChestsHtml(chapterId: string): string {
     .map((c) => {
       const claimed = playerStore.isStarChestClaimed(c.id);
       const ready = !claimed && stars >= c.starsRequired;
-      const gDef = c.gearId ? EQUIPMENT_MAP[c.gearId] : null;
+      const gDef = FEATURE_FLAGS.equipment && c.gearId ? EQUIPMENT_MAP[c.gearId] : null;
       const tip = `${c.label} (${c.starsRequired}★) : +${c.gold} OR, +${c.shards} ✦, +${c.blitzKeys} ⚡${
         gDef ? `, ${gDef.name}` : ''
       }`;
@@ -55,7 +56,7 @@ export function renderChapterStarChestsHtml(chapterId: string): string {
 
 function renderLootSummaryStrip(banner: RewardToastBanner | null): string {
   if (!banner) return '';
-  const gearChips = banner.gears
+  const gearChips = (FEATURE_FLAGS.equipment ? banner.gears : [])
     .map((g) => {
       const rar = RARITY_META[g.rarity];
       return `
@@ -117,7 +118,7 @@ export function renderAfkModalHtml(lastBanner: RewardToastBanner | null): string
         <div class="afk-meter-track">
           <div class="afk-meter-fill${snap.isFull ? ' is-full' : ''}" style="width:${snap.fillPct.toFixed(1)}%"></div>
         </div>
-        <div class="afk-pending-row">
+        <div class="afk-pending-row${FEATURE_FLAGS.equipment ? '' : ' is-no-gear'}">
           <div class="afk-pending-pill is-gold">
             <span class="rpg-gold-gem"></span>
             <strong>+${snap.pendingGold.toLocaleString('fr-FR')}</strong>
@@ -128,11 +129,15 @@ export function renderAfkModalHtml(lastBanner: RewardToastBanner | null): string
             <strong>+${snap.pendingShards}</strong>
             <span>ÉCLATS</span>
           </div>
-          <div class="afk-pending-pill is-gear${snap.bonusGearCount > 0 ? ' is-lit' : ''}">
-            <span>❖</span>
-            <strong>${snap.bonusGearCount > 0 ? `+${snap.bonusGearCount}` : '0'}</strong>
-            <span>${snap.bonusGearCount > 0 ? 'COFFRE(S) STUFF' : 'STUFF (30m+)'}</span>
-          </div>
+          ${
+            FEATURE_FLAGS.equipment
+              ? `<div class="afk-pending-pill is-gear${snap.bonusGearCount > 0 ? ' is-lit' : ''}">
+                  <span>❖</span>
+                  <strong>${snap.bonusGearCount > 0 ? `+${snap.bonusGearCount}` : '0'}</strong>
+                  <span>${snap.bonusGearCount > 0 ? 'COFFRE(S) STUFF' : 'STUFF (30m+)'}</span>
+                </div>`
+              : ''
+          }
         </div>
       </div>
 
@@ -144,7 +149,7 @@ export function renderAfkModalHtml(lastBanner: RewardToastBanner | null): string
 
         <button type="button" class="afk-fast-btn${snap.freeFastAvailable ? ' is-free' : ''}${canAffordFast ? '' : ' is-disabled'}" data-afk-fast ${canAffordFast ? '' : 'disabled'}>
           <span class="afb-top">⚡ ACCÉLÉRATION +2H</span>
-          <span class="afb-mid">+${snap.fastGoldReward} OR · +${snap.fastShardsReward} ✦ · +1 STUFF</span>
+          <span class="afb-mid">+${snap.fastGoldReward} OR · +${snap.fastShardsReward} ✦${FEATURE_FLAGS.equipment ? ' · +1 STUFF' : ''}</span>
           <span class="afb-cost">${snap.freeFastAvailable ? '★ GRATUIT AUJOURD’HUI' : `${AFK_FAST_GOLD_COST} OR`}</span>
         </button>
       </div>
@@ -166,7 +171,7 @@ export function renderQuestsModalHtml(
   const rowsHtml = filtered
     .map((item) => {
       const { def, current, target, pct, claimed, claimable } = item;
-      const gDef = def.rewardGearId ? EQUIPMENT_MAP[def.rewardGearId] : null;
+      const gDef = FEATURE_FLAGS.equipment && def.rewardGearId ? EQUIPMENT_MAP[def.rewardGearId] : null;
       const gRar = gDef ? RARITY_META[gDef.rarity] : null;
       return `
         <div class="quest-row${claimable ? ' is-claimable' : claimed ? ' is-claimed' : ''}">

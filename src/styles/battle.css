@@ -319,10 +319,10 @@
 
 .battle-ulti-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(195px, 278px));
-  gap: clamp(10px, 1.5vw, 18px);
+  grid-template-columns: repeat(5, minmax(140px, 220px));
+  gap: clamp(8px, 1.15vw, 15px);
   width: 100%;
-  max-width: 870px;
+  max-width: 1160px;
   justify-content: center;
   pointer-events: auto;
 }
@@ -1603,8 +1603,8 @@
     display: none;
   }
   .battle-ulti-row {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
   }
   .ulti-card {
     flex-direction: column;

@@ -10,6 +10,7 @@ import type {
   Realm,
   StatusEffectId,
 } from '../../core/types';
+import type { FormationLaneIndex } from './formationTactics';
 import type { ActiveStatus } from './battleStatuses';
 
 export type HeroAnimPhase =
@@ -58,7 +59,7 @@ export interface Afterimage {
 
 export interface BattleHero {
   def: HeroDefinition;
-  laneIndex: 0 | 1 | 2; // 0 = back, 1 = mid, 2 = front (#016)
+  laneIndex: FormationLaneIndex; // five tactical slots (#016)
   weaponRarity: EquipmentRarity; // equipped weapon rarity for sprite halo (#034)
   rarity: import('../../core/types').HeroRarity; // #094
   awakening: number; // #090 (0..100)
@@ -184,7 +185,7 @@ export interface BattleProjectile {
   trail: Array<{ x: number; y: number }>;
   sourceCombatStyle?: import('./formationTactics').EnemyCombatStyle;
   sourceHeroId?: HeroId;
-  visual?: 'kael_arrow' | 'solenne_eclipse';
+  visual?: 'kael_arrow' | 'solenne_eclipse' | 'nael_ember' | 'thera_wave';
 }
 
 export interface BattleEffect {
@@ -345,6 +346,7 @@ export interface BattleHudSnapshot {
     id: HeroId;
     name: string;
     laneCode: 'ARR' | 'MIL' | 'AVT';
+    laneIndex: FormationLaneIndex;
     hotkey: string;
     ultiName: string;
     secondaryName: string;

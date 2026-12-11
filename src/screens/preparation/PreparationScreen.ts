@@ -1,11 +1,9 @@
 import type { HeroId, ScreenController, ScreenRoute } from '../../core/types';
 import { CHAPTERS } from '../../data/campaignData';
 import { HEROES, HERO_MAP } from '../../data/heroesData';
-import {
-  FAMILIARS,
-  HERO_RARITY_META,
-} from '../../data/heroProgressionData';
+import { HERO_RARITY_META } from '../../data/heroProgressionData';
 import { playerStore } from '../../core/store';
+import { MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
 import { AmbientParticleLayer } from '../../core/ambientCanvas';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
@@ -14,7 +12,7 @@ import { LANE_TACTICS } from '../battle/formationTactics';
 /**
  * Full-screen Mobile Legends: Adventure-inspired pre-combat preparation.
  * Campaign only opens this screen; the actual battle starts from the final
- * COMBAT button after choosing 1..3 heroes and their ARR / MIL / AVT lanes.
+ * COMBAT button after choosing 1..5 heroes and their five tactical slots.
  */
 export class PreparationScreen implements ScreenController {
   private readonly navigate: (next: ScreenRoute) => void;
@@ -102,7 +100,7 @@ export class PreparationScreen implements ScreenController {
           </div>
 
           <div class="prep-tactic-hint">
-            <span>① Choisis 1 à 3 héros</span>
+            <span>① Choisis 1 à 5 héros</span>
             <span>② Clique deux emplacements pour échanger les positions</span>
           </div>
 
@@ -113,20 +111,16 @@ export class PreparationScreen implements ScreenController {
           <div class="prep-roster-head">
             <div>
               <span class="prep-kicker">RÉSERVE DES HÉROS</span>
-              <h2>COMPOSITION <span data-role="active-count">0/3</span></h2>
+              <h2>COMPOSITION <span data-role="active-count">0/5</span></h2>
             </div>
           </div>
           <div class="prep-roster-grid" data-role="roster"></div>
-          <div class="prep-familiar-block">
-            <div class="prep-familiar-title">🐾 FAMILIER <span>Soutien automatique</span></div>
-            <div class="prep-familiar-list" data-role="familiars"></div>
-          </div>
         </aside>
 
         <footer class="prep-footer">
           <div class="prep-footer-note">
             <strong>POSITIONS TACTIQUES</strong>
-            <span>Avant encaisse · Milieu +10% ATK · Arrière protégé de la mêlée</span>
+            <span>2 Avant · 70% mêlée · Milieu 30% +10% ATK · 2 Arrière protégés</span>
           </div>
           <button type="button" class="rpg-ghost-btn prep-back-btn" data-role="back-footer">MODIFIER L’ÉTAPE</button>
           <button type="button" class="rpg-cta-btn is-affordable prep-combat-btn" data-role="start-combat">
@@ -170,7 +164,7 @@ export class PreparationScreen implements ScreenController {
     const laneBtn = target.closest<HTMLButtonElement>('[data-lane]');
     if (laneBtn) {
       const lane = Number(laneBtn.dataset.lane);
-      if (!Number.isInteger(lane) || lane < 0 || lane > 2) return;
+      if (!Number.isInteger(lane) || lane < 0 || lane >= FORMATION_SLOTS.length) return;
       if (this.pickedLane === null) {
         this.pickedLane = lane;
         sfx.playClick();
@@ -195,7 +189,7 @@ export class PreparationScreen implements ScreenController {
         return;
       }
       const active = playerStore.getActiveSquad();
-      if (!active.includes(id) && active.length >= 3) {
+      if (!active.includes(id) && active.length >= MAX_SQUAD_SIZE) {
         sfx.playLocked();
         this.showToast('Escouade complète : retire un héros avant d’en ajouter un autre.');
         return;
@@ -207,20 +201,6 @@ export class PreparationScreen implements ScreenController {
       return;
     }
 
-    const famBtn = target.closest<HTMLButtonElement>('[data-familiar]');
-    if (famBtn) {
-      const famId = famBtn.dataset.familiar as 'astrolabe' | 'phoenix' | 'raven';
-      if (playerStore.isFamiliarUnlocked(famId)) {
-        playerStore.equipFamiliar(playerStore.getActiveFamiliar() === famId ? null : famId);
-        sfx.playEquip();
-      } else if (playerStore.unlockFamiliarWithGold(famId)) {
-        playerStore.equipFamiliar(famId);
-        sfx.playChestClaim();
-      } else {
-        sfx.playLocked();
-        this.showToast('Familier verrouillé ou pas assez d’or.');
-      }
-    }
   }
 
   private startCombat(): void {
@@ -254,7 +234,7 @@ export class PreparationScreen implements ScreenController {
     if (gold) gold.textContent = save.gold.toLocaleString('fr-FR');
     if (shards) shards.textContent = save.astralShards.toLocaleString('fr-FR');
     if (power) power.textContent = playerStore.getSquadPower().toLocaleString('fr-FR');
-    if (count) count.textContent = `${active.length}/3`;
+    if (count) count.textContent = `${active.length}/${MAX_SQUAD_SIZE}`;
 
     const formation = el.querySelector<HTMLElement>('[data-role="formation"]');
     if (formation) {
@@ -269,7 +249,7 @@ export class PreparationScreen implements ScreenController {
           return `
             <button
               type="button"
-              class="prep-slot${deployed ? ' is-deployed' : ' is-empty'}${picked ? ' is-picked' : ''}${idx === 2 ? ' is-front' : ''}"
+              class="prep-slot${deployed ? ' is-deployed' : ' is-empty'}${picked ? ' is-picked' : ''}${idx >= 3 ? ' is-front' : ''}"
               data-lane="${idx}"
               style="--h-accent:${deployed ? hero.accent : '#8c849e'}"
               title="${lane.label} · ${tactic.detailRule}"
@@ -317,26 +297,6 @@ export class PreparationScreen implements ScreenController {
       }).join('');
     }
 
-    const famHost = el.querySelector<HTMLElement>('[data-role="familiars"]');
-    if (famHost) {
-      const activeFam = playerStore.getActiveFamiliar();
-      famHost.innerHTML = FAMILIARS.map((fam) => {
-        const owned = playerStore.isFamiliarUnlocked(fam.id);
-        const equipped = activeFam === fam.id;
-        return `
-          <button
-            type="button"
-            class="prep-fam${equipped ? ' is-equipped' : ''}${owned ? '' : ' is-locked'}"
-            data-familiar="${fam.id}"
-            style="--f-col:${fam.accent}"
-            title="${fam.name} · ${fam.skillName}"
-          >
-            <img src="${fam.image}" alt="" draggable="false" />
-            <span><strong>${fam.name}</strong><small>${equipped ? '✓ ACTIF' : owned ? 'ÉQUIPER' : fam.goldCost > 0 ? `${fam.goldCost} OR` : 'VERROUILLÉ'}</small></span>
-          </button>
-        `;
-      }).join('');
-    }
   }
 
   private showToast(message: string): void {

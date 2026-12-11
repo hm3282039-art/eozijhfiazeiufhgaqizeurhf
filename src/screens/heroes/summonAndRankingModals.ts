@@ -1,4 +1,5 @@
 import type { HeroId, HeroRarity } from '../../core/types';
+import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { CHAPTERS } from '../../data/campaignData';
 import { EQUIPMENT_CATALOG } from '../../data/equipmentCatalog';
 import { EQUIPMENT_SETS } from '../../data/equipmentSets';
@@ -6,6 +7,7 @@ import {
   FAMILIARS,
   HERO_BASE_ADVANCED_STATS,
   HERO_PASSIVES,
+  HERO_BASE_RARITY,
   HERO_RARITY_META,
   HERO_SKINS,
   HERO_SPECS,
@@ -23,6 +25,7 @@ import {
   SUMMON_COST_SHARDS_TEN,
   SUMMON_PITY_SSR,
   SUMMON_PITY_UR,
+  SUMMON_POOL,
   SUMMON_RARITY_RATES,
   type SummonMultiResult,
 } from '../../data/summonData';
@@ -68,15 +71,11 @@ export function renderSummonModalHtml(view: SummonView, embedded = false): strin
   ).join('');
 
   const pool = SUMMON_RARITY_RATES.map((r) => {
-    const heroes = HEROES.filter((h) => {
-      if (r.id === 'r') return h.id === 'kael';
-      if (r.id === 'sr') return h.id === 'sera' || h.id === 'kael';
-      if (r.id === 'ssr') return h.id === 'velian' || h.id === 'elya';
-      return h.id === 'solenne' || h.id === 'sera' || h.id === 'velian' || h.id === 'elya';
-    });
+    const ids = new Set(SUMMON_POOL.filter((p) => p.rarity === r.id).map((p) => p.heroId));
+    const heroes = HEROES.filter((h) => ids.has(h.id));
     const cards = heroes
       .map((h) => {
-        const isNewHero = h.id === 'kael' || h.id === 'solenne';
+        const isNewHero = h.id === 'nael' || h.id === 'thera';
         const owned = view.unlockedHeroes.includes(h.id);
         return `
           <div class="sum-pool-card${owned ? ' is-owned' : ''}" style="--h-accent:${h.accent}">
@@ -103,7 +102,7 @@ export function renderSummonModalHtml(view: SummonView, embedded = false): strin
         <div>
           <span class="sum-kicker">PORTAIL D’INVOCATION</span>
           <h2>LE SOLEIL FENDU</h2>
-          <p>Invoque les 5 héros · Taux UR 2% · Pity SSR ${SUMMON_PITY_SSR} / UR ${SUMMON_PITY_UR}</p>
+          <p>7 héros à collectionner · Taux UR 2% · Pity SSR ${SUMMON_PITY_SSR} / UR ${SUMMON_PITY_UR}</p>
         </div>
         ${embedded ? '' : '<button type="button" class="rpg-back-btn" data-sum-close>✕ FERMER</button>'}
       </div>
@@ -121,7 +120,7 @@ export function renderSummonModalHtml(view: SummonView, embedded = false): strin
           <strong>INVOCATION ×10</strong><span>✦ ${SUMMON_COST_SHARDS_TEN} · SSR garanti</span>
         </button>
       </div>
-      <p class="sum-note">✦ Première invocation ×10 : UR garanti · Les doublons rapportent OR & Éclats Astraux · Un doublon de rareté supérieure transcende le héros gratuitement.</p>
+      <p class="sum-note">✦ Première ×10 : Théra UR · Les doublons rapportent de l’Or et des Éclats Astraux.</p>
       <div class="sum-result" data-sum-result></div>
       <details class="sum-pool" open>
         <summary>VOIR LE DÉTAIL DU POOL</summary>
@@ -219,7 +218,7 @@ export function renderWorldRankingModalHtml(view: RankingView): string {
 
 function renderCodexHeroes(): string {
   return HEROES.map((h) => {
-    const baseRar = h.id === 'kael' ? 'r' : h.id === 'solenne' ? 'ur' : h.id === 'sera' ? 'sr' : 'ssr';
+    const baseRar = HERO_BASE_RARITY[h.id];
     const meta = HERO_RARITY_META[baseRar];
     const passive = HERO_PASSIVES[h.id];
     const adv = HERO_BASE_ADVANCED_STATS[h.id];
@@ -245,7 +244,7 @@ function renderCodexHeroes(): string {
           <p class="cx-line"><b>Stats avancées :</b> Dég. CRIT ${adv.critDmgPct}% · Vol de vie ${adv.lifestealPct}% · Ténacité ${adv.tenacityPct}% · Gain énergie ${adv.energyGainPct}% · Pén. ${adv.armorPenPct}%</p>
           <ul class="cx-specs">${specs}</ul>
           <div class="cx-skins"><b>Skins :</b> ${skins}</div>
-          <p class="cx-cap">Rareté de base : <b style="color:${meta.color}">${meta.label}</b> · ${meta.maxLabel}</p>
+          <p class="cx-cap">Rareté de collection : <b style="color:${meta.color}">${meta.label}</b>${FEATURE_FLAGS.awakening ? ` · ${meta.maxLabel}` : ''}</p>
         </div>
       </article>
     `;
@@ -294,11 +293,16 @@ function renderCodexCampaign(): string {
 }
 
 function renderCodexSystems(): string {
-  const quests = PROGRESSION_QUESTS.map(
-    (q) => `<li><b>${q.icon} ${q.title}</b> — ${q.desc} <small>+${q.rewardGold} OR · +${q.rewardShards} ✦${q.rewardGearId ? ' · Équipement' : ''}</small></li>`,
+  const visibleQuests = PROGRESSION_QUESTS.filter(
+    (q) =>
+      (FEATURE_FLAGS.equipment || q.id !== 'q_forge_1') &&
+      (FEATURE_FLAGS.awakening || q.id !== 'q_awk_3'),
+  );
+  const quests = visibleQuests.map(
+    (q) => `<li><b>${q.icon} ${q.title}</b> — ${q.desc} <small>+${q.rewardGold} OR · +${q.rewardShards} ✦${FEATURE_FLAGS.equipment && q.rewardGearId ? ' · Équipement' : ''}</small></li>`,
   ).join('');
   const chests = CHAPTER_STAR_CHESTS.map(
-    (c) => `<li><b>${c.chapterId} · ${c.starsRequired}★</b> — ${c.label} <small>+${c.gold} OR · +${c.shards} ✦${c.gearId ? ' · Équipement' : ''}</small></li>`,
+    (c) => `<li><b>${c.chapterId} · ${c.starsRequired}★</b> — ${c.label} <small>+${c.gold} OR · +${c.shards} ✦${FEATURE_FLAGS.equipment && c.gearId ? ' · Équipement' : ''}</small></li>`,
   ).join('');
   return `
     <div class="cx-system-grid">
@@ -310,36 +314,48 @@ function renderCodexSystems(): string {
       </ul></article>
       <article><h3>🏆 Classement mondial</h3><ul>
         <li>${fmt(WORLD_BOT_COUNT)} bots déterministes + toi</li>
-        <li>Puissance = somme des 3 héros actifs</li>
+        <li>Puissance = somme des ${MAX_SQUAD_SIZE} héros actifs</li>
         <li>6 ligues : Éclaireur → Légende du Soleil</li>
         <li>Rang calculé en direct après chaque amélioration</li>
       </ul></article>
-      <article><h3>⭐ Éveil & Raretés</h3><ul>
-        <li>R : max ${MAX_AWAKENING_R}/100 · SR : max ${MAX_AWAKENING_SR}/100 (3★ Rouge)</li>
-        <li>SSR : max ${MAX_AWAKENING_SSR}/100 · UR : max ${MAX_AWAKENING_UR}/100</li>
-        <li>MYTHIQUE : ${MAX_AWAKENING_TOTAL}/100 · Promotions R→SR→SSR→UR→MYTHIQUE</li>
-        <li>Spécialisation à NV.${SPEC_UNLOCK_LEVEL} : 2 voies par héros</li>
-      </ul></article>
+      ${
+        FEATURE_FLAGS.awakening
+          ? `<article><h3>⭐ Éveil & Raretés</h3><ul>
+              <li>R : max ${MAX_AWAKENING_R}/100 · SR : max ${MAX_AWAKENING_SR}/100 (3★ Rouge)</li>
+              <li>SSR : max ${MAX_AWAKENING_SSR}/100 · UR : max ${MAX_AWAKENING_UR}/100</li>
+              <li>MYTHIQUE : ${MAX_AWAKENING_TOTAL}/100 · Promotions R→SR→SSR→UR→MYTHIQUE</li>
+              <li>Spécialisation à NV.${SPEC_UNLOCK_LEVEL} : 2 voies par héros</li>
+            </ul></article>`
+          : ''
+      }
       <article><h3>⚔ Combat</h3><ul>
-        <li>Escouade 1–3 héros · 4ᵉ slot au Chapitre 10</li>
-        <li>Ultimes [1] à [5] · EX à 200% énergie (+45% puissance)</li>
+        <li>Escouade 1–${MAX_SQUAD_SIZE} héros · 5 slots tactiques</li>
+        <li>Ultimes [1] à [7] · EX à 200% énergie (+45% puissance)</li>
         <li>Résonance : Duo à 2 Ultimes · Cataclysme à 3</li>
-        <li>Pause [P] · Vitesse [V] · Auto [A] · 3 skins par héros</li>
+        <li>Pause [P] · Vitesse [V] · Auto [A] · Skins cosmétiques</li>
       </ul></article>
-      <article><h3>🛡 Équipement</h3><ul>
-        <li>${EQUIPMENT_CATALOG.length} pièces · 4 slots · ${Object.keys(EQUIPMENT_SETS).length} sets</li>
-        <li>Raretés Commun → Mythique · Niveau max +${MAX_GEAR_LEVEL}</li>
-        <li>Bonus de set à 2 et 4 pièces · Royaume matching</li>
-      </ul></article>
+      ${
+        FEATURE_FLAGS.equipment
+          ? `<article><h3>🛡 Équipement</h3><ul>
+              <li>${EQUIPMENT_CATALOG.length} pièces · 4 slots · ${Object.keys(EQUIPMENT_SETS).length} sets</li>
+              <li>Raretés Commun → Mythique · Niveau max +${MAX_GEAR_LEVEL}</li>
+              <li>Bonus de set à 2 et 4 pièces · Royaume matching</li>
+            </ul></article>`
+          : ''
+      }
       <article><h3>📜 Progression</h3><ul>
         <li>${CHAPTERS.length} chapitres · ${CHAPTERS.reduce((s, c) => s + c.stages.length, 0)} niveaux</li>
         <li>Coffre AFK 12h · Coffre rapide quotidien</li>
-        <li>${PROGRESSION_QUESTS.length} quêtes · ${CHAPTER_STAR_CHESTS.length} coffres d’étoiles</li>
-        <li>Ultime max NV.${MAX_ULTI_LEVEL} · 3 familiers · 3 clés Blitz / régén.</li>
+        <li>${visibleQuests.length} quêtes · ${CHAPTER_STAR_CHESTS.length} coffres d’étoiles</li>
+        <li>Ultime max NV.${MAX_ULTI_LEVEL}${FEATURE_FLAGS.familiars ? ' · 3 familiers' : ''} · 3 clés Blitz / régén.</li>
       </ul></article>
-      <article><h3>🐾 Familiers</h3><ul>
-        ${FAMILIARS.map((f) => `<li><b>${f.name}</b> — ${f.skillName} : ${f.skillDesc} <small>Toutes les ${f.cooldownSec}s</small></li>`).join('')}
-      </ul></article>
+      ${
+        FEATURE_FLAGS.familiars
+          ? `<article><h3>🐾 Familiers</h3><ul>
+              ${FAMILIARS.map((f) => `<li><b>${f.name}</b> — ${f.skillName} : ${f.skillDesc} <small>Toutes les ${f.cooldownSec}s</small></li>`).join('')}
+            </ul></article>`
+          : ''
+      }
       <article><h3>🎁 Quêtes</h3><ul>${quests}</ul></article>
       <article><h3>⭐ Coffres d’étoiles</h3><ul>${chests}</ul></article>
     </div>
@@ -353,15 +369,15 @@ export function renderCodexModalHtml(): string {
         <div>
           <span class="sum-kicker">FICHE OFFICIELLE · CODEX COMPLET</span>
           <h2>📖 TOUT LE JEU</h2>
-          <p>${HEROES.length} héros · ${EQUIPMENT_CATALOG.length} équipements · ${Object.keys(EQUIPMENT_SETS).length} sets · ${fmt(WORLD_BOT_COUNT)} bots · ${CHAPTERS.length} chapitres</p>
+          <p>${HEROES.length} héros${FEATURE_FLAGS.equipment ? ` · ${EQUIPMENT_CATALOG.length} équipements · ${Object.keys(EQUIPMENT_SETS).length} sets` : ''} · ${fmt(WORLD_BOT_COUNT)} bots · ${CHAPTERS.length} chapitres</p>
         </div>
         <button type="button" class="rpg-back-btn" data-cx-close>✕ FERMER</button>
       </div>
       <nav class="cx-tabs">
-        <a href="#cx-heroes">HÉROS</a><a href="#cx-gear">ÉQUIPEMENTS</a><a href="#cx-campaign">CAMPAGNE</a><a href="#cx-systems">SYSTÈMES & QUÊTES</a>
+        <a href="#cx-heroes">HÉROS</a>${FEATURE_FLAGS.equipment ? '<a href="#cx-gear">ÉQUIPEMENTS</a>' : ''}<a href="#cx-campaign">CAMPAGNE</a><a href="#cx-systems">SYSTÈMES & QUÊTES</a>
       </nav>
       <section id="cx-heroes" class="cx-section"><h3>🦸 LES ${HEROES.length} HÉROS</h3>${renderCodexHeroes()}</section>
-      <section id="cx-gear" class="cx-section"><h3>🛡 SETS & ÉQUIPEMENTS (${EQUIPMENT_CATALOG.length})</h3>${renderCodexGear()}</section>
+      ${FEATURE_FLAGS.equipment ? '<section id="cx-gear" class="cx-section"><h3>🛡 SETS & ÉQUIPEMENTS (${EQUIPMENT_CATALOG.length})</h3>${renderCodexGear()}</section>' : ''}
       <section id="cx-campaign" class="cx-section"><h3>🗺 CAMPAGNE</h3>${renderCodexCampaign()}</section>
       <section id="cx-systems" class="cx-section"><h3>⚙ SYSTÈMES, QUÊTES & RÉCOMPENSES</h3>${renderCodexSystems()}</section>
     </div>

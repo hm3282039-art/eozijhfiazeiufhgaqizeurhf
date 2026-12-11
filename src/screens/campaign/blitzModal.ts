@@ -4,6 +4,7 @@ import { RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
 import { LANE_TACTICS } from '../battle/formationTactics';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 
 export interface BlitzSummary {
   stage: StageDefinition;
@@ -32,7 +33,7 @@ export function renderFormationStrip(
           .map((heroId, idx) => {
             const h = HERO_MAP[heroId];
             const slot = FORMATION_SLOTS[idx];
-            const isFront = idx === 2;
+            const isFront = idx >= 3;
             const isSel = selectedIdx === idx;
             return `
               <button
@@ -53,7 +54,7 @@ export function renderFormationStrip(
           .join('')}
       </div>
       <div class="formation-tactics" aria-label="Effets tactiques des positions">
-        ${LANE_TACTICS.map(
+        ${[LANE_TACTICS[0], LANE_TACTICS[2], LANE_TACTICS[3]].map(
           (t) => `
             <div class="formation-tactic is-${t.code.toLowerCase()}" title="${t.detailRule}">
               <b>${t.code}</b>
@@ -62,8 +63,8 @@ export function renderFormationStrip(
         ).join('')}
       </div>
       <p class="formation-tactic-note">
-        Les tireurs visent souvent l’arrière (55%) ; les assassins frappent surtout l’arrière (75%).
-        Les pourcentages de mêlée se répartissent entre les héros encore en vie.
+        Les tireurs visent l’arrière (55%) et les assassins (75%) ; les deux avants se
+        partagent 70% de la mêlée, le milieu 30%. Les pourcentages sont renormalisés selon les survivants.
       </p>
     </div>
   `;
@@ -74,7 +75,9 @@ export function renderFormationStrip(
  */
 export function renderBlitzModalHtml(summary: BlitzSummary, keysLeft: number): string {
   const dropsHtml =
-    summary.drops.length > 0
+    !FEATURE_FLAGS.equipment
+      ? ''
+      : summary.drops.length > 0
       ? `<div class="blitz-drops-list">
           ${summary.drops
             .map((def, i) => {

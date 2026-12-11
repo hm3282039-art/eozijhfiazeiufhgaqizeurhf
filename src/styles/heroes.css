@@ -110,6 +110,57 @@
   gap: 11px;
 }
 
+.roster-row {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+
+.roster-row .roster-card {
+  width: 100%;
+  padding-right: 43px;
+}
+
+.roster-deploy-btn {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 214, 143, 0.5);
+  background: linear-gradient(180deg, rgba(93, 70, 122, 0.96), rgba(30, 22, 50, 0.98));
+  color: #ffe8a6;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.34);
+  transition: border-color 160ms, background 160ms, transform 160ms;
+}
+
+.roster-deploy-btn:hover:not(:disabled) {
+  transform: translateY(-50%) scale(1.08);
+  border-color: #ffe4a0;
+  background: linear-gradient(180deg, rgba(121, 89, 150, 0.98), rgba(40, 28, 63, 0.99));
+}
+
+.roster-deploy-btn.is-on {
+  border-color: rgba(128, 235, 184, 0.58);
+  background: rgba(34, 104, 78, 0.82);
+  color: #b9ffdb;
+}
+
+.roster-deploy-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .roster-card {
   display: flex;
   align-items: center;
@@ -777,6 +828,39 @@
   font-size: 0.78rem;
   color: rgba(230, 226, 242, 0.72);
   margin-top: 2px;
+}
+
+.hero-squad-toggle {
+  min-height: 27px;
+  margin-top: 7px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(245, 214, 143, 0.42);
+  background: rgba(245, 199, 98, 0.09);
+  color: #ffe08a;
+  font-family: var(--font-body);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.075em;
+  cursor: pointer;
+  transition: background 160ms, border-color 160ms, color 160ms;
+}
+
+.hero-squad-toggle:hover:not(:disabled) {
+  border-color: #ffe4a0;
+  background: rgba(245, 199, 98, 0.17);
+  color: #fff1c2;
+}
+
+.hero-squad-toggle.is-on {
+  border-color: rgba(128, 235, 184, 0.46);
+  background: rgba(47, 133, 99, 0.17);
+  color: #a9f5ce;
+}
+
+.hero-squad-toggle:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
 }
 
 .inspector-power {

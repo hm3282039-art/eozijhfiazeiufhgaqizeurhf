@@ -1,4 +1,5 @@
 import type { GraphicsQuality, Realm } from '../../core/types';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { applyCanvasSmoothing, GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import {
   drawBackgroundAtmosphere,
@@ -776,7 +777,7 @@ function drawHeroSprite(
   }
 
   // Weapon rarity evolving aura (#034: Rare / Epic / Legendary gold / Mythic prismatic!)
-  if (h.alive && enableIdleAuras) {
+  if (h.alive && enableIdleAuras && FEATURE_FLAGS.equipment) {
     drawWeaponRarityHalo(ctx, h.weaponRarity, groundX, groundY + airOffset, drawH, time, scale);
   }
 

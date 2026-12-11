@@ -1348,6 +1348,32 @@
   color: #f6dc9b;
 }
 
+.wm-toolbar-right,
+.wm-page-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wm-toolbar-right {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.wm-page-ctrls {
+  padding-right: 10px;
+  border-right: 1px solid rgba(245, 199, 98, 0.22);
+}
+
+.wm-page-ctrls .wm-z-val {
+  min-width: 72px;
+}
+
+.wm-z-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .wm-zoom-ctrls {
   display: flex;
   align-items: center;
@@ -1651,5 +1677,84 @@
   }
   .dossier-scroll {
     scrollbar-gutter: auto;
+  }
+}
+
+/* World map focus: the chapter picker uses the full stage width. */
+.campaign-layout.is-world-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.campaign-layout.is-world-view .campaign-map-panel {
+  grid-column: 1;
+}
+
+.campaign-layout.is-world-view .stage-dossier {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .world-map-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .wm-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* Compact desktop dossiers: keep every useful detail visible without nested scroll. */
+@media (max-height: 790px) and (min-width: 901px) {
+  .dossier-scroll {
+    scrollbar-gutter: auto;
+  }
+
+  .dossier-ch-banner {
+    padding-block: 6px;
+  }
+
+  .dossier-preview {
+    display: none;
+  }
+
+  .dossier-body {
+    overflow: visible;
+    padding: 11px 14px 12px;
+    gap: 8px;
+  }
+
+  .dossier-title {
+    font-size: 1rem;
+  }
+
+  .dossier-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .dossier-kicker {
+    margin-bottom: 4px;
+    font-size: 0.53rem;
+  }
+
+  .dossier-enemies {
+    gap: 6px;
+  }
+
+  .dossier-meta-grid {
+    gap: 6px;
+  }
+
+  .dossier-meta-box {
+    padding: 7px 8px;
+  }
+
+  .dossier-actions {
+    padding: 9px 14px;
   }
 }

@@ -120,17 +120,35 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '130% ATK + Faille + Soin 12%',
   },
+  nael: {
+    heroId: 'nael',
+    name: 'CHARGE CENDRÉE',
+    color: '#ff9a52',
+    everyHits: 4,
+    summary: '190% ATK + Brûlure + Vol de vie',
+  },
+  thera: {
+    heroId: 'thera',
+    name: 'VAGUE D’AURORE',
+    color: '#77e8ff',
+    everyHits: 4,
+    summary: '125% ATK + Soin + Hâte d’équipe',
+  },
 };
 
-/** Arena anchor slots ordered [back, mid, front] for swappable hero positioning (#016). */
+/** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */
 export const FORMATION_SLOTS: readonly [
+  { x: number; y: number; code: 'ARR'; label: 'ARRIÈRE' },
   { x: number; y: number; code: 'ARR'; label: 'ARRIÈRE' },
   { x: number; y: number; code: 'MIL'; label: 'MILIEU' },
   { x: number; y: number; code: 'AVT'; label: 'AVANT' },
+  { x: number; y: number; code: 'AVT'; label: 'AVANT' },
 ] = [
-  { x: 0.11, y: 0.825, code: 'ARR', label: 'ARRIÈRE' },
-  { x: 0.225, y: 0.768, code: 'MIL', label: 'MILIEU' },
-  { x: 0.385, y: 0.82, code: 'AVT', label: 'AVANT' },
+  { x: 0.065, y: 0.795, code: 'ARR', label: 'ARRIÈRE' },
+  { x: 0.14, y: 0.862, code: 'ARR', label: 'ARRIÈRE' },
+  { x: 0.24, y: 0.765, code: 'MIL', label: 'MILIEU' },
+  { x: 0.365, y: 0.815, code: 'AVT', label: 'AVANT' },
+  { x: 0.45, y: 0.875, code: 'AVT', label: 'AVANT' },
 ] as const;
 
 /** Segmented Boss/Elite HP bar palettes stacked from last bar (index 0) upward (#014). */

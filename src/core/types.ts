@@ -1,5 +1,5 @@
 export type Realm = 'light' | 'dark' | 'rift';
-export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne';
+export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne' | 'nael' | 'thera';
 export type HeroRarity = 'r' | 'sr' | 'ssr' | 'ur' | 'mythic'; // #094 SR capped at 3 Red Stars (Awakening 8) · R < SR < SSR < UR < MYTHIQUE
 export type HeroSpecId =
   | 'sera_bastion'
@@ -11,7 +11,11 @@ export type HeroSpecId =
   | 'kael_hunter'
   | 'kael_sentinel'
   | 'solenne_eclipse'
-  | 'solenne_dawn';
+  | 'solenne_dawn'
+  | 'nael_inferno'
+  | 'nael_zenith'
+  | 'thera_tide'
+  | 'thera_dawn';
 export type ActiveSkinId =
   | 'default'
   | 'sera_eclipse'
@@ -23,12 +27,14 @@ export type ActiveSkinId =
   | 'kael_zenith'
   | 'kael_dusk'
   | 'solenne_crimson'
-  | 'solenne_astral';
+  | 'solenne_astral'
+  | 'nael_solar'
+  | 'thera_lunar';
 export type FamiliarId = 'astrolabe' | 'phoenix' | 'raven';
 export type BattleSpeed = 1 | 2 | 3;
 export type GraphicsQuality = 'low' | 'high' | 'ultra';
 export type StatusEffectId = 'burn' | 'frost' | 'rift' | 'bleed' | 'blind' | 'bless' | 'stun';
-export type FormationOrder = [HeroId, HeroId, HeroId]; // [back, mid, front]
+export type FormationOrder = [HeroId, HeroId, HeroId, HeroId, HeroId]; // 5 tactical slots: 2 back, 1 mid, 2 front
 export type EnemyId =
   | 'sentinel'
   | 'halberdier'
@@ -335,10 +341,10 @@ export interface PlayerSave {
   heroSpecs: Record<HeroId, HeroSpecId | null>; // #095 2-branch spec unlocked at LV. 30
   heroSkins: Record<HeroId, ActiveSkinId>; // #093 equipped pixel-art skin
   unlockedSkins: ActiveSkinId[]; // #093 owned skins
-  activeSquad: HeroId[]; // #091 selected heroes (1..3 active; 4th slot unlocks at Ch. 10)
+  activeSquad: HeroId[]; // selected heroes (1..5 active)
   activeFamiliar: FamiliarId | null; // #099 equipped squad familiar spirit
   unlockedFamiliars: FamiliarId[]; // #099 owned familiars
-  squadOrder: FormationOrder; // [back, mid, front]
+  squadOrder: FormationOrder; // [back-left, back-right, mid, front-left, front-right]
   inventory: OwnedEquipment[];
   equipped: Record<HeroId, Record<EquipmentSlot, string | null>>;
   clearedStages: string[];

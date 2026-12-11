@@ -158,6 +158,41 @@ export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatL
     ];
   }
 
+  if (heroId === 'nael') {
+    return [
+      {
+        label: 'Impact de météore',
+        current: `${Math.round(cur.solarDmgMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.solarDmgMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Bouclier de cendres',
+        current: `${Math.round(cur.shieldPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.shieldPct * 100)}%` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'thera') {
+    return [
+      {
+        label: 'Soin de l’aurore',
+        current: `${Math.round(cur.healPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.healPct * 100)}%` : undefined,
+      },
+      {
+        label: 'Hâte de l’escouade',
+        current: `+${Math.round((cur.hasteMult - 1) * 100)}%`,
+        next: nxt ? `+${Math.round((nxt.hasteMult - 1) * 100)}%` : undefined,
+      },
+      {
+        label: 'Durée de l’aurore',
+        current: `${cur.buffDuration.toFixed(1)} s`,
+        next: nxt ? `${nxt.buffDuration.toFixed(1)} s` : undefined,
+      },
+    ];
+  }
+
   if (heroId === 'solenne') {
     return [
       {

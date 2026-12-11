@@ -21,7 +21,7 @@ const FIRST_SYLLABLES = ['Ael', 'Bryn', 'Cael', 'Dor', 'Ely', 'Fen', 'Gael', 'Ha
 const SECOND_SYLLABLES = ['dor', 'wen', 'ric', 'lia', 'mund', 'thor', 'nys', 'gard', 'mira', 'voss', 'lian', 'dric', 'essa', 'roke', 'iane', 'bert', 'sara', 'gon', 'ryn', 'tiel', 'morn', 'phine'];
 const GUILDS = ['Aube d’Or', 'Éclipse', 'Soleil Fendu', 'Gardiens du Parvis', 'Ordre Astral', 'Les Exilés', 'Couronne de Brume', 'Archontes', 'Lumière Éternelle', 'Ombre du Zénith', 'Pacte Lunaire', 'Fils du Méridien'];
 const TITLES = ['Sentinelle', 'Lame d’Éclipse', 'Archonte', 'Gardien du Zénith', 'Oracle', 'Chasseur d’Aube', 'Prêtre Solaire', 'Briseur de Brume', 'Vétéran du Pont', 'Héritier de l’Astre'];
-const AVATARS: HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne'];
+const AVATARS: HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera'];
 const ACCENTS = ['#f5c762', '#78d2ff', '#c4a8ff', '#7df2c8', '#ff8fb0'];
 
 function mulberry32(seed: number): () => number {

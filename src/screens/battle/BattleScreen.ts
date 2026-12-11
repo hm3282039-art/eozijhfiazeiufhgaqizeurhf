@@ -4,6 +4,7 @@ import { HEROES } from '../../data/heroesData';
 import { RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import { sfx } from '../../core/sfx';
 import { buildDarkOrbitSvg, buildLightOrbitSvg } from '../../hub/components/buttonOrnaments';
@@ -95,6 +96,8 @@ export class BattleScreen implements ScreenController {
       else if (ev.key === '3') this.tryUlti('elya');
       else if (ev.key === '4') this.tryUlti('kael');
       else if (ev.key === '5') this.tryUlti('solenne');
+      else if (ev.key === '6') this.tryUlti('nael');
+      else if (ev.key === '7') this.tryUlti('thera');
       else if (ev.key === ' ' || ev.key === 'Enter') {
         const dlg = this.rootEl?.querySelector('[data-role="dialogue"]');
         if (dlg && !dlg.classList.contains('is-hidden')) {
@@ -490,7 +493,7 @@ export class BattleScreen implements ScreenController {
     for (const h of HEROES.filter((hero) => activeSet.has(hero.id))) {
       const sec = SECONDARY_SKILLS[h.id];
       const hRar = playerStore.getHeroRarity(h.id);
-      const hAwk = playerStore.getHeroAwakening(h.id);
+      const hAwk = FEATURE_FLAGS.awakening ? playerStore.getHeroAwakening(h.id) : 0;
       const awkInfo = describeAwakening(hAwk);
       const skinSrc = playerStore.getHeroDisplayImage(h.id);
       const skinFilter = playerStore.getHeroDisplayFilter(h.id);
@@ -812,8 +815,7 @@ export class BattleScreen implements ScreenController {
       dom.btn.classList.toggle('is-overcharged', h.overcharged);
       dom.btn.classList.toggle('is-ko', !h.alive);
       dom.laneBadge.textContent = h.laneCode;
-      const laneIndex = h.laneCode === 'ARR' ? 0 : h.laneCode === 'MIL' ? 1 : 2;
-      const tactic = getLaneTactic(laneIndex);
+      const tactic = getLaneTactic(h.laneIndex);
       dom.laneBadge.title = `${tactic.label} : ${tactic.detailRule}`;
       dom.laneBadge.setAttribute('aria-label', dom.laneBadge.title);
       dom.laneBadge.classList.toggle('is-front', h.laneCode === 'AVT');
@@ -909,9 +911,10 @@ export class BattleScreen implements ScreenController {
           if (lootEl) lootEl.textContent = `+${s.totalGold} OR · +${s.totalShards} ✦`;
           const toast = el.querySelector<HTMLElement>('[data-role="af-toast"]')!;
           toast.classList.remove('is-hidden');
-          toast.innerHTML = `★ VICTOIRE ${s.wins}/${s.targetRuns} (+${snap.result.goldEarned} OR, +${snap.result.shardsEarned} ✦${
-            snap.result.gearDrops.length > 0 ? `, ${snap.result.gearDrops.length} stuff !` : ''
-          }) · Prochain combat…`;
+          const gearText = FEATURE_FLAGS.equipment && snap.result.gearDrops.length > 0
+            ? `, ${snap.result.gearDrops.length} équipement${snap.result.gearDrops.length > 1 ? 's' : ''} !`
+            : '';
+          toast.innerHTML = `★ VICTOIRE ${s.wins}/${s.targetRuns} (+${snap.result.goldEarned} OR, +${snap.result.shardsEarned} ✦${gearText}) · Prochain combat…`;
           this.farmNextTimer = window.setTimeout(() => {
             this.navigate({
               name: 'battle',
@@ -971,7 +974,7 @@ export class BattleScreen implements ScreenController {
     const overlay = el.querySelector<HTMLElement>('[data-role="result"]')!;
     const card = el.querySelector<HTMLElement>('[data-role="result-card"]')!;
     const next = victory ? findNextStage(this.chapterId, this.stageId) : null;
-    const dropsHtml = this.renderDropRows(gearDrops);
+    const dropsHtml = FEATURE_FLAGS.equipment ? this.renderDropRows(gearDrops) : '';
 
     const buildMvpRows = (metric: 'damage' | 'healing' | 'taken'): string => {
       const total = Math.max(
@@ -1142,7 +1145,7 @@ export class BattleScreen implements ScreenController {
   private showAutoFarmSummary(el: HTMLElement, s: AutoFarmSession): void {
     const overlay = el.querySelector<HTMLElement>('[data-role="result"]')!;
     const card = el.querySelector<HTMLElement>('[data-role="result-card"]')!;
-    const dropsHtml = this.renderDropRows(s.drops);
+    const dropsHtml = FEATURE_FLAGS.equipment ? this.renderDropRows(s.drops) : '';
 
     card.className = `result-card rpg-panel ${s.wins > 0 ? 'is-victory' : 'is-defeat'}`;
     card.innerHTML = `
@@ -1159,9 +1162,11 @@ export class BattleScreen implements ScreenController {
         </div>
       </div>
       ${
-        dropsHtml
-          ? `<div class="result-drops-list is-scrollable">${dropsHtml}</div>`
-          : `<p class="result-tip">Aucun équipement bonus obtenu sur cette série.</p>`
+        FEATURE_FLAGS.equipment
+          ? dropsHtml
+            ? `<div class="result-drops-list is-scrollable">${dropsHtml}</div>`
+            : `<p class="result-tip">Aucun équipement bonus obtenu sur cette série.</p>`
+          : ''
       }
       <div class="result-actions">
         <button type="button" class="rpg-cta-btn is-affordable" data-act="farm-again">
@@ -1172,17 +1177,19 @@ export class BattleScreen implements ScreenController {
       </div>
     `;
 
-    card.querySelectorAll<HTMLButtonElement>('[data-equip-drop]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.equipDrop);
-        const drop = s.drops[idx]?.def;
-        if (!drop) return;
-        const heroId: HeroId =
-          drop.realm === 'dark' ? 'velian' : drop.realm === 'rift' ? 'elya' : 'sera';
-        sfx.playClick();
-        this.navigate({ name: 'heroes', heroId, tab: 'gear', slot: drop.slot });
+    if (FEATURE_FLAGS.equipment) {
+      card.querySelectorAll<HTMLButtonElement>('[data-equip-drop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.equipDrop);
+          const drop = s.drops[idx]?.def;
+          if (!drop) return;
+          const heroId: HeroId =
+            drop.realm === 'dark' ? 'velian' : drop.realm === 'rift' ? 'elya' : 'sera';
+          sfx.playClick();
+          this.navigate({ name: 'heroes', heroId, tab: 'gear', slot: drop.slot });
+        });
       });
-    });
+    }
     card.querySelector('[data-act="farm-again"]')?.addEventListener('click', () => {
       sfx.playClick();
       autoFarmManager.start(s.chapterId, s.stageId, s.stageCode, s.stageName, 5);

@@ -8,6 +8,7 @@ import {
   renderAwakeningStarsHtml,
 } from '../../data/heroProgressionData';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
 
 export interface SquadComposeOptions {
@@ -17,20 +18,19 @@ export interface SquadComposeOptions {
 }
 
 /**
- * Renders the Squad Composition & Familiar selection screen/modal (#091 + #099):
- * - Choose 1..3 active heroes deployed in battle & swap ARR / MIL / AVT positions
- * - Displays the locked 4th squad slot unlocked at Chapter 10
- * - Displays each hero's unique passive (#089), rarity badge (#094), and awakening stars (#090)
- * - Choose & unlock the floating Squad Familiar / Spirit (#099) casting every 15s
+ * Renders the Squad Composition modal (#091):
+ * - Choose 1..5 active heroes deployed in battle & swap five tactical positions
+ * - Displays each hero's unique passive (#089) and rarity badge (#094)
+ * - Dormant familiar and Éveil UI stay disabled behind FEATURE_FLAGS
  */
 export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
   const save = playerStore.snapshot;
   const order = playerStore.getSquadOrder();
   const activeSet = new Set(playerStore.getActiveSquad());
   const activePower = playerStore.getSquadPower();
-  const activeFam = playerStore.getActiveFamiliar();
+  const activeFam = FEATURE_FLAGS.familiars ? playerStore.getActiveFamiliar() : null;
 
-  // 3 active formation slots + 4th locked slot (Ch. 10)
+  // Five active formation slots.
   const slotCardsHtml = order
     .map((hid, idx) => {
       const hero = HERO_MAP[hid];
@@ -53,7 +53,7 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
             ${deployed ? '' : '<span class="sqc-bench-veil">AU REPOS</span>'}
           </button>
           <div class="sqc-slot-name">${hero.name} <small>NV.${stats.level}</small></div>
-          <div class="sqc-slot-stars">${renderAwakeningStarsHtml(stats.awakening, true)}</div>
+          ${FEATURE_FLAGS.awakening ? `<div class="sqc-slot-stars">${renderAwakeningStarsHtml(stats.awakening, true)}</div>` : ''}
           <div class="sqc-slot-pwr">⚡ ${stats.power.toLocaleString('fr-FR')}</div>
           <button
             type="button"
@@ -94,19 +94,19 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
     })
     .join('');
 
-  const fourthSlotHtml = `
-    <div class="sqc-slot is-fourth-locked" title="Le 4ᵉ emplacement d’escouade se débloque au Chapitre ${FOURTH_SLOT_UNLOCK_CHAPTER} !">
-      <div class="sqc-slot-top">
-        <span class="sqc-lane">SLOT 4</span>
-        <span class="sqc-lock-chip">🔒</span>
-      </div>
-      <div class="sqc-fourth-core">
-        <span class="sqc-fourth-icon">✦</span>
-        <strong>4ᵉ HÉROS</strong>
-        <span>Débloqué au<br/><b>CHAPITRE ${FOURTH_SLOT_UNLOCK_CHAPTER}</b></span>
-      </div>
-    </div>
-  `;
+  const fourthSlotHtml = FEATURE_FLAGS.equipment
+    ? `<div class="sqc-slot is-fourth-locked" title="Le 4ᵉ emplacement d’escouade se débloque au Chapitre ${FOURTH_SLOT_UNLOCK_CHAPTER} !">
+        <div class="sqc-slot-top">
+          <span class="sqc-lane">SLOT 4</span>
+          <span class="sqc-lock-chip">🔒</span>
+        </div>
+        <div class="sqc-fourth-core">
+          <span class="sqc-fourth-icon">✦</span>
+          <strong>4ᵉ HÉROS</strong>
+          <span>Débloqué au<br/><b>CHAPITRE ${FOURTH_SLOT_UNLOCK_CHAPTER}</b></span>
+        </div>
+      </div>`
+    : '';
 
   // Active Passives summary (#089)
   const activePassivesHtml = HEROES.filter((h) => activeSet.has(h.id))
@@ -124,8 +124,8 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
     })
     .join('');
 
-  // Familiars selector (#099)
-  const familiarsHtml = FAMILIARS.map((fam) => {
+  // Familiars selector (#099) — dormant while FEATURE_FLAGS.familiars is false.
+  const familiarsHtml = FEATURE_FLAGS.familiars ? FAMILIARS.map((fam) => {
     const owned = playerStore.isFamiliarUnlocked(fam.id);
     const equipped = activeFam === fam.id;
     const canBuy = !owned && fam.goldCost > 0 && save.gold >= fam.goldCost;
@@ -155,13 +155,13 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
         </div>
       </div>
     `;
-  }).join('');
+  }).join('') : '';
 
   return `
-    <div class="sqc-modal rpg-panel" role="dialog" aria-label="Composition d’escouade et familier">
+    <div class="sqc-modal rpg-panel" role="dialog" aria-label="Composition d’escouade">
       <div class="sqc-head">
         <div>
-          <span class="sqc-kicker">⚔ COMPOSITION D’ESCOUADE · ${activeSet.size}/3 ACTIFS</span>
+          <span class="sqc-kicker">⚔ COMPOSITION D’ESCOUADE · ${activeSet.size}/${MAX_SQUAD_SIZE} ACTIFS</span>
           <h2 class="sqc-title">
             ${opts.stageSubtitle ? `${opts.stageSubtitle} · ` : ''}PUISSANCE ACTIVE : ${activePower.toLocaleString('fr-FR')}
           </h2>
@@ -177,16 +177,20 @@ export function renderSquadComposeModalHtml(opts: SquadComposeOptions): string {
       </div>
 
       <div class="sqc-roster-section">
-        <div class="sqc-fam-title">🦸 HÉROS DÉBLOQUÉS <span>(1 à 3 actifs · clique pour déployer / retirer)</span></div>
+        <div class="sqc-fam-title">🦸 HÉROS DÉBLOQUÉS <span>(1 à ${MAX_SQUAD_SIZE} actifs · clique pour déployer / retirer)</span></div>
         <div class="sqc-pool-grid">${unlockedPoolHtml}</div>
       </div>
 
       <div class="sqc-passives-row">${activePassivesHtml}</div>
 
-      <div class="sqc-fam-section">
-        <div class="sqc-fam-title">🐾 FAMILIER / ESPRIT D’ESCOUADE <span>(flotte en combat · sort auto toutes les 15 s)</span></div>
-        <div class="fam-grid">${familiarsHtml}</div>
-      </div>
+      ${
+        FEATURE_FLAGS.familiars
+          ? `<div class="sqc-fam-section">
+              <div class="sqc-fam-title">🐾 FAMILIER / ESPRIT D’ESCOUADE <span>(flotte en combat · sort auto toutes les 15 s)</span></div>
+              <div class="fam-grid">${familiarsHtml}</div>
+            </div>`
+          : ''
+      }
 
       <div class="sqc-footer">
         <button type="button" class="rpg-ghost-btn" data-sqc-close>FERMER</button>
@@ -250,7 +254,7 @@ export function attachSquadComposeHandlers(
       return;
     }
     const famEq = t.closest<HTMLButtonElement>('[data-fam-equip]');
-    if (famEq) {
+    if (FEATURE_FLAGS.familiars && famEq) {
       const val = famEq.dataset.famEquip;
       playerStore.equipFamiliar(val === 'none' ? null : (val as 'astrolabe' | 'phoenix' | 'raven'));
       playClick();
@@ -258,7 +262,7 @@ export function attachSquadComposeHandlers(
       return;
     }
     const famBuy = t.closest<HTMLButtonElement>('[data-fam-buy]');
-    if (famBuy && !famBuy.disabled) {
+    if (FEATURE_FLAGS.familiars && famBuy && !famBuy.disabled) {
       const fid = famBuy.dataset.famBuy as 'astrolabe' | 'phoenix' | 'raven';
       if (playerStore.unlockFamiliarWithGold(fid)) {
         playerStore.equipFamiliar(fid);

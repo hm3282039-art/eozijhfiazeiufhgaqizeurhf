@@ -106,6 +106,8 @@ export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   elya: 'ssr',
   kael: 'r',
   solenne: 'ur',
+  nael: 'ssr',
+  thera: 'ur',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
@@ -115,6 +117,8 @@ export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
   elya: true,
   kael: true,
   solenne: true,
+  nael: true,
+  thera: true,
 };
 
 export interface RarityPromotionRule {
@@ -370,6 +374,22 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Le halo cramoisi de Solenne renforce son corps (+14 % PV, +10 % DÉF) et régénère 3 % de ses PV toutes les 6 s.',
     accent: '#ff8fb0',
   },
+  nael: {
+    id: 'ember_rage',
+    name: 'Cœur de Braise',
+    icon: '🔥',
+    shortDesc: 'Dégâts +18% sous 60% PV',
+    desc: 'Quand Naél passe sous 60 % de ses PV, sa braise intérieure augmente tous ses dégâts de 18 %.',
+    accent: '#ff9a52',
+  },
+  thera: {
+    id: 'tidal_hymn',
+    name: 'Hymne des Marées',
+    icon: '💧',
+    shortDesc: 'Équipe +2% PV toutes les 8s',
+    desc: 'Le chant de Théra restaure 2 % des PV maximaux de toute l’escouade toutes les 8 secondes.',
+    accent: '#77e8ff',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -390,6 +410,8 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   elya: { critDmgPct: 158, lifestealPct: 0, tenacityPct: 12, energyGainPct: 112, armorPenPct: 8 },
   kael: { critDmgPct: 165, lifestealPct: 3, tenacityPct: 10, energyGainPct: 102, armorPenPct: 10 },
   solenne: { critDmgPct: 160, lifestealPct: 4, tenacityPct: 16, energyGainPct: 108, armorPenPct: 9 },
+  nael: { critDmgPct: 182, lifestealPct: 7, tenacityPct: 12, energyGainPct: 104, armorPenPct: 15 },
+  thera: { critDmgPct: 156, lifestealPct: 2, tenacityPct: 18, energyGainPct: 116, armorPenPct: 7 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -567,6 +589,66 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
       critDmgPct: 24,
       armorPenPct: 14,
       combatEffect: 'Halo d’Éclipse régénère 5 % PV / 6 s au lieu de 3 %.',
+    },
+  ],
+  nael: [
+    {
+      id: 'nael_inferno',
+      heroId: 'nael',
+      branch: 'A',
+      name: 'Fournaise Vive',
+      icon: '🔥',
+      tag: 'BERSERKER',
+      color: '#ff9a52',
+      summary: 'ATK +22% · CRIT +8% · Vol de vie +8%',
+      atkPct: 22,
+      critPct: 8,
+      lifestealPct: 8,
+      combatEffect: 'Cœur de Braise s’active dès 70 % PV au lieu de 60 %.',
+    },
+    {
+      id: 'nael_zenith',
+      heroId: 'nael',
+      branch: 'B',
+      name: 'Rempart de Braise',
+      icon: '🛡',
+      tag: 'JUGGERNAUT',
+      color: '#ffc06a',
+      summary: 'PV +16% · DÉF +12% · Énergie +18%',
+      hpPct: 16,
+      defPct: 12,
+      energyGainPct: 18,
+      combatEffect: 'Météore d’Ambre accorde un bouclier supplémentaire à toute l’équipe.',
+    },
+  ],
+  thera: [
+    {
+      id: 'thera_tide',
+      heroId: 'thera',
+      branch: 'A',
+      name: 'Gardienne des Marées',
+      icon: '💧',
+      tag: 'SOIN & PROTECTION',
+      color: '#77e8ff',
+      summary: 'PV +16% · Énergie +20% · Ténacité +15%',
+      hpPct: 16,
+      energyGainPct: 20,
+      tenacityPct: 15,
+      combatEffect: 'Hymne des Marées restaure 3 % PV au lieu de 2 %.',
+    },
+    {
+      id: 'thera_dawn',
+      heroId: 'thera',
+      branch: 'B',
+      name: 'Oracle de l’Aurore',
+      icon: '🌅',
+      tag: 'LUMIÈRE OFFENSIVE',
+      color: '#ffe39a',
+      summary: 'ATK +20% · Dég. CRIT +20% · Pén. +12%',
+      atkPct: 20,
+      critDmgPct: 20,
+      armorPenPct: 12,
+      combatEffect: 'Chœur de l’Aurore inflige aussi une puissante onde de lumière.',
     },
   ],
 };
@@ -778,6 +860,54 @@ export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = {
       unlockHint: 'Vaincre l’Élite 3-5 (ou 950 OR)',
       goldCost: 950,
       atkBonusPct: 2,
+    },
+  ],
+  nael: [
+    {
+      id: 'default',
+      heroId: 'nael',
+      name: 'Armure de Cendre',
+      tag: 'CLASSIQUE',
+      accent: '#ff9a52',
+      unlockHint: 'Tenue de base',
+      goldCost: 0,
+      atkBonusPct: 0,
+    },
+    {
+      id: 'nael_solar',
+      heroId: 'nael',
+      name: 'Naél du Zénith',
+      tag: 'PRESTIGE',
+      accent: '#ffd36a',
+      cssFilter: 'hue-rotate(28deg) saturate(1.35) brightness(1.1)',
+      unlockStageId: '4-10',
+      unlockHint: 'Vaincre le Boss 4-10 (ou 1 200 OR)',
+      goldCost: 1200,
+      atkBonusPct: 3,
+    },
+  ],
+  thera: [
+    {
+      id: 'default',
+      heroId: 'thera',
+      name: 'Voile de l’Aurore',
+      tag: 'CLASSIQUE',
+      accent: '#77e8ff',
+      unlockHint: 'Tenue de base',
+      goldCost: 0,
+      atkBonusPct: 0,
+    },
+    {
+      id: 'thera_lunar',
+      heroId: 'thera',
+      name: 'Théra Lunaire',
+      tag: 'PRESTIGE',
+      accent: '#b7b5ff',
+      cssFilter: 'hue-rotate(45deg) saturate(1.2) brightness(1.08)',
+      unlockStageId: '5-10',
+      unlockHint: 'Vaincre le Boss 5-10 (ou 1 500 OR)',
+      goldCost: 1500,
+      atkBonusPct: 3,
     },
   ],
 };

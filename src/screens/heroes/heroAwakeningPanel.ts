@@ -15,6 +15,7 @@ import {
   renderAwakeningStarsHtml,
 } from '../../data/heroProgressionData';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 
 /**
  * Renders Tab "ÉVEIL" inside HÉROS inspector covering:
@@ -127,7 +128,7 @@ export function renderHeroAwakeningPaneHtml(heroId: HeroId): string {
     .join('');
 
   return `
-    <!-- #094 HERO RARITY & ASCENSION -->
+    ${FEATURE_FLAGS.awakening ? `    <!-- #094 HERO RARITY & ASCENSION -->
     <div class="awk-rarity-box rarity-${rarity}" style="--rar-col:${rarMeta.color};--rar-glow:${rarMeta.glow}">
       <div class="arb-top">
         <span class="hero-rarity-badge is-${rarity}">${rarMeta.short}</span>
@@ -158,7 +159,20 @@ export function renderHeroAwakeningPaneHtml(heroId: HeroId): string {
       }
     </div>
 
-    <!-- #090 MASSIVE 100-RANK AWAKENING -->
+` : `    <!-- Collection rarity (Éveil system paused) -->
+    <div class="awk-rarity-box rarity-${rarity}" style="--rar-col:${rarMeta.color};--rar-glow:${rarMeta.glow}">
+      <div class="arb-top">
+        <span class="hero-rarity-badge is-${rarity}">${rarMeta.short}</span>
+        <div class="arb-meta">
+          <strong>${rarMeta.label}</strong>
+          <span>Rareté de collection · Stats ×${rarMeta.statMult.toFixed(2)}</span>
+        </div>
+      </div>
+    </div>
+
+`}
+
+    ${FEATURE_FLAGS.awakening ? `    <!-- #090 MASSIVE 100-RANK AWAKENING -->
     <div class="awk-panel">
       <div class="awk-head">
         <div>
@@ -215,6 +229,8 @@ export function renderHeroAwakeningPaneHtml(heroId: HeroId): string {
       <div class="awk-roadmap-lbl">FRISE DES 20 PALIERS (★1 → ✴100)</div>
       <div class="awk-roadmap">${tierRoadmapHtml}</div>
     </div>
+
+` : ''}
 
     <!-- #095 SPECIALIZATION TREE (2 BRANCHES AT LV. 30) -->
     <div class="awk-section">

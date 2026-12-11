@@ -13,6 +13,7 @@ import { computeUltiMetrics } from '../../data/ultiScaling';
 import { FAMILIAR_MAP, type FamiliarDef } from '../../data/heroProgressionData';
 import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
 import type {
   BattleEffect,
@@ -171,6 +172,8 @@ export class BattleEngine {
     elya: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     kael: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     solenne: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    nael: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    thera: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
@@ -214,7 +217,7 @@ export class BattleEngine {
     this.onResizeBound = () => this.resize();
     this.weather = new BattleWeatherSystem(chapter.number, stage.number, chapter.realm);
     this.preRolledBonusDrop = rollStageBonusDrop(chapter.number, stage.isBoss, stage.isElite);
-    const activeFamId = playerStore.getActiveFamiliar();
+    const activeFamId = FEATURE_FLAGS.familiars ? playerStore.getActiveFamiliar() : null;
     this.familiarDef = activeFamId ? FAMILIAR_MAP[activeFamId] : null;
 
     // Preload ALL idle, attack, ulti, victory, ko, hurt, cut-in, equipped skin (#093) & familiar (#099) sprites
@@ -250,7 +253,7 @@ export class BattleEngine {
     const deployedHeroes = HEROES.filter((def) => activeSet.has(def.id));
     this.heroes = deployedHeroes.map((def, idx) => {
       const stats = playerStore.getHeroStats(def.id);
-      const laneIdx = Math.max(0, Math.min(2, order.indexOf(def.id))) as 0 | 1 | 2;
+      const laneIdx = Math.max(0, Math.min(4, order.indexOf(def.id))) as 0 | 1 | 2 | 3 | 4;
       const lane = FORMATION_SLOTS[laneIdx];
       const spawnX = -0.14 - (2 - laneIdx) * 0.08;
       return {
@@ -898,6 +901,66 @@ export class BattleEngine {
         }
       }
       this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 44 : 30, 'spark');
+    } else if (id === 'nael') {
+      // MÉTÉORE D’AMBRE — plongeon de zone, brûlure et bouclier de cendres.
+      hero.phaseDuration = isEx ? 0.98 : 0.84;
+      this.cameraZoom = isEx ? 1.09 : 1.06;
+      this.screenFlash = isEx ? 0.64 : 0.4;
+      this.screenFlashColor = isEx ? '#fff0bd' : '#ffb35c';
+      this.addShake(isEx ? 0.58 : 0.38, isEx ? 15 : 10);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.14);
+      this.effects.push({
+        kind: 'ground_ring',
+        x: 0.67,
+        y: 0.8,
+        radius: isEx ? 700 : 560,
+        color: '#ff9a52',
+        secondary: '#fff0a6',
+        timer: 0,
+        duration: 0.82,
+      });
+      this.effects.push({
+        kind: 'cracks',
+        x: 0.68,
+        y: 0.82,
+        radius: isEx ? 260 : 190,
+        color: '#ff7a3c',
+        secondary: '#ffd39a',
+        timer: 0,
+        duration: 1.05,
+      });
+      this.effects.push({
+        kind: 'slash',
+        x: 0.66,
+        y: 0.58,
+        angle: 0.35,
+        radius: isEx ? 720 : 560,
+        color: '#ffae62',
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.48,
+      });
+      const shield = Math.round(hero.maxHp * um.shieldPct * exMult);
+      hero.shield = Math.min(Math.round(hero.maxHp * 1.4), hero.shield + shield);
+      this.spawnPopup(hero.x, hero.y - 0.3, `+${shield}`, '#ffc07a', 21, true, false, 'CENDRES', 'shield');
+      if (hero.specId === 'nael_zenith') {
+        for (const ally of this.heroes) {
+          if (!ally.alive) continue;
+          const allyShield = Math.round(shield * 0.45);
+          ally.shield = Math.min(Math.round(ally.maxHp * 1.4), ally.shield + allyShield);
+        }
+      }
+      const dmg = Math.round(hero.atk * atkMult * um.solarDmgMult * exMult);
+      const burnTick = Math.max(14, Math.round(hero.atk * 0.38));
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, dmg, true, '#ffad66', false, isEx ? 'ex' : 'crit', true, 'nael');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'burn', isEx ? 8 : 5.5, burnTick);
+          applyOrRefreshStatus(e.statuses, 'stun', e.def.isBoss ? 1.2 : 2);
+        }
+      }
+      this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff9a52', isEx ? 48 : 32, 'spark');
     } else if (id === 'solenne') {
       // ÉCLIPSE SOLAIRE — team heal/revive + spectral damage + Faille
       hero.phaseDuration = isEx ? 0.98 : 0.84;
@@ -965,6 +1028,68 @@ export class BattleEngine {
         }
       }
       this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff8fb0', isEx ? 40 : 26, 'feather');
+    } else if (id === 'thera') {
+      // CHŒUR DE L’AURORE — soin global, boucliers, hâte et purification.
+      hero.phaseDuration = isEx ? 0.96 : 0.82;
+      this.cameraZoom = isEx ? 1.07 : 1.045;
+      this.screenFlash = isEx ? 0.62 : 0.38;
+      this.screenFlashColor = isEx ? '#e8ffff' : '#b8f4ff';
+      sfx.playUltiHeal();
+      this.effects.push({
+        kind: 'aurora',
+        x: 0.52,
+        y: 0.45,
+        radius: isEx ? 580 : 450,
+        color: '#77e8ff',
+        secondary: '#fff0a8',
+        timer: 0,
+        duration: 1.25,
+      });
+      this.effects.push({
+        kind: 'heal_wave',
+        x: 0.25,
+        y: 0.8,
+        radius: isEx ? 600 : 480,
+        color: '#77e8ff',
+        secondary: '#fff5c4',
+        timer: 0,
+        duration: 1.05,
+      });
+      const buffDur = um.buffDuration + (isEx ? 2 : 0);
+      for (const ally of this.heroes) {
+        if (!ally.alive) {
+          ally.alive = true;
+          ally.reviveTimer = 0;
+          ally.animPhase = 'idle';
+          ally.hp = Math.round(ally.maxHp * (isEx ? 0.65 : 0.45));
+          ally.displayHp = ally.hp;
+          this.spawnPopup(ally.x, ally.y - 0.28, 'RÉVEIL !', '#a8f4ff', 22, true, true, 'AURORE', 'heal');
+        } else {
+          const heal = Math.round(ally.maxHp * um.healPct * exMult);
+          const before = ally.hp;
+          ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+          this.heroStatsMap.thera.healing += Math.max(0, ally.hp - before);
+          ally.displayHp = Math.max(ally.displayHp, ally.hp);
+          this.spawnPopup(ally.x, ally.y - 0.26, `+${heal}`, '#8ff3ff', isEx ? 24 : 21, true, false, 'SOIN', 'heal');
+        }
+        const shield = Math.round(ally.maxHp * (isEx ? 0.22 : 0.14));
+        ally.shield = Math.min(Math.round(ally.maxHp * 1.4), ally.shield + shield);
+        ally.atkBuffTimer = buffDur;
+        ally.atkBuffMult = um.atkBuffMult;
+        ally.hasteBuffMult = um.hasteMult;
+        applyOrRefreshStatus(ally.statuses, 'bless', buffDur);
+        ally.healFlash = 0.65;
+        this.burstParticles(ally.x, ally.y - 0.12, '#9df4ff', 14, 'petal');
+      }
+      if (hero.specId === 'thera_dawn') {
+        const dmg = Math.round(hero.atk * atkMult * um.eclipseDmgMult * exMult);
+        for (const e of aliveEnemies) {
+          this.damageEnemy(e, dmg, true, '#b8f4ff', false, isEx ? 'ex' : 'crit', true, 'thera');
+          if (e.state !== 'dead') {
+            applyOrRefreshStatus(e.statuses, 'blind', isEx ? 6 : 4);
+          }
+        }
+      }
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
@@ -1679,6 +1804,27 @@ export class BattleEngine {
         }
       }
 
+      // Théra passive: Hymne des Marées — régénération d’équipe toutes les 8 s.
+      if (h.def.id === 'thera' && h.alive && frontEnemy && h.animPhase !== 'enter') {
+        h.passivePulseTimer += dt;
+        if (h.passivePulseTimer >= 8) {
+          h.passivePulseTimer -= 8;
+          const pct = h.specId === 'thera_tide' ? 0.03 : 0.02;
+          for (const ally of this.heroes) {
+            if (!ally.alive) continue;
+            const heal = Math.round(ally.maxHp * pct);
+            const before = ally.hp;
+            ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+            this.heroStatsMap.thera.healing += Math.max(0, ally.hp - before);
+            ally.displayHp = Math.max(ally.displayHp, ally.hp);
+            ally.healFlash = 0.35;
+            if (heal > 0) {
+              this.spawnPopup(ally.x, ally.y - 0.24, `+${heal}`, '#8ff3ff', 14, false, false, 'MARÉE', 'heal');
+            }
+          }
+        }
+      }
+
       for (let i = h.afterimages.length - 1; i >= 0; i--) {
         h.afterimages[i].alpha -= dt * 4.6;
         if (h.afterimages[i].alpha <= 0) h.afterimages.splice(i, 1);
@@ -2079,6 +2225,72 @@ export class BattleEngine {
         return;
       }
 
+      if (h.def.id === 'nael') {
+        // CHARGE CENDRÉE: 190% ATK + Brûlure + soin de braise sur Naél.
+        const rageThreshold = h.specId === 'nael_inferno' ? 0.7 : 0.6;
+        const rage = h.hp / h.maxHp < rageThreshold ? 1.18 : 1;
+        const dmg = Math.round(h.atk * buff * variance * 1.9 * rage * (isCrit ? 1.75 : 1));
+        this.effects.push({
+          kind: 'slash',
+          x: target.x - 0.03,
+          y: target.y - 0.16,
+          angle: -0.35,
+          radius: 118,
+          color: '#ff9a52',
+          secondary: '#fff0c2',
+          timer: 0,
+          duration: 0.38,
+        });
+        this.damageEnemy(target, dmg, isCrit, '#ffad66', isCrit, isCrit ? 'crit' : 'skill', true, 'nael');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'burn', 5.5, Math.max(12, Math.round(h.atk * 0.34)));
+        }
+        const heal = Math.round(h.maxHp * 0.12);
+        const before = h.hp;
+        h.hp = Math.min(h.maxHp, h.hp + heal);
+        this.heroStatsMap.nael.healing += Math.max(0, h.hp - before);
+        h.displayHp = Math.max(h.displayHp, h.hp);
+        h.healFlash = 0.42;
+        this.spawnPopup(h.x, h.y - 0.25, `+${heal}`, '#ffbd7d', 17, true, false, 'BRAISE', 'heal');
+        return;
+      }
+
+      if (h.def.id === 'thera') {
+        // VAGUE D’AURORE: 125% ATK + soin ciblé + hâte brève pour l’équipe.
+        const dmg = Math.round(h.atk * buff * variance * 1.25 * (isCrit ? 1.75 : 1));
+        this.effects.push({
+          kind: 'heal_wave',
+          x: target.x,
+          y: target.y - 0.14,
+          radius: 150,
+          color: '#77e8ff',
+          secondary: '#fff2b8',
+          timer: 0,
+          duration: 0.52,
+        });
+        this.damageEnemy(target, dmg, isCrit, '#a8f4ff', isCrit, isCrit ? 'crit' : 'skill', true, 'thera');
+        const wounded = this.heroes
+          .filter((a) => a.alive)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (wounded) {
+          const heal = Math.round(wounded.maxHp * 0.12);
+          const before = wounded.hp;
+          wounded.hp = Math.min(wounded.maxHp, wounded.hp + heal);
+          this.heroStatsMap.thera.healing += Math.max(0, wounded.hp - before);
+          wounded.displayHp = Math.max(wounded.displayHp, wounded.hp);
+          wounded.healFlash = 0.42;
+          this.spawnPopup(wounded.x, wounded.y - 0.25, `+${heal}`, '#8ff3ff', 17, true, false, 'SOIN', 'heal');
+        }
+        for (const ally of this.heroes) {
+          if (!ally.alive) continue;
+          const hadAtkBuff = ally.atkBuffTimer > 0;
+          if (!hadAtkBuff) ally.atkBuffMult = 1;
+          ally.hasteBuffMult = hadAtkBuff ? Math.max(ally.hasteBuffMult, 1.18) : 1.18;
+          ally.atkBuffTimer = Math.max(ally.atkBuffTimer, 3);
+        }
+        return;
+      }
+
       if (h.def.id === 'solenne') {
         // LANCE LUNAIRE: 130% ATK + Faille + soigne l’allié le plus blessé 12% PV
         const dmg = Math.round(h.atk * buff * variance * 1.3 * (isCrit ? 1.75 : 1));
@@ -2168,7 +2380,11 @@ export class BattleEngine {
     const critMult = isCrit ? Math.max(1.25, h.critDmgPct / 100) : 1;
     const penBonus =
       1 + h.armorPenPct * 0.0045 + (isCrit && h.specId === 'velian_phantom' ? 0.14 : 0);
-    const dmg = Math.round(h.atk * buff * variance * critMult * penBonus);
+    const rageMult =
+      h.def.id === 'nael' && h.hp / h.maxHp < (h.specId === 'nael_inferno' ? 0.7 : 0.6)
+        ? 1.18
+        : 1;
+    const dmg = Math.round(h.atk * buff * variance * critMult * penBonus * rageMult);
     this.gainEnergy(h, 18);
 
     // #089 Vélian passive: Soif d'Éclipse (CRIT → +6% speed for 4s, up to ×5)
@@ -3268,7 +3484,7 @@ export class BattleEngine {
         this.stage,
         this.chapter.number,
         starsEarned,
-        this.preRolledBonusDrop,
+        FEATURE_FLAGS.equipment ? this.preRolledBonusDrop : null,
       );
       // Celebratory sparkles on dedicated victory poses (#030)
       for (const h of this.heroes) {
@@ -3497,7 +3713,7 @@ export class BattleEngine {
     if (isFinalEnemy && !this.spawnedStageChests) {
       this.spawnedStageChests = true;
       const chests: EquipmentDefinition[] = [];
-      if (this.preRolledBonusDrop) chests.push(this.preRolledBonusDrop);
+      if (FEATURE_FLAGS.equipment && this.preRolledBonusDrop) chests.push(this.preRolledBonusDrop);
 
       chests.forEach((def, idx) => {
         const offset = chests.length > 1 ? (idx === 0 ? -0.045 : 0.045) : 0;
@@ -3678,6 +3894,7 @@ export class BattleEngine {
         id: h.def.id,
         name: h.def.name,
         laneCode: FORMATION_SLOTS[h.laneIndex].code,
+        laneIndex: h.laneIndex,
         hotkey: h.def.hotkey,
         ultiName: h.def.ultiName,
         secondaryName: SECONDARY_SKILLS[h.def.id].name,

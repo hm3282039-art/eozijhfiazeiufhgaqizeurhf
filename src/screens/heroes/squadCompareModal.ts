@@ -8,19 +8,20 @@ import {
   renderAwakeningStarsHtml,
 } from '../../data/heroProgressionData';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { FORMATION_SLOTS } from '../battle/battleStatuses';
 
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'helm', 'armor', 'relic'];
 
 /**
- * Renders the side-by-side 3-hero Squad Comparison modal in HÉROS (#075):
- * power bars, MVP crown, lane badge, level, Ulti rank, stats, 4 equipped gear pieces & active sets.
+ * Renders the side-by-side 5-slot Squad Comparison modal in HÉROS (#075):
+ * power bars, MVP crown, lane badge, level, Ulti rank and stats. Éveil & gear are dormant.
  */
 export function renderSquadCompareModalHtml(selectedHeroId: HeroId): string {
   const order = playerStore.getSquadOrder();
   const entries = HEROES.map((hero) => {
     const stats = playerStore.getHeroStats(hero.id);
-    const laneIdx = Math.max(0, Math.min(2, order.indexOf(hero.id))) as 0 | 1 | 2;
+    const laneIdx = Math.max(0, Math.min(4, order.indexOf(hero.id))) as 0 | 1 | 2 | 3 | 4;
     return { hero, stats, lane: FORMATION_SLOTS[laneIdx] };
   });
 
@@ -34,9 +35,9 @@ export function renderSquadCompareModalHtml(selectedHeroId: HeroId): string {
     .map(({ hero, stats, lane }) => {
       const isMvp = stats.power === maxPower;
       const isCurrent = hero.id === selectedHeroId;
-      const equipped = playerStore.snapshot.equipped[hero.id];
+      const equipped = FEATURE_FLAGS.equipment ? playerStore.snapshot.equipped[hero.id] : null;
 
-      const gearHtml = SLOTS.map((slot) => {
+      const gearHtml = FEATURE_FLAGS.equipment && equipped ? SLOTS.map((slot) => {
         const item = playerStore.getItemByUid(equipped[slot]);
         const def = item ? EQUIPMENT_MAP[item.defId] : null;
         if (!item || !def) {
@@ -49,10 +50,12 @@ export function renderSquadCompareModalHtml(selectedHeroId: HeroId): string {
             ${item.level > 0 ? `<span class="sc-gear-lv">+${item.level}</span>` : ''}
           </div>
         `;
-      }).join('');
+      }).join('') : '';
 
       const setsHtml =
-        stats.activeSets.length > 0
+        !FEATURE_FLAGS.equipment
+          ? ''
+          : stats.activeSets.length > 0
           ? stats.activeSets
               .map(
                 (s) =>
@@ -79,7 +82,7 @@ export function renderSquadCompareModalHtml(selectedHeroId: HeroId): string {
           </div>
 
           <h3 class="sc-name">${hero.name}</h3>
-          <div class="sc-stars">${renderAwakeningStarsHtml(stats.awakening, true)}</div>
+          ${FEATURE_FLAGS.awakening ? `<div class="sc-stars">${renderAwakeningStarsHtml(stats.awakening, true)}</div>` : ''}
           <div class="sc-role">${hero.role}</div>
 
           <div class="sc-badges">
@@ -125,8 +128,12 @@ export function renderSquadCompareModalHtml(selectedHeroId: HeroId): string {
             </div>
           </div>
 
-          <div class="sc-gear-row">${gearHtml}</div>
-          <div class="sc-sets">${setsHtml}</div>
+          ${
+            FEATURE_FLAGS.equipment
+              ? `<div class="sc-gear-row">${gearHtml}</div>
+                 <div class="sc-sets">${setsHtml}</div>`
+              : ''
+          }
 
           <button type="button" class="rpg-ghost-btn sc-pick-btn" data-sc-select="${hero.id}">
             ${isCurrent ? 'SÉLECTIONNÉ' : `VOIR ${hero.name} ›`}

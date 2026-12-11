@@ -14,7 +14,11 @@ import {
   renderBlitzModalHtml,
   type BlitzSummary,
 } from './blitzModal';
-import { renderWorldConstellationHtml } from './worldConstellationMap';
+import {
+  getWorldPageCount,
+  getWorldPageForChapter,
+  renderWorldConstellationHtml,
+} from './worldConstellationMap';
 import {
   renderAfkModalHtml,
   renderChapterStarChestsHtml,
@@ -22,7 +26,7 @@ import {
   type QuestFilter,
   type RewardToastBanner,
 } from './afkAndQuestsModals';
-import { renderActionMenuHtml } from '../settingsMenu';
+import { bindSettingsMenu, renderActionMenuHtml } from '../settingsMenu';
 
 /**
  * Campaign World & Chapter Selection screen ("CAMPAGNE").
@@ -36,10 +40,12 @@ export class CampaignScreen implements ScreenController {
   private selectedStageId: string;
   private viewMode: 'stages' | 'world' = 'stages'; // #069 Constellation world map toggle
   private worldZoom = 1; // #069 World map zoom (0.8..1.45)
+  private worldPage = 0; // 23-chapter world map, 8 chapters per celestial era
   private newlyClearedEdgeId: string | null = null; // #071 Progressive unlock glow
   private rootEl: HTMLElement | null = null;
   private ambient: AmbientParticleLayer | null = null;
   private unsubStore: (() => void) | null = null;
+  private menuCleanup: (() => void) | null = null;
   private regenIntervalId: number | null = null;
   private afkTickId: number | null = null;
   private openModal: 'afk' | 'quests' | null = null;
@@ -211,6 +217,7 @@ export class CampaignScreen implements ScreenController {
 
     container.replaceChildren(el);
     this.rootEl = el;
+    this.menuCleanup = bindSettingsMenu(el);
 
     const ambCanvas = el.querySelector<HTMLCanvasElement>('[data-role="ambient"]');
     if (ambCanvas) {
@@ -225,6 +232,9 @@ export class CampaignScreen implements ScreenController {
 
     el.querySelector('[data-role="world-toggle"]')?.addEventListener('click', () => {
       this.viewMode = this.viewMode === 'world' ? 'stages' : 'world';
+      if (this.viewMode === 'world') {
+        this.worldPage = getWorldPageForChapter(this.selectedChapterId);
+      }
       sfx.playClick();
       this.renderAll();
     });
@@ -268,6 +278,8 @@ export class CampaignScreen implements ScreenController {
     }
     this.ambient?.destroy();
     this.unsubStore?.();
+    this.menuCleanup?.();
+    this.menuCleanup = null;
     window.removeEventListener('keydown', this.onKeyDownBound);
   }
 
@@ -436,8 +448,10 @@ export class CampaignScreen implements ScreenController {
     if (!el) return;
     const ch = this.chapter;
     const save = playerStore.snapshot;
+    const inWorld = this.viewMode === 'world';
 
     this.ambient?.setRealm(ch.realm);
+    el.querySelector('.campaign-layout')?.classList.toggle('is-world-view', inWorld);
 
     el.dataset.realm = ch.realm;
     el.style.setProperty('--screen-accent', ch.accent);
@@ -453,7 +467,6 @@ export class CampaignScreen implements ScreenController {
     if (powerEl) powerEl.textContent = playerStore.getSquadPower().toLocaleString('fr-FR');
     const worldBtn = el.querySelector<HTMLButtonElement>('[data-role="world-toggle"]');
     if (worldBtn) {
-      const inWorld = this.viewMode === 'world';
       const kicker = worldBtn.querySelector('[data-role="world-kicker"]');
       const label = worldBtn.querySelector('[data-role="world-label"]');
       const chapter = worldBtn.querySelector('[data-role="world-chapter"]');
@@ -527,7 +540,24 @@ export class CampaignScreen implements ScreenController {
     // #069 Zoomable World Constellation Map showing all floating chapter islands
     if (this.viewMode === 'world') {
       area.classList.add('is-world-mode');
-      area.innerHTML = renderWorldConstellationHtml(this.selectedChapterId, this.worldZoom);
+      area.innerHTML = renderWorldConstellationHtml(
+        this.selectedChapterId,
+        this.worldZoom,
+        this.worldPage,
+      );
+
+      area.querySelectorAll<HTMLButtonElement>('[data-world-page]').forEach((pb) => {
+        pb.addEventListener('click', () => {
+          if (pb.disabled) return;
+          const dir = pb.dataset.worldPage === 'next' ? 1 : -1;
+          this.worldPage = Math.max(
+            0,
+            Math.min(getWorldPageCount() - 1, this.worldPage + dir),
+          );
+          sfx.playClick();
+          this.renderConstellation(el, ch);
+        });
+      });
 
       area.querySelectorAll<HTMLButtonElement>('[data-wm-zoom]').forEach((zb) => {
         zb.addEventListener('click', () => {
@@ -567,6 +597,7 @@ export class CampaignScreen implements ScreenController {
             sfx.playClick();
           } else {
             sfx.playLocked();
+            this.showCampToast(`🔒 ${getChapterUnlockHint(targetCh.id)}`);
           }
           this.renderAll();
         });

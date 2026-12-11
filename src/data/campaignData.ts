@@ -1,6 +1,7 @@
 import type { ChapterDefinition, StageDefinition } from '../core/types';
 import { HERO_MAP } from './heroesData';
 import { ENEMY_MAP } from './enemiesData';
+import { EXTRA_CHAPTERS } from './campaignExtraChapters';
 
 /**
  * Multi-wave stages unlock later in the campaign (around Chapter 40+).
@@ -848,6 +849,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
       },
     ],
   },
+  ...EXTRA_CHAPTERS,
 ] as const;
 
 export function findStageById(

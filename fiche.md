@@ -1,7 +1,9 @@
 # 🌞 CITÉ DU SOLEIL FENDU — FICHE COMPLÈTE DU JEU
 
 > **Document de référence du contenu réellement présent dans le jeu.**  
-> Version du **10 décembre 2026** · Jeu en français · Sauvegarde locale dans le navigateur.
+> Version du **11 décembre 2026** · Jeu en français · Sauvegarde locale dans le navigateur.
+>
+> **Version allégée en cours :** les systèmes **Familiers**, **Éveil** et **Équipement** sont temporairement retirés de l’interface et du combat. Leurs données et leurs sauvegardes sont conservées pour une réactivation ultérieure. Les sections correspondantes de cette fiche constituent des archives techniques, pas du contenu actuellement actif.
 
 ---
 
@@ -11,7 +13,7 @@
 2. [Démarrage et premières minutes](#2-démarrage-et-premières-minutes)
 3. [Navigation et écrans](#3-navigation-et-écrans)
 4. [Monnaies et ressources](#4-monnaies-et-ressources)
-5. [Les 5 héros](#5-les-5-héros)
+5. [Les 7 héros](#5-les-7-héros)
 6. [Progression des héros](#6-progression-des-héros)
 7. [Éveil : les 100 rangs](#7-éveil--les-100-rangs)
 8. [Raretés et promotions](#8-raretés-et-promotions)
@@ -38,34 +40,35 @@
 
 ## 1. Présentation et chiffres clés
 
-**Cité du Soleil Fendu** est un RPG de collection et de combat tactique en pixel-art. Le joueur constitue une escouade de **1 à 3 héros**, progresse dans une campagne de **30 niveaux**, améliore son équipement, invoque de nouveaux personnages et compare sa puissance à un classement mondial simulé.
+**Cité du Soleil Fendu** est un RPG de collection et de combat tactique en pixel-art. Le joueur constitue une escouade de **1 à 5 héros**, progresse dans une campagne de **23 chapitres et 230 niveaux**, améliore ses personnages et invoque de nouveaux héros via le portail du Hub.
 
 | Élément | Contenu actuel |
 | --- | --- |
-| Héros jouables | 5 : Séra, Vélian, Élya, Kael, Solenne |
+| Héros jouables | 7 : Séra, Vélian, Élya, Kael, Solenne, Naél, Théra |
+| Escouade | 1 à 5 héros déployés, 5 positions tactiques |
 | Raretés de héros | R, SR, SSR, UR, MYTHIQUE |
-| Compétences | 5 passifs, 5 compétences secondaires, 5 Ultimes, 5 Ultimes EX |
-| Spécialisations | 10 branches, 2 par héros, déblocage au niveau 30 |
-| Skins | 15 au total, 3 par héros |
-| Familiers | 3 : Aurelion, Pyra, Umbra |
-| Équipements | 60 pièces, 4 slots, 6 raretés, niveaux +0 à +10 |
-| Sets | 8 sets avec bonus 2 et 4 pièces |
-| Campagne | 3 chapitres, 30 niveaux |
-| Invocation | Portail R/SR/SSR/UR avec pity SSR et UR |
-| Classement | 5 000 bots déterministes + le joueur |
-| Quêtes | 12 quêtes de progression |
-| Coffres d’étoiles | 9 coffres, 3 par chapitre |
-| Interface | Hub, Campagne, onglets Héros et Invocation, Codex, classement mondial |
+| Compétences | 7 passifs, 7 compétences secondaires, 7 Ultimes, 7 Ultimes EX |
+| Spécialisations | 14 branches, 2 par héros, déblocage au niveau 30 |
+| Skins | 19 au total, données cosmétiques conservées |
+| Familiers | **En pause** — 3 définitions techniques conservées |
+| Éveil / promotions | **En pause** — données et progression sauvegardée conservées |
+| Équipements / sets | **En pause** — 60 pièces, 8 sets et forge conservés dans les données |
+| Campagne | 23 chapitres, 230 niveaux, une vague par niveau |
+| Invocation | Bannière « Les Deux Astres », R/SR/SSR/UR, pity SSR 30 et UR 50 |
+| Classement | 5 000 bots déterministes + le joueur |
+| Quêtes actives | 10 quêtes de progression, hors quêtes liées aux systèmes en pause |
+| Coffres d’étoiles | 9 coffres, sur les trois premiers chapitres |
+| Interface | Hub à trois portails, Campagne, Héros, Invocation, Codex, classement mondial |
 
 ### Boucle de jeu
 
-1. Choisir un niveau sur la carte de campagne.
-2. Composer l’escouade et l’ordre **Arrière / Milieu / Avant**.
+1. Choisir un niveau sur la carte de campagne ou dans le portail **MONDE**.
+2. Composer une escouade de un à cinq héros et régler les positions **Arrière / Milieu / Avant**.
 3. Combattre, déclencher les Ultimes et enchaîner les Résonances.
-4. Gagner de l’Or, des Éclats, des équipements et des étoiles.
-5. Monter les niveaux, les Ultimes, l’Éveil et les spécialisations.
-6. Invoquer Kael et Solenne, optimiser les sets et augmenter la puissance.
-7. Grimper dans le classement mondial et compléter les quêtes et coffres.
+4. Gagner de l’Or, des Éclats et des étoiles, puis débloquer le niveau suivant.
+5. Monter les niveaux, les Ultimes, les spécialisations et les skins.
+6. Invoquer Kael, Solenne, Naél et Théra pour compléter la collection.
+7. Grimper dans le classement mondial et compléter les quêtes et coffres actifs.
 
 ---
 
@@ -79,30 +82,21 @@
 | Éclats Astraux | 50 |
 | Clés Blitz | 8 |
 | Héros débloqués | Séra, Vélian, Élya |
-| Héros verrouillés | Kael, Solenne |
-| Équipement | 12 pièces de départ équipées + 4 pièces bonus |
+| Héros à invoquer | Kael, Solenne, Naél, Théra |
 | Coffre AFK | 12 minutes déjà accumulées |
-| Invocation | Première ×10 avec UR Solenne garanti |
+| Invocation | Première ×10 avec **Théra UR garantie** |
 
 ### Premiers objectifs conseillés
 
-1. Terminer **I · 1** pour comprendre le combat.
-2. Garder les **50 Éclats** pour une **invocation ×10** : cela débloque notamment Solenne et donne un SSR minimum.
-3. Dans **HÉROS → ⚔ ESCOUADE**, retirer un héros puis déployer le nouveau personnage.
+1. Terminer **I · 1** pour comprendre le combat et les positions tactiques.
+2. Garder les **50 Éclats** pour une **invocation ×10** : le dernier tirage garantit au moins un SSR et la première série garantit Théra UR.
+3. Dans **HÉROS**, utilise le **+** à côté d’un personnage pour le déployer, puis compose jusqu’à cinq combattants.
 4. Récolter le **coffre AFK** dès qu’il est disponible.
-5. Utiliser **⚡ OPTI ×3** pour équiper automatiquement les meilleures pièces.
-6. Viser les **3 étoiles** sur les niveaux : elles débloquent le Blitz.
-7. Choisir les spécialisations au **niveau 30**.
-8. Promouvoir les raretés plutôt que de considérer les héros de départ comme définitivement faibles.
+5. Viser les **3 étoiles** sur les niveaux : elles débloquent le Blitz.
+6. Choisir les spécialisations au **niveau 30** et personnaliser les skins.
+7. Progresser dans les 23 chapitres en respectant le déblocage séquentiel des boss.
 
-### Pièces bonus de découverte
-
-| ID | Nom | Rareté | Slot | Set |
-| --- | --- | --- | --- | --- |
-| w_emerald_daggers | Dagues de Brume | INHABITUEL | Arme | Lame d’Éclipse |
-| a_emerald_plate | Brigandine Verte | INHABITUEL | Armure | Garde Solaire |
-| h_warden_rare | Casque de l’Azur | RARE | Heaume | Lame d’Éclipse |
-| r_solar_chalice | Calice d’Or Clair | RARE | Relique | Garde Solaire |
+> Les pièces d’équipement de départ et les bonus de stuff ne sont plus distribués pendant la pause du système Équipement. Les anciennes données restent lisibles dans les sections d’archive.
 
 ---
 
@@ -110,56 +104,55 @@
 
 ### 3.1 Hub de la Cité
 
-Le Hub volontairement épuré contient **deux actions principales** :
+Le Hub épuré contient **trois portails principaux** et un seul accès aux réglages :
 
 - **CAMPAGNE** : carte des chapitres, niveaux, récompenses et farm.
-- **HÉROS** : gestion des personnages, invocation, classement et Codex.
+- **HÉROS** : collection, niveaux, Ultimes, spécialisations, skins et escouade.
+- **INVOCATION** : bannière « Les Deux Astres », taux, pity, résultats et détail du pool.
+- **⚙️ RÉGLAGES** : son, graphismes, Pixel Crisp et teinte du Hub regroupés dans une seule entrée.
 
 Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps réel et une ambiance sonore.
 
 ### 3.2 Écran Campagne
 
-- Sélection des chapitres par la carte mondiale.
+- Sélection des chapitres par le portail **MONDE**, paginé par ères de huit chapitres.
 - Niveaux représentés sur une constellation.
 - Dossier du niveau : ennemis, puissance recommandée, récompenses et étoiles.
-- Boutons de combat, Blitz et farm automatique. Le bouton **LANCER LE COMBAT** reste ancré en bas du dossier ; seul le contenu central défile.
+- Boutons de combat, Blitz et farm automatique. **LANCER LE COMBAT** reste ancré en bas du dossier.
 - Menu **🎁 Récompenses** pour le **Coffre AFK** et les **Quêtes**.
-- Menu **⚙️ Réglages** pour le son et les options graphiques.
-- Accès rapide à l’écran Héros.
+- Accès rapide à l’écran Héros et à l’Invocation du Hub.
 
-### 3.3 Écran Héros : deux onglets principaux
+### 3.3 Écran Héros
 
-#### Onglet 🦸 HÉROS
-
-- Liste des 5 héros, avec cadenas pour Kael et Solenne tant qu’ils ne sont pas invoqués.
+- Liste des 7 héros, avec cadenas pour les quatre personnages à invoquer.
 - Visualisation du sprite, du skin et des statistiques.
 - Sous-onglets de l’inspecteur :
   - **NIVEAU** : PV/ATK/DÉF, passif, stats avancées, lore, montée de niveau et réinitialisation.
   - **ULTIME** : rang, description, valeurs actuelles/suivantes, test de cut-in et amélioration.
-  - **ÉVEIL** : 100 rangs, promotion de rareté, spécialisations et skins.
-  - **ÉQUIP.** : 4 slots, inventaire, filtres, forge, vente, coffres et auto-équipement.
+  - **PROFIL** : rareté de collection, spécialisations et skins. Les commandes d’Éveil et de promotion sont masquées pendant la pause.
 
-#### Onglet 🌟 INVOCATION
+Il n’y a plus d’onglet Équipement ni de familier actif sur cet écran.
 
-- Affichage des taux R/SR/SSR/UR.
-- Pity SSR+ et pity UR avec barres de progression.
-- Solde d’Éclats et nombre total d’invocations.
-- Boutons **Invocation ×1** et **Invocation ×10**.
-- Résultats directement dans l’onglet.
-- Détail du pool par rareté et marquage des héros possédés/nouveaux.
+### 3.4 Portail Invocation
 
-### 3.4 Autres fenêtres
+- Bannière « Les Deux Astres » avec Naél, Théra et Solenne en vedette.
+- Écran unique : trois portraits, une garantie claire et les boutons **Invocation ×1** / **Invocation ×10**.
+- Taux R/SR/SSR/UR, pity actuel et répartition du pool dans la fenêtre **Taux et héros du portail**.
+- Solde d’Éclats et nombre de héros débloqués dans la barre supérieure.
+- Résultats animés et marquage des héros possédés/nouveaux.
+- Retour direct vers la Cité.
+
+### 3.5 Autres fenêtres
 
 | Fenêtre | Accès | Fonction |
 | --- | --- | --- |
-| ⚔ Escouade | Écran Héros | Déployer 1 à 3 héros, changer les positions, choisir le familier |
-| ⚖ Comparer | Écran Héros → ⚡ Actions | Comparer puissance, Ultime et sets |
+| ⚔ Escouade | Écran Héros | Déployer 1 à 5 héros et échanger les cinq positions |
+| ⚖ Comparer | Écran Héros → ⚡ Actions | Comparer puissance, Ultime et statistiques |
 | 🏆 Monde | Écran Héros → ⚡ Actions | Classement mondial sur 5 001 participants |
-| 📖 Codex | Écran Héros → ⚡ Actions | Fiche intégrée des héros, sets, chapitres et systèmes |
-| ⚡ Optimiser ×3 | Écran Héros → ⚡ Actions | Équiper automatiquement les meilleures pièces des trois héros |
+| 📖 Codex | Écran Héros → ⚡ Actions | Fiche intégrée des héros, chapitres et systèmes actifs |
 | 🎁 Récompenses | Barre de la Campagne | Coffre AFK et Quêtes / Hauts Faits |
-| Réinitialisation | Inspecteur héros | Rembourse 100 % des investissements du héros |
-| ⚙️ Réglages | Barre supérieure de Campagne et Héros | Qualité graphique, Pixel Crisp, son et teinte du Hub, regroupés dans un seul menu |
+| Réinitialisation | Inspecteur héros | Rembourse les investissements de niveau et d’Ultime |
+| ⚙️ Réglages | Hub, Campagne et Héros | Une entrée cohérente pour toutes les options |
 
 ---
 
@@ -167,11 +160,11 @@ Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps 
 
 | Ressource | Utilisation | Obtention principale |
 | --- | --- | --- |
-| **Or** | Niveaux, Éveil, forge, skins, familiers, promotions, accélération AFK | Campagne, AFK, quêtes, doublons |
-| **Éclats Astraux (✦)** | Invocation, rangs d’Ultime, Éveil, coffre Astral | Campagne, AFK, quêtes, coffres |
+| **Or** | Niveaux, skins, accélération AFK ; forge et promotions seulement si les systèmes correspondants sont réactivés | Campagne, AFK, quêtes, doublons |
+| **Éclats Astraux (✦)** | Invocation et rangs d’Ultime ; Éveil seulement s’il est réactivé | Campagne, AFK, quêtes, coffres |
 | **Clés Blitz (⚡)** | Rejouer instantanément un niveau 3★ | Régénération et récompenses |
 | **Étoiles** | Débloquer les coffres de chapitre | Jusqu’à 3 par niveau |
-| **Équipements** | Améliorer PV/ATK/DÉF/CRIT/VIT et activer les sets | Victoires, boss, coffres, quêtes |
+| **Équipements** | **En pause** : non distribués et sans effet sur les statistiques actuelles | Données techniques conservées pour plus tard |
 
 ### Règles des Clés Blitz
 
@@ -183,7 +176,7 @@ Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps 
 
 ---
 
-## 5. Les 5 héros
+## 5. Les 7 héros
 
 ### 5.1 Tableau récapitulatif
 
@@ -194,8 +187,12 @@ Le Hub possède un décor animé, des particules, une teinte jour/nuit en temps 
 | ÉLYA — Oracle de la Brèche | SSR | Soutien · Harmonie | Brèche | 710 | 64 | 42 | 18 % | 1.38 s | 3 |
 | KAEL — Guetteur du Méridien | R | Distance · DPS | Faille | 690 | 72 | 38 | 24 % | 1.12 s | 4 |
 | SOLENNE — Prêtresse d’Éclipse | UR | Soutien · UR | Obscurité | 840 | 76 | 50 | 20 % | 1.34 s | 5 |
+| NAÉL — Lame des Cendres | SSR | Assaut · Braise | Faille | 780 | 124 | 43 | 30 % | 1.18 s | 6 |
+| THÉRA — Oracle des Marées | UR | Soutien · Aurore | Lumière | 800 | 78 | 47 | 18 % | 1.42 s | 7 |
 
-> Les valeurs ci-dessus sont les statistiques de base au niveau 1, avant rareté, Éveil, équipement, spécialisation et skin. Kael et Solenne doivent être débloqués par invocation.
+> Les valeurs sont les statistiques de base au niveau 1, avant rareté, spécialisation et skin. Kael, Solenne, Naél et Théra doivent être débloqués par invocation. L’Éveil et l’équipement n’interviennent pas pendant leur pause.
+
+---
 
 ### 5.2 SÉRA — Garde du Zénith
 
@@ -321,7 +318,37 @@ Solenne est la dernière prêtresse de l’ancien sanctuaire d’Éclipse. Là o
 **Identité visuelle en combat :** Solenne projette une **lune noire d’éclipse**, disque sombre entouré d’une couronne rose/violette et d’éclats orbitaux. Sa LANCE LUNAIRE et son Ultime font apparaître une éclipse lunaire distincte des effets des autres héros.
 
 
-### 5.7 Compétences secondaires automatiques
+### 5.7 NAÉL — Lame des Cendres
+
+**Assaut · Braise · Faille · Rareté de base SSR · Ultime [6]**
+
+Ancien forgeron des cités englouties, Naél a lié son cœur à une braise du Soleil Fendu. Il avance là où les autres reculent.
+
+| Donnée | Détail |
+| --- | --- |
+| Passif | **Cœur de Braise** : sous 60 % de ses PV, tous ses dégâts augmentent de 18 %. |
+| Compétence secondaire | **CHARGE CENDRÉE** : 190 % ATK, Brûlure et soin de braise de 12 % de ses PV. |
+| Ultime | **MÉTÉORE D’AMBRE** : dégâts de zone, Brûlure, étourdissement et bouclier de cendres. |
+| Spécialisations | **Fournaise Vive** : ATK/CRIT/vol de vie et seuil de rage à 70 % ; **Rempart de Braise** : PV/DÉF/énergie et bouclier d’équipe. |
+| Stats avancées | Dégâts CRIT 182 % · Vol de vie 7 % · Ténacité 12 % · Gain d’énergie 104 % · Pénétration 15 %. |
+| Skins | Armure de Cendre ; Naél du Zénith (Boss 4-10 ou 1 200 Or, +3 % ATK). |
+
+### 5.8 THÉRA — Oracle des Marées
+
+**Soutien · Aurore · Lumière · Rareté de base UR · Ultime [7]**
+
+Gardienne du dernier phare d’opale, Théra entend la marée des âmes et rend l’espoir à l’escouade.
+
+| Donnée | Détail |
+| --- | --- |
+| Passif | **Hymne des Marées** : restaure 2 % des PV maximaux de toute l’escouade toutes les 8 secondes. |
+| Compétence secondaire | **VAGUE D’AURORE** : 125 % ATK, soin de 12 % sur l’allié le plus blessé et hâte d’équipe de 18 % pendant 3 s. |
+| Ultime | **CHŒUR DE L’AURORE** : soin et réveil de l’escouade, boucliers, hâte et purification ; la branche Oracle de l’Aurore ajoute une onde offensive. |
+| Spécialisations | **Gardienne des Marées** : PV/énergie/ténacité et soin passif porté à 3 % ; **Oracle de l’Aurore** : ATK/dégâts CRIT/pénétration. |
+| Stats avancées | Dégâts CRIT 156 % · Vol de vie 2 % · Ténacité 18 % · Gain d’énergie 116 % · Pénétration 7 %. |
+| Skins | Voile de l’Aurore ; Théra Lunaire (Boss 5-10 ou 1 500 Or, +3 % ATK). |
+
+### 5.9 Compétences secondaires automatiques
 
 Chaque héros déclenche sa compétence secondaire **tous les 4 attaques de base** :
 
@@ -333,7 +360,7 @@ Chaque héros déclenche sa compétence secondaire **tous les 4 attaques de base
 | KAEL | FLÈCHE PERFORANTE | 175% ATK + Saignement + Cécité |
 | SOLENNE | LANCE LUNAIRE | 130% ATK + Faille + Soin 12% |
 
-### 5.8 Ultime EX à 200 % d’énergie
+### 5.10 Ultime EX à 200 % d’énergie
 
 - À **100 %**, l’Ultime peut être lancé normalement et consomme 100 points.
 - À **200 %**, il devient **EX**, consomme toute l’énergie et gagne **+45 % de puissance**.
@@ -379,25 +406,27 @@ Puissance =
   + ATK × 4,2
   + DÉF × 3,1
   + CRIT % × 4
-  + vitesse d’équipement × 5
   + bonus de puissance d’Ultime
-  + Éveil × 48
   + (Dégâts CRIT % − 150) × 1,4
   + Vol de vie % × 8
   + Pénétration % × 6
+
+Pendant la pause, les termes de vitesse d’équipement, de set et d’Éveil valent 0.
 ```
 
 La puissance d’escouade est la somme des héros actifs. C’est cette valeur qui détermine le classement mondial.
 
 ### 6.4 Réinitialisation d’un héros
 
-- Rembourse **100 % de l’Or et des Éclats investis** dans les niveaux, l’Ultime, l’Éveil et les promotions.
+- Rembourse **100 % de l’Or et des Éclats investis** dans les niveaux et l’Ultime. Les investissements d’Éveil restent sauvegardés sans être utilisés pendant la pause.
 - Remet le héros à son état de progression initial.
 - Accessible depuis **HÉROS → NIVEAU → RÉINITIALISER**.
 
 ---
 
-## 7. Éveil : les 100 rangs
+## 7. Éveil : les 100 rangs — archive technique
+
+> ⏸ **Système temporairement retiré de l’interface et du combat.** Les rangs et coûts ci-dessous sont conservés dans les données pour une réactivation ultérieure.
 
 ### 7.1 Fonctionnement
 
@@ -478,7 +507,9 @@ Exemples :
 
 ---
 
-## 8. Raretés et promotions
+## 8. Raretés et promotions — archive des promotions
+
+> ⏸ Les raretés restent utilisées pour la collection et les statistiques. Les promotions décrites plus bas sont en pause avec l’Éveil.
 
 ### 8.1 Raretés de héros
 
@@ -500,7 +531,7 @@ Exemples :
 
 ### 8.2 Promotions possibles
 
-Tous les héros peuvent monter de rareté. Un doublon d’invocation de rareté supérieure peut aussi effectuer une transcendance gratuite.
+Les promotions restent conservées dans les données techniques, mais leur interface est masquée pendant la pause et l’Invocation n’applique plus de transcendance automatique.
 
 | Départ | Arrivée | Éveil requis | Coût en Or | Coût en Éclats |
 | --- | --- | --- | --- | --- |
@@ -571,7 +602,7 @@ Tous les héros peuvent monter de rareté. Un doublon d’invocation de rareté 
 
 ## 10. Skins
 
-Chaque héros possède **3 skins**. Les skins HD et Prestige peuvent être débloqués par une étape ou achetés avec de l’Or. Certains donnent un petit bonus d’ATK.
+Les cinq héros historiques possèdent **3 skins**, Naél et Théra en possèdent **2 chacun**, soit **19 skins**. Les skins peuvent être débloqués par une étape ou achetés avec de l’Or. Certains donnent un petit bonus d’ATK.
 
 > **Cumul des bonus :** les bonus ATK de tous les skins débloqués d’un héros s’additionnent dans ses statistiques, même lorsqu’un autre skin est équipé.
 
@@ -592,8 +623,14 @@ Chaque héros possède **3 skins**. Les skins HD et Prestige peuvent être débl
 | SOLENNE | Voile d’Éclipse | CLASSIQUE | Tenue de base | Gratuit / base | +0 % |
 | SOLENNE | Solenne Cramoisie | HD PIXEL | Vaincre le Boss 2-10 (ou 720 OR) | 720 Or | +3 % |
 | SOLENNE | Solenne Astrale | PRESTIGE | Vaincre l’Élite 3-5 (ou 950 OR) | 950 Or | +2 % |
+| NAÉL | Armure de Cendre | CLASSIQUE | Tenue de base | Gratuit / base | +0 % |
+| NAÉL | Naél du Zénith | PRESTIGE | Vaincre le Boss 4-10 (ou 1 200 OR) | 1 200 Or | +3 % |
+| THÉRA | Voile de l’Aurore | CLASSIQUE | Tenue de base | Gratuit / base | +0 % |
+| THÉRA | Théra Lunaire | PRESTIGE | Vaincre le Boss 5-10 (ou 1 500 OR) | 1 500 Or | +3 % |
 
 ---
+
+> ⏸ **Système temporairement retiré de l’interface et du combat.** Les trois définitions ci-dessous sont conservées dans les données.
 
 ## 11. Familiers
 
@@ -608,6 +645,8 @@ Le familier actif flotte avec l’escouade et lance automatiquement son sort tou
 Le choix du familier se fait dans **HÉROS → ⚔ ESCOUADE**. Il est possible de le retirer.
 
 ---
+
+> ⏸ **Archive technique — système temporairement retiré.** Aucun équipement n’est distribué ou appliqué aux statistiques dans la version active.
 
 ## 12. Équipements : règles et forge
 
@@ -893,21 +932,45 @@ Les statistiques indiquées sont celles **au niveau +0**. La colonne « Par nive
 
 ### 15.1 Structure
 
-- **3 chapitres**, **10 niveaux chacun**.
-- Positions **5** et **9** : élites.
-- Position **10** : boss.
-- Une vague par niveau dans le contenu actuel.
-- Les niveaux multi-vagues sont prévus pour des chapitres bien plus avancés.
-- Pour débloquer un chapitre, il faut terminer le boss du chapitre précédent.
-- Dans un chapitre, le niveau N+1 se débloque après le niveau N.
+- **23 chapitres**, **10 niveaux chacun**, soit **230 niveaux**.
+- Les chapitres IV à XXIII sont les vingt chapitres supplémentaires.
+- Chaque chapitre est débloqué par la victoire contre le boss du chapitre précédent.
+- Chaque niveau comporte une vague, des ennemis normaux ou élites et un boss au niveau 10.
+- Les niveaux multi-vagues restent réservés à une extension future.
+
+---
 
 ### 15.2 Les chapitres
 
-| Chapitre | Nom | Sous-titre | Royaume | Déblocage | Description |
-| --- | --- | --- | --- | --- | --- |
-| 1 (I) | Les Marches Solaires | Bastion de la Lumière | Lumière | Disponible au départ | Les terrasses de marbre et d’or surplombant les cascades ont sombré dans le silence. Dix étapes séparent le parvis du grand pont gardé par le Colosse d’Albâtre. |
-| 2 (II) | La Nef d’Éclipse | Cathédrale de Minuit | Obscurité | Terminer 1-10 | De l’autre côté du gouffre brillent les flèches d’améthyste et les cristaux saphir. Dix étapes à travers la cathédrale jusqu’au chœur de l’Archonte Noctis. |
-| 3 (III) | Le Cœur de la Brèche | Soleil Fendu | Brèche | Terminer 2-10 | Au croisement exact du jour et de la nuit, les deux armées s’unissent sous les anneaux armillaires. Dix épreuves mènent au trône où veillent ensemble le Colosse d’Albâtre et l’Archonte Noctis. |
+| Chapitre | Nom | Sous-titre | Royaume | Déblocage |
+| --- | --- | --- | --- | --- |
+| 1 (I) | Les Marches Solaires | Bastion de la Lumière | Lumière | Disponible au départ |
+| 2 (II) | La Nef d’Éclipse | Cathédrale de Minuit | Obscurité | Terminer 1-10 |
+| 3 (III) | Le Cœur de la Brèche | Soleil Fendu | Brèche | Terminer 2-10 |
+| 4 (IV) | Les Jardins d’Opale | Les racines de l’aube | Lumière | Terminer 3-10 |
+| 5 (V) | La Citadelle de Verre | Miroirs de l’aurore | Brèche | Terminer 4-10 |
+| 6 (VI) | Les Dunes d’Ambre | Le souffle des anciens | Lumière | Terminer 5-10 |
+| 7 (VII) | Le Sanctuaire des Marées | Le chant englouti | Brèche | Terminer 6-10 |
+| 8 (VIII) | La Forteresse d’Obsidienne | Le rempart sans lune | Obscurité | Terminer 7-10 |
+| 9 (IX) | Les Cimes d’Argent | Au-dessus des nuages | Lumière | Terminer 8-10 |
+| 10 (X) | Le Labyrinthe de Corail | Les spirales vivantes | Brèche | Terminer 9-10 |
+| 11 (XI) | La Nécropole Céleste | La mémoire des astres | Obscurité | Terminer 10-10 |
+| 12 (XII) | Les Forges du Crépuscule | Le métal et la braise | Obscurité | Terminer 11-10 |
+| 13 (XIII) | Le Palais des Tempêtes | La cour du tonnerre | Brèche | Terminer 12-10 |
+| 14 (XIV) | Les Racines du Néant | Sous le monde visible | Obscurité | Terminer 13-10 |
+| 15 (XV) | La Couronne de Givre | L’hiver éternel | Lumière | Terminer 14-10 |
+| 16 (XVI) | Le Désert des Échos | Les voix de sable | Brèche | Terminer 15-10 |
+| 17 (XVII) | La Cathédrale d’Astral | Les vitraux du cosmos | Lumière | Terminer 16-10 |
+| 18 (XVIII) | Les Îles Inversées | Le ciel sous les pieds | Brèche | Terminer 17-10 |
+| 19 (XIX) | Le Réacteur Solaire | Le cœur de la fournaise | Lumière | Terminer 18-10 |
+| 20 (XX) | Le Seuil de Minuit | L’heure sans étoiles | Obscurité | Terminer 19-10 |
+| 21 (XXI) | Le Jardin des Étoiles | La floraison céleste | Brèche | Terminer 20-10 |
+| 22 (XXII) | Le Cœur de la Faille | Le battement originel | Obscurité | Terminer 21-10 |
+| 23 (XXIII) | Le Trône de l’Aurore | La dernière constellation | Lumière | Terminer 22-10 |
+
+Les chapitres IV à XXIII utilisent dix étapes chacun, des compositions ennemies renforcées et un boss au niveau 10. La carte du Monde les répartit en pages de **8 + 8 + 7 chapitres**.
+
+---
 
 ### 15.3 Récompenses
 
@@ -915,8 +978,8 @@ Les statistiques indiquées sont celles **au niveau +0**. La colonne « Par nive
 - **Bonus première victoire** : ajouté une seule fois.
 - **Éclats rejouables** : gagnés aussi en farm.
 - **Bonus Éclats première victoire** : ajouté une seule fois.
-- **Équipement garanti** : uniquement à la première victoire.
-- Le butin aléatoire peut s’ajouter à ces récompenses.
+- **Équipement** : aucune distribution pendant la pause ; les anciennes colonnes de butin des tableaux détaillés sont conservées comme archives techniques.
+- Les récompenses actives sont l’Or, les Éclats, les clés Blitz éventuelles et les étoiles.
 
 ### 15.4 Chapitre I — Les Marches Solaires
 
@@ -997,8 +1060,8 @@ Les multiplicateurs propres à chaque niveau s’appliquent ensuite à ces valeu
 
 ### 17.1 Escouade et formation
 
-- **1 à 3 héros** peuvent être déployés.
-- Les positions **Arrière / Milieu / Avant** sont interchangeables et ont des effets réels :
+- **1 à 5 héros** peuvent être déployés sur cinq positions tactiques : deux Arrière, un Milieu et deux Avant.
+- Les positions sont interchangeables et ont des effets réels :
 
 | Position | Ciblage et effet mécanique |
 | --- | --- |
@@ -1009,7 +1072,7 @@ Les multiplicateurs propres à chaque niveau s’appliquent ensuite à ces valeu
 - Les pourcentages de ciblage se renormalisent entre les héros encore en vie : un héros seul à l’Arrière peut être attaqué, afin que le combat puisse toujours se terminer.
 - Les ennemis de mêlée ordinaires utilisent la répartition 0 / 30 / 70 ; les tireurs utilisent 55 / 30 / 15 (Arrière / Milieu / Avant) ; les assassins utilisent 75 / 25 / 0.
 - Les héros non déployés sont « au repos ».
-- Un 4ᵉ emplacement est affiché comme verrouillé pour le **Chapitre 10**, mais ce contenu n’est pas encore disponible.
+- Les deux Avant se partagent les 70 % de ciblage de mêlée ; les deux Arrière se partagent les 55 % de ciblage des tireurs et les 75 % des assassins. Les parts sont renormalisées entre les survivants.
 - Le combat est en temps réel, avec attaques automatiques et Ultimes déclenchés par le joueur ou l’AUTO.
 
 ### 17.2 Énergie et Ultimes
@@ -1069,40 +1132,41 @@ Le compteur de Résonances sert aussi à une quête.
 
 ### 18.1 Accès
 
-**HÉROS → 🌟 INVOCATION**. Le bouton **🌟 INVOCATION** de la barre supérieure ouvre le même onglet.
+Le portail **INVOCATION** du Hub ouvre la bannière « Les Deux Astres ». Il n’est plus nécessaire de passer par un ancien onglet de l’écran Héros.
 
 ### 18.2 Coûts et garanties
 
 | Action | Coût | Garantie |
 | --- | ---: | --- |
 | Invocation ×1 | 3 ✦ | Taux normaux |
-| Invocation ×10 | 25 ✦ | SSR minimum |
-| Première invocation ×10 | 25 ✦ | **Solenne UR garanti** |
+| Invocation ×10 | 25 ✦ | SSR ou mieux garanti sur le dernier tirage |
+| Première invocation ×10 | 25 ✦ | **Théra UR garantie** |
 
 ### 18.3 Taux et pool
 
 | Rareté | Taux global | Répartition dans la rareté | Récompense de doublon |
 | --- | --- | --- | --- |
 | R | 60 % | KAEL 100 % | +4 ✦ · +80 Or |
-| SR | 28 % | SÉRA 74.5 % · KAEL 25.5 % | +12 ✦ · +160 Or |
-| SSR | 10 % | VÉLIAN 50 % · ÉLYA 50 % | +40 ✦ · +420 Or |
-| UR | 2 % | SOLENNE 75 % · SÉRA 12 % · VÉLIAN 7 % · ÉLYA 6 % | +160 ✦ · +1 600 Or |
+| SR | 28 % | SÉRA 100 % | +12 ✦ · +160 Or |
+| SSR | 10 % | NAÉL 44 % · VÉLIAN 28 % · ÉLYA 28 % | +40 ✦ · +420 Or |
+| UR | 2 % | THÉRA 44 % · SOLENNE 36 % | +160 ✦ · +1 600 Or |
+
+Chaque héros n’apparaît qu’à sa rareté de collection : Naél est SSR et Théra UR.
 
 ### 18.4 Pity
 
 - **Pity SSR+ : 30** tirages sans SSR ou mieux.
 - **Pity UR : 50** tirages sans UR.
-- Au pity SSR, le tirage garantit au minimum un SSR, avec une chance d’UR.
+- Au pity SSR, le tirage garantit réellement au minimum un SSR, avec une chance d’UR.
 - Au pity UR, le tirage est forcément UR.
-- Les compteurs sont visibles dans l’onglet Invocation.
+- Les compteurs actuels sont visibles dans **Taux et héros du portail**.
 
 ### 18.5 Nouveaux héros et doublons
 
-- Kael et Solenne commencent verrouillés.
-- Un nouveau héros devient utilisable dans l’escouade après invocation.
+- Kael, Solenne, Naél et Théra commencent verrouillés.
+- Un nouveau héros devient utilisable dans l’escouade après invocation et prend automatiquement une place libre, jusqu’à cinq. Le bouton **+** de l’écran Héros permet aussi de déployer ou retirer chaque personnage.
 - Un doublon donne de l’Or et des Éclats selon sa rareté.
-- Si le doublon est d’une rareté supérieure à celle du héros possédé, sa rareté augmente gratuitement.
-- L’Éveil est alors plafonné selon la nouvelle rareté.
+- Les anciennes données de transcendance restent conservées, mais ne sont pas actives pendant la pause de l’Éveil.
 
 ---
 
@@ -1283,6 +1347,8 @@ Les coffres déjà ouverts sont enregistrés dans la sauvegarde.
 | **3** | Ultime d’Élya |
 | **4** | Ultime de Kael |
 | **5** | Ultime de Solenne |
+| **6** | Ultime de Naél |
+| **7** | Ultime de Théra |
 | **Espace** | Premier Ultime prêt |
 | **Entrée / Espace** | Avancer les dialogues |
 | **P** | Pause / reprendre |
@@ -1297,7 +1363,7 @@ Les coffres déjà ouverts sont enregistrés dans la sauvegarde.
 | --- | --- |
 | **Flèches haut/gauche** | Héros précédent, onglet Héros |
 | **Flèches bas/droite** | Héros suivant, onglet Héros |
-| **Échap** | Fermer une fenêtre ; revenir de l’Invocation vers les Héros ; sinon retourner au Hub |
+| **Échap** | Fermer une fenêtre ou revenir au Hub |
 
 ### 24.3 Campagne
 
@@ -1342,28 +1408,27 @@ Les coffres déjà ouverts sont enregistrés dans la sauvegarde.
 
 ## 26. Limites actuelles du contenu
 
-Cette section distingue clairement ce qui est jouable de ce qui reste une accroche future :
+Cette section distingue clairement ce qui est jouable de ce qui reste une donnée ou une accroche future :
 
-- La campagne contient **3 chapitres et 30 niveaux**. Les chapitres IV et suivants ne sont pas encore créés.
-- Le **4ᵉ slot d’escouade** est affiché comme verrouillé pour le Chapitre 10, mais il n’est pas encore déblocable dans le contenu actuel.
-- Le classement mondial utilise **5 000 bots locaux** : ce n’est pas encore un classement en ligne entre vrais joueurs.
+- La campagne contient **23 chapitres et 230 niveaux**, tous jouables avec déblocage séquentiel. Les niveaux multi-vagues ne sont pas actifs.
+- Les systèmes **Familiers**, **Éveil** et **Équipement** sont temporairement retirés de l’interface et du combat ; leurs données techniques et leur sauvegarde sont conservées.
+- Le classement mondial utilise **5 000 bots locaux** : ce n’est pas un classement en ligne entre vrais joueurs.
 - Le mode multijoueur/PvP n’est pas présent.
-- Les niveaux multi-vagues sont prévus pour plus tard ; les niveaux actuels ont une seule vague.
-- Kael et Solenne possèdent désormais leurs propres projectiles et animations signature : flèche de lumière perforante pour Kael, éclipse lunaire noire et couronnée pour Solenne.
-- Les 5 héros sont pleinement utilisables une fois débloqués, avec passifs, Ultimes, compétences secondaires, specs, skins et équipements.
+- Les sept héros sont utilisables une fois débloqués, avec passifs, compétences secondaires, Ultimes, Ultimes EX, spécialisations et skins.
+- Naél possède ses effets de braise et de météore ; Théra possède ses effets de marée et d’aurore. Kael et Solenne conservent leur flèche perforante et leur éclipse lunaire distinctes.
 
 ---
 
 ## ✅ Récapitulatif ultra-court
 
-- **5 héros** : 3 de départ + 2 à invoquer.
-- **Invocation** : R/SR/SSR/UR, pity 30/50, première ×10 avec Solenne UR.
-- **30 niveaux** : 3 chapitres, élites et boss.
-- **60 équipements**, **8 sets**, forge +10, affinité de royaume.
-- **100 rangs d’Éveil**, avec plafonds par rareté.
-- **10 spécialisations**, **15 skins**, **3 familiers**.
-- **12 quêtes**, **9 coffres d’étoiles**, coffre AFK 12 h, Blitz et auto-farm.
+- **7 héros** : 3 de départ + 4 à invoquer.
+- **Escouade de 1 à 5 héros**, cinq positions tactiques et Résonances.
+- **Invocation « Les Deux Astres »** : R/SR/SSR/UR, pity 30/50, première ×10 avec Théra UR.
+- **230 niveaux** : 23 chapitres, élites et boss.
+- **14 spécialisations**, **19 skins**, stats avancées et Ultimes EX.
+- **Familiers, Éveil et Équipement en pause**, données conservées.
+- **10 quêtes actives**, **9 coffres d’étoiles**, coffre AFK 12 h, Blitz et auto-farm.
 - **5 000 bots** au classement mondial.
-- **Codex intégré** et cette fiche complète pour consulter tout le contenu.
+- **Codex intégré** et cette fiche complète pour consulter le contenu et les archives techniques.
 
 *Fin de la fiche — Cité du Soleil Fendu.*

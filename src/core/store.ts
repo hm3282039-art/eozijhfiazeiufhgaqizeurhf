@@ -89,11 +89,12 @@ import {
   type SummonPullResult,
 } from '../data/summonData';
 import { computeWorldStanding, type WorldStanding } from '../data/worldRankingData';
+import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from './featureFlags';
 
 const SAVE_KEY = 'cite_soleil_fendu_save_v1';
-const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne'];
+const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera'];
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'helm', 'armor', 'relic'];
-const DEFAULT_SQUAD_ORDER: FormationOrder = ['elya', 'velian', 'sera']; // [back, mid, front]
+const DEFAULT_SQUAD_ORDER: FormationOrder = ['elya', 'sera', 'velian', 'kael', 'solenne']; // [back-left, back-right, mid, front-left, front-right]
 export const MAX_BLITZ_KEYS = 15;
 export const BLITZ_REGEN_MS = 15 * 60 * 1000; // +1 key every 15 minutes
 
@@ -116,6 +117,8 @@ function createDefaultSave(): PlayerSave {
       elya: 1,
       kael: 1,
       solenne: 1,
+      nael: 1,
+      thera: 1,
     },
     heroUltiLevels: {
       sera: 1,
@@ -123,6 +126,8 @@ function createDefaultSave(): PlayerSave {
       elya: 1,
       kael: 1,
       solenne: 1,
+      nael: 1,
+      thera: 1,
     },
     heroRarities: { ...HERO_BASE_RARITY },
     heroAwakenings: {
@@ -131,6 +136,8 @@ function createDefaultSave(): PlayerSave {
       elya: 0,
       kael: 0,
       solenne: 0,
+      nael: 0,
+      thera: 0,
     },
     heroSpecs: {
       sera: null,
@@ -138,6 +145,8 @@ function createDefaultSave(): PlayerSave {
       elya: null,
       kael: null,
       solenne: null,
+      nael: null,
+      thera: null,
     },
     heroSkins: {
       sera: 'default',
@@ -145,6 +154,8 @@ function createDefaultSave(): PlayerSave {
       elya: 'default',
       kael: 'default',
       solenne: 'default',
+      nael: 'default',
+      thera: 'default',
     },
     unlockedSkins: ['default'],
     activeSquad: ['sera', 'velian', 'elya'],
@@ -658,7 +669,7 @@ class PlayerStore {
     return true;
   }
 
-  /** #091 Active squad composition (1..3 deployed heroes; 4th slot unlocks at Ch. 10). New heroes must be summoned first. */
+  /** Active squad composition (1..5 deployed heroes). New heroes must be summoned first. */
   public getActiveSquad(): HeroId[] {
     const unlocked = new Set(this.getUnlockedHeroes());
     const list = this.data.activeSquad.filter(
@@ -692,9 +703,9 @@ class PlayerStore {
       if (cur.length <= 1) return false; // Must keep at least 1 hero active
       this.data = { ...this.data, activeSquad: cur.filter((h) => h !== id) };
     } else {
-      if (cur.length >= 3) return false;
+      if (cur.length >= MAX_SQUAD_SIZE) return false;
       const nextSquad = [...cur, id];
-      const nextOrder = [...this.data.squadOrder] as FormationOrder;
+      const nextOrder = completeFormation(this.data.squadOrder, cur);
       if (!nextOrder.includes(id)) {
         // Replace a benched hero's formation slot with the newly deployed hero.
         const replaceIdx = nextOrder.findIndex((hid) => !nextSquad.includes(hid));
@@ -760,7 +771,7 @@ class PlayerStore {
   } {
     const fromLevel = this.getHeroLevel(id);
     const fromUlti = this.getHeroUltiLevel(id);
-    const fromAwakening = this.getHeroAwakening(id);
+    const fromAwakening = FEATURE_FLAGS.awakening ? this.getHeroAwakening(id) : 0;
     const curRarity = this.getHeroRarity(id);
     const baseRarity = HERO_BASE_RARITY[id];
 
@@ -770,16 +781,20 @@ class PlayerStore {
     let ultiShards = 0;
     for (let u = 1; u < fromUlti; u++) ultiShards += getUltiUpgradeCost(u);
 
-    const awkSpent = getTotalAwakeningSpent(fromAwakening);
-    const promoSpent = getTotalPromotionSpent(baseRarity, curRarity);
+    const awkSpent = FEATURE_FLAGS.awakening
+      ? getTotalAwakeningSpent(fromAwakening)
+      : { gold: 0, shards: 0 };
+    const promoSpent = FEATURE_FLAGS.awakening
+      ? getTotalPromotionSpent(baseRarity, curRarity)
+      : { gold: 0, shards: 0 };
 
     const totalGold = levelGold + awkSpent.gold + promoSpent.gold;
     const totalShards = ultiShards + awkSpent.shards + promoSpent.shards;
     const hasAnything =
       fromLevel > 1 ||
       fromUlti > 1 ||
-      fromAwakening > 0 ||
-      curRarity !== baseRarity ||
+      (FEATURE_FLAGS.awakening && fromAwakening > 0) ||
+      (FEATURE_FLAGS.awakening && curRarity !== baseRarity) ||
       this.data.heroSpecs[id] !== null;
 
     return {
@@ -822,9 +837,9 @@ class PlayerStore {
       HERO_MAP[id],
       this.getHeroLevel(id),
       this.getHeroUltiLevel(id),
-      this.getHeroEquippedList(id),
+      FEATURE_FLAGS.equipment ? this.getHeroEquippedList(id) : [],
       this.getHeroRarity(id),
-      this.getHeroAwakening(id),
+      FEATURE_FLAGS.awakening ? this.getHeroAwakening(id) : 0,
       this.data.heroSpecs[id] ?? null,
       this.getHeroSkinAtkBonusPct(id),
     );
@@ -853,13 +868,19 @@ class PlayerStore {
   }
 
   public getSquadOrder(): FormationOrder {
-    return [...this.data.squadOrder] as FormationOrder;
+    return completeFormation(this.data.squadOrder, this.getActiveSquad());
   }
 
   /** Swaps two positions (0 = back, 1 = mid, 2 = front) in the active squad formation (#016). */
   public swapFormation(idxA: number, idxB: number): boolean {
-    if (idxA === idxB || idxA < 0 || idxA > 2 || idxB < 0 || idxB > 2) return false;
-    const next: FormationOrder = [...this.data.squadOrder] as FormationOrder;
+    if (
+      idxA === idxB ||
+      idxA < 0 ||
+      idxA >= MAX_SQUAD_SIZE ||
+      idxB < 0 ||
+      idxB >= MAX_SQUAD_SIZE
+    ) return false;
+    const next: FormationOrder = this.getSquadOrder();
     const tmp = next[idxA];
     next[idxA] = next[idxB];
     next[idxB] = tmp;
@@ -916,7 +937,7 @@ class PlayerStore {
     const drops: LootedGearEntry[] = [];
     const added: OwnedEquipment[] = [];
 
-    for (let i = 0; i < runs; i++) {
+    for (let i = 0; i < runs && FEATURE_FLAGS.equipment; i++) {
       const bonusDef = rollStageBonusDrop(chapterNumber, stage.isBoss, stage.isElite);
       if (bonusDef) {
         const uid = makeUid(`blitz_${stage.id}`, bonusDef.id);
@@ -1014,6 +1035,8 @@ class PlayerStore {
       elya: { ...this.data.equipped.elya },
       kael: { ...this.data.equipped.kael },
       solenne: { ...this.data.equipped.solenne },
+      nael: { ...this.data.equipped.nael },
+      thera: { ...this.data.equipped.thera },
     };
 
     nextEquipped[heroId][slot] = uid;
@@ -1201,8 +1224,9 @@ class PlayerStore {
     const added: OwnedEquipment[] = [];
 
     // Combat equipment is always rolled randomly — no guaranteed first-clear item.
-    const bonusDef =
-      preRolledBonusDrop !== undefined
+    const bonusDef = !FEATURE_FLAGS.equipment
+      ? null
+      : preRolledBonusDrop !== undefined
         ? preRolledBonusDrop
         : rollStageBonusDrop(chapterNumber, stage.isBoss, stage.isElite);
     if (bonusDef) {
@@ -1381,6 +1405,8 @@ class PlayerStore {
             elya: sanitizeHeroSlots(parsed.equipped?.elya, uidSet),
             kael: sanitizeHeroSlots(parsed.equipped?.kael, uidSet),
             solenne: sanitizeHeroSlots(parsed.equipped?.solenne, uidSet),
+            nael: sanitizeHeroSlots(parsed.equipped?.nael, uidSet),
+            thera: sanitizeHeroSlots(parsed.equipped?.thera, uidSet),
           }
         : starter.equipped;
 
@@ -1457,6 +1483,8 @@ class PlayerStore {
         elya: sanitizeRarity(parsed.heroRarities?.elya, HERO_BASE_RARITY.elya),
         kael: sanitizeRarity(parsed.heroRarities?.kael, HERO_BASE_RARITY.kael),
         solenne: sanitizeRarity(parsed.heroRarities?.solenne, HERO_BASE_RARITY.solenne),
+        nael: sanitizeRarity(parsed.heroRarities?.nael, HERO_BASE_RARITY.nael),
+        thera: sanitizeRarity(parsed.heroRarities?.thera, HERO_BASE_RARITY.thera),
       };
 
       const heroAwakenings: Record<HeroId, number> = {
@@ -1465,6 +1493,8 @@ class PlayerStore {
         elya: clampAwakeningForRarity(parsed.heroAwakenings?.elya ?? 0, heroRarities.elya),
         kael: clampAwakeningForRarity(parsed.heroAwakenings?.kael ?? 0, heroRarities.kael),
         solenne: clampAwakeningForRarity(parsed.heroAwakenings?.solenne ?? 0, heroRarities.solenne),
+        nael: clampAwakeningForRarity(parsed.heroAwakenings?.nael ?? 0, heroRarities.nael),
+        thera: clampAwakeningForRarity(parsed.heroAwakenings?.thera ?? 0, heroRarities.thera),
       };
 
       const sanitizeSpec = (hid: HeroId, raw: unknown): HeroSpecId | null => {
@@ -1539,7 +1569,7 @@ class PlayerStore {
           )
         : [];
       const activeSquad: HeroId[] =
-        rawActiveSquad.length > 0 ? rawActiveSquad.slice(0, 3) : ['sera', 'velian', 'elya'];
+        rawActiveSquad.length > 0 ? rawActiveSquad.slice(0, MAX_SQUAD_SIZE) : ['sera', 'velian', 'elya'];
 
       return {
         gold:
@@ -1558,6 +1588,8 @@ class PlayerStore {
           elya: clampLevel(parsed.heroLevels?.elya),
           kael: clampLevel(parsed.heroLevels?.kael),
           solenne: clampLevel(parsed.heroLevels?.solenne),
+          nael: clampLevel(parsed.heroLevels?.nael),
+          thera: clampLevel(parsed.heroLevels?.thera),
         },
         heroUltiLevels: {
           sera: clampUltiLevel(parsed.heroUltiLevels?.sera ?? 1),
@@ -1565,6 +1597,8 @@ class PlayerStore {
           elya: clampUltiLevel(parsed.heroUltiLevels?.elya ?? 1),
           kael: clampUltiLevel(parsed.heroUltiLevels?.kael ?? 1),
           solenne: clampUltiLevel(parsed.heroUltiLevels?.solenne ?? 1),
+          nael: clampUltiLevel(parsed.heroUltiLevels?.nael ?? 1),
+          thera: clampUltiLevel(parsed.heroUltiLevels?.thera ?? 1),
         },
         heroRarities,
         heroAwakenings,
@@ -1574,6 +1608,8 @@ class PlayerStore {
           elya: sanitizeSpec('elya', parsed.heroSpecs?.elya),
           kael: sanitizeSpec('kael', parsed.heroSpecs?.kael),
           solenne: sanitizeSpec('solenne', parsed.heroSpecs?.solenne),
+          nael: sanitizeSpec('nael', parsed.heroSpecs?.nael),
+          thera: sanitizeSpec('thera', parsed.heroSpecs?.thera),
         },
         heroSkins: {
           sera: sanitizeSkin('sera', parsed.heroSkins?.sera),
@@ -1581,6 +1617,8 @@ class PlayerStore {
           elya: sanitizeSkin('elya', parsed.heroSkins?.elya),
           kael: sanitizeSkin('kael', parsed.heroSkins?.kael),
           solenne: sanitizeSkin('solenne', parsed.heroSkins?.solenne),
+          nael: sanitizeSkin('nael', parsed.heroSkins?.nael),
+          thera: sanitizeSkin('thera', parsed.heroSkins?.thera),
         },
         unlockedSkins: Array.from(unlockedSkinsSet),
         activeSquad,
@@ -1671,9 +1709,9 @@ class PlayerStore {
     const st = this.getHeroStats(id);
     if (this.data.gold >= st.upgradeCost) return true;
     if (this.canUpgradeHeroUlti(id)) return true;
-    if (this.canAwakenHero(id)) return true;
-    if (this.canPromoteHeroRarity(id)) return true;
-    if (this.heroHasAnyBetterGear(id)) return true;
+    if (FEATURE_FLAGS.awakening && this.canAwakenHero(id)) return true;
+    if (FEATURE_FLAGS.awakening && this.canPromoteHeroRarity(id)) return true;
+    if (FEATURE_FLAGS.equipment && this.heroHasAnyBetterGear(id)) return true;
     return false;
   }
 
@@ -1738,8 +1776,10 @@ class PlayerStore {
       if (rarity === 'ssr' || rarity === 'ur') gotSsrOrBetter = true;
 
       const forceBannerUr =
-        isFirstTen && rarity === 'ur' && !pulls.some((p) => p.heroId === 'solenne');
-      const heroId = forceBannerUr ? 'solenne' : pickSummonHero(rarity, Math.random());
+        isFirstTen &&
+        rarity === 'ur' &&
+        !pulls.some((p) => p.heroId === 'thera' && p.rarity === 'ur');
+      const heroId = forceBannerUr ? 'thera' : pickSummonHero(rarity, Math.random());
       const isNew = !unlockedSet.has(heroId);
       const meta = summonRarityMeta(rarity);
       let dupShards = 0;
@@ -1787,6 +1827,14 @@ class PlayerStore {
       heroAwakenings[id] = clampAwakeningForRarity(heroAwakenings[id] ?? 0, heroRarities[id]);
     }
 
+    // Les nouveaux héros remplissent automatiquement les places libres (5 max).
+    const nextActiveSquad = this.getActiveSquad();
+    for (const id of newHeroes) {
+      if (nextActiveSquad.length >= MAX_SQUAD_SIZE) break;
+      if (!nextActiveSquad.includes(id)) nextActiveSquad.push(id);
+    }
+    const nextSquadOrder = completeFormation(this.data.squadOrder, nextActiveSquad);
+
     this.data = {
       ...this.data,
       astralShards: this.data.astralShards - shardCost + totalShardsGained,
@@ -1794,6 +1842,8 @@ class PlayerStore {
       heroRarities,
       heroAwakenings,
       unlockedHeroes: HERO_IDS.filter((id) => unlockedSet.has(id)),
+      activeSquad: nextActiveSquad,
+      squadOrder: nextSquadOrder,
       summonPity: Math.min(SUMMON_PITY_SSR, pity),
       summonPityUr: Math.min(SUMMON_PITY_UR, pityUr),
       totalSummons: this.data.totalSummons + count,
@@ -1827,7 +1877,7 @@ class PlayerStore {
     const chapterNum = Math.min(3, 1 + Math.floor(this.data.clearedStages.length / 10));
     const added: OwnedEquipment[] = [];
     const gearDrops: EquipmentDefinition[] = [];
-    for (let i = 0; i < snap.bonusGearCount; i++) {
+    for (let i = 0; FEATURE_FLAGS.equipment && i < snap.bonusGearCount; i++) {
       const def = rollChestEquipment(chapterNum >= 2 && i === 0 ? 'astral' : 'gold');
       added.push({ uid: makeUid('afk', def.id), defId: def.id, level: 0 });
       gearDrops.push(def);
@@ -1861,15 +1911,19 @@ class PlayerStore {
     if (!wasFree && this.data.gold < cost) {
       return { ok: false, wasFree: false, goldSpent: 0, goldGained: 0, shardsGained: 0, gearDrop: null };
     }
-    const gearDrop = rollChestEquipment(this.data.clearedStages.length >= 10 ? 'astral' : 'gold');
-    const newItem: OwnedEquipment = { uid: makeUid('fastafk', gearDrop.id), defId: gearDrop.id, level: 0 };
+    const gearDrop = FEATURE_FLAGS.equipment
+      ? rollChestEquipment(this.data.clearedStages.length >= 10 ? 'astral' : 'gold')
+      : null;
+    const newItem: OwnedEquipment | null = gearDrop
+      ? { uid: makeUid('fastafk', gearDrop.id), defId: gearDrop.id, level: 0 }
+      : null;
 
     this.data = {
       ...this.data,
       gold: this.data.gold - cost + snap.fastGoldReward,
       astralShards: this.data.astralShards + snap.fastShardsReward,
       lastFastAfkDay: wasFree ? getTodayDayKey(now) : this.data.lastFastAfkDay,
-      inventory: [...this.data.inventory, newItem],
+      inventory: newItem ? [...this.data.inventory, newItem] : this.data.inventory,
       lifetimeAfkClaims: this.data.lifetimeAfkClaims + 1,
     };
     this.persist();
@@ -1917,7 +1971,7 @@ class PlayerStore {
     if (this.getChapterStars(chest.chapterId) < chest.starsRequired) {
       return { ok: false, gold: 0, shards: 0, blitzKeys: 0, gear: null };
     }
-    const gearDef = chest.gearId ? (EQUIPMENT_MAP[chest.gearId] ?? null) : null;
+    const gearDef = FEATURE_FLAGS.equipment && chest.gearId ? (EQUIPMENT_MAP[chest.gearId] ?? null) : null;
     const nextInv = gearDef
       ? [...this.data.inventory, { uid: makeUid(`star_${chestId}`, gearDef.id), defId: gearDef.id, level: 0 }]
       : this.data.inventory;
@@ -1943,7 +1997,7 @@ class PlayerStore {
 
   /** Progression quests & achievements */
   public getQuestProgressList(): QuestProgressItem[] {
-    return PROGRESSION_QUESTS.map((def) => {
+    return getActiveProgressionQuests().map((def) => {
       const raw = Math.max(0, def.getCurrent(this.data));
       const current = Math.min(def.target, raw);
       const completed = raw >= def.target;
@@ -1965,7 +2019,7 @@ class PlayerStore {
   }
 
   public getClaimableQuestCount(): number {
-    return PROGRESSION_QUESTS.filter(
+    return getActiveProgressionQuests().filter(
       (q) => !this.data.claimedQuests.includes(q.id) && q.getCurrent(this.data) >= q.target,
     ).length;
   }
@@ -1981,7 +2035,7 @@ class PlayerStore {
     if (!q || this.data.claimedQuests.includes(questId) || q.getCurrent(this.data) < q.target) {
       return { ok: false, gold: 0, shards: 0, blitzKeys: 0, gear: null };
     }
-    const gearDef = q.rewardGearId ? (EQUIPMENT_MAP[q.rewardGearId] ?? null) : null;
+    const gearDef = FEATURE_FLAGS.equipment && q.rewardGearId ? (EQUIPMENT_MAP[q.rewardGearId] ?? null) : null;
     const blitz = q.rewardBlitzKeys ?? 0;
     const nextInv = gearDef
       ? [...this.data.inventory, { uid: makeUid(`quest_${q.id}`, gearDef.id), defId: gearDef.id, level: 0 }]
@@ -2007,7 +2061,7 @@ class PlayerStore {
     blitzKeys: number;
     gears: EquipmentDefinition[];
   } {
-    const ready = PROGRESSION_QUESTS.filter(
+    const ready = getActiveProgressionQuests().filter(
       (q) => !this.data.claimedQuests.includes(q.id) && q.getCurrent(this.data) >= q.target,
     );
     if (ready.length === 0) return { count: 0, gold: 0, shards: 0, blitzKeys: 0, gears: [] };
@@ -2024,7 +2078,7 @@ class PlayerStore {
       shards += q.rewardShards;
       blitzKeys += q.rewardBlitzKeys ?? 0;
       newlyClaimed.push(q.id);
-      if (q.rewardGearId && EQUIPMENT_MAP[q.rewardGearId]) {
+      if (FEATURE_FLAGS.equipment && q.rewardGearId && EQUIPMENT_MAP[q.rewardGearId]) {
         const g = EQUIPMENT_MAP[q.rewardGearId];
         gears.push(g);
         added.push({ uid: makeUid(`quest_${q.id}`, g.id), defId: g.id, level: 0 });
@@ -2071,17 +2125,47 @@ class PlayerStore {
   }
 }
 
+/** Quests tied to a paused system stay saved but leave the visible rotation. */
+function getActiveProgressionQuests() {
+  return PROGRESSION_QUESTS.filter(
+    (q) =>
+      (FEATURE_FLAGS.equipment || q.id !== 'q_forge_1') &&
+      (FEATURE_FLAGS.awakening || q.id !== 'q_awk_3'),
+  );
+}
+
 function sanitizeFormation(raw: unknown): FormationOrder {
-  if (Array.isArray(raw) && raw.length === 3) {
-    const valid = raw.filter(
-      (id): id is HeroId =>
-        id === 'sera' || id === 'velian' || id === 'elya' || id === 'kael' || id === 'solenne',
-    );
-    if (valid.length === 3 && new Set(valid).size === 3) {
-      return [valid[0], valid[1], valid[2]];
-    }
-  }
-  return [...DEFAULT_SQUAD_ORDER] as FormationOrder;
+  return completeFormation(raw, []);
+}
+
+/** Builds a five-slot formation while keeping every active hero on the board. */
+function completeFormation(raw: unknown, active: readonly HeroId[]): FormationOrder {
+  const source = Array.isArray(raw)
+    ? raw.filter(
+        (id): id is HeroId =>
+          id === 'sera' ||
+          id === 'velian' ||
+          id === 'elya' ||
+          id === 'kael' ||
+          id === 'solenne' ||
+          id === 'nael' ||
+          id === 'thera',
+      )
+    : [];
+  const uniqueSource = [...new Set(source)];
+  const activeSet = new Set(active);
+  const activeMissing = active.some((id) => !uniqueSource.includes(id));
+  const seed = activeMissing ? [...active, ...uniqueSource] : uniqueSource;
+  const out: HeroId[] = [];
+  const add = (id: HeroId) => {
+    if (out.length >= MAX_SQUAD_SIZE || out.includes(id)) return;
+    out.push(id);
+  };
+  for (const id of seed) add(id);
+  for (const id of activeSet) add(id);
+  for (const id of DEFAULT_SQUAD_ORDER) add(id);
+  for (const id of HERO_IDS) add(id);
+  return [out[0], out[1], out[2], out[3], out[4]];
 }
 
 function sanitizeHeroSlots(

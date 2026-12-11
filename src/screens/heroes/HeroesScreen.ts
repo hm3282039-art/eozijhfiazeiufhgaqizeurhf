@@ -9,14 +9,11 @@ import { HEROES, HERO_MAP } from '../../data/heroesData';
 import { type ChestKind } from '../../data/equipmentData';
 import { MAX_ULTI_LEVEL, computeUltiMetrics, formatUltiStatLines } from '../../data/ultiScaling';
 import { playerStore } from '../../core/store';
+import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
 import { AmbientParticleLayer } from '../../core/ambientCanvas';
 import { buildDarkOrbitSvg, buildLightOrbitSvg } from '../../hub/components/buttonOrnaments';
-import {
-  renderGearInspectorHtml,
-  renderStageGearSlots,
-  type ChestRevealState,
-} from './heroGearPanel';
+import { type ChestRevealState } from './heroGearPanel';
 import { buildHeroPedestalSvg } from './heroPedestalSvg';
 import { renderSquadCompareModalHtml } from './squadCompareModal';
 import { renderHeroAwakeningPaneHtml } from './heroAwakeningPanel';
@@ -26,7 +23,6 @@ import {
 } from './squadComposeModal';
 import { renderHeroResetModalHtml } from './heroResetModal';
 import {
-  FAMILIAR_MAP,
   HERO_PASSIVES,
   HERO_RARITY_META,
   describeAwakening,
@@ -47,9 +43,9 @@ type HeroesScreenMode = 'heroes' | 'summon';
 
 /**
  * Hero Sanctuary screen ("HÉROS") — stands each HD pixel-art hero over the
- * mirrored dais of the Split-Sun Observatory, flanked by 4 interactive equipment slots,
+ * mirrored dais of the Split-Sun Observatory,
  * with dedicated tabs for Basic Level Upgrade (OR), Ultimate Rank Upgrade (Éclats Astraux),
- * and Equipment Forge / Inventory.
+ * specializations and skins.
  */
 export class HeroesScreen implements ScreenController {
   private readonly navigate: (next: ScreenRoute) => void;
@@ -78,7 +74,13 @@ export class HeroesScreen implements ScreenController {
   ) {
     this.navigate = navigate;
     this.selectedId = initialHeroId ?? 'sera';
-    this.activeTab = initialTab ?? 'hero';
+    const requestedTab = initialTab ?? 'hero';
+    this.activeTab =
+      !FEATURE_FLAGS.equipment && requestedTab === 'gear'
+        ? 'hero'
+        : !FEATURE_FLAGS.awakening && requestedTab === 'awaken'
+          ? 'hero'
+          : requestedTab;
     this.activeSlot = initialSlot ?? 'weapon';
 
     this.onKeyDownBound = (ev: KeyboardEvent) => {
@@ -174,7 +176,7 @@ export class HeroesScreen implements ScreenController {
             <span class="rpg-shard-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="shards">0</span>
           </div>
-          <div class="rpg-gold-pill" title="Or disponible — niveaux & forge d’équipement">
+          <div class="rpg-gold-pill" title="Or disponible — niveaux des héros">
             <span class="rpg-gold-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="gold">0</span>
           </div>
@@ -184,18 +186,15 @@ export class HeroesScreen implements ScreenController {
       <main class="heroes-layout" data-role="heroes-main">
         <!-- Left Roster Rail -->
         <aside class="heroes-roster" aria-label="Escouade">
-          <div class="heroes-roster-head">ESCOUADE ACTIVE · 3/3</div>
+          <div class="heroes-roster-head">ESCOUADE ACTIVE · 5/5</div>
           <div class="heroes-roster-list" data-role="roster"></div>
         </aside>
 
-        <!-- Center Artwork Showcase with 4 live Equipment Slots -->
+        <!-- Center Artwork Showcase -->
         <section class="heroes-showcase" aria-live="polite">
           <div class="heroes-orbit-wrap" data-role="orbit"></div>
 
-          <div class="stage-gear-col is-left" data-role="gear-col-left" aria-label="Équipements gauche"></div>
-
           <div class="heroes-portrait-stage" data-role="stage">
-            <button type="button" class="hero-stage-familiar is-hidden" data-role="stage-familiar" title="Familier d’escouade actif — cliquer pour changer"></button>
             <div class="heroes-portrait-frame" data-role="portrait-btn" title="Cliquer pour animer l’attaque">
               <div class="hero-runic-pedestal" data-role="pedestal" aria-hidden="true"></div>
               <img class="hero-main-sprite" data-role="hero-img" alt="" draggable="false" />
@@ -209,7 +208,6 @@ export class HeroesScreen implements ScreenController {
                 <span class="hero-spec-badge is-hidden" data-role="hero-spec-badge"></span>
               </div>
               <h2 class="heroes-name" data-role="hero-name"></h2>
-              <div class="heroes-awk-row" data-role="hero-awk-stars"></div>
               <p class="heroes-subtitle" data-role="hero-sub"></p>
               <div class="hero-lock-banner is-hidden" data-role="hero-lock-banner">🔒 HÉROS VERROUILLÉ — INVOQUE-LE DANS 🌟 INVOCATION</div>
               <div class="hero-preview-row">
@@ -219,8 +217,6 @@ export class HeroesScreen implements ScreenController {
               </div>
             </div>
           </div>
-
-          <div class="stage-gear-col is-right" data-role="gear-col-right" aria-label="Équipements droite"></div>
         </section>
 
         <!-- Right Sculpted Inspector Panel with 3 Tabs -->
@@ -233,6 +229,9 @@ export class HeroesScreen implements ScreenController {
                 <span class="inspector-ulti-chip" data-role="hero-ulti-rank">R.1</span>
               </div>
               <div class="inspector-role" data-role="hero-role"></div>
+              <button type="button" class="hero-squad-toggle" data-role="toggle-squad">
+                + DÉPLOYER DANS L’ESCOUADE
+              </button>
             </div>
             <div class="inspector-power">
               <span class="inspector-power-lbl">PUISSANCE</span>
@@ -250,12 +249,7 @@ export class HeroesScreen implements ScreenController {
               <span class="insp-tab-dot is-shard is-hidden" data-role="dot-ulti" title="Amélioration disponible"></span>
             </button>
             <button type="button" class="insp-tab" role="tab" data-tab="awaken">
-              <span>ÉVEIL</span>
-              <span class="insp-tab-dot is-awk is-hidden" data-role="dot-awaken" title="Éveil ou transcendance disponible"></span>
-            </button>
-            <button type="button" class="insp-tab" role="tab" data-tab="gear">
-              <span>ÉQUIP.</span>
-              <span class="insp-tab-dot is-gear is-hidden" data-role="dot-gear" title="Meilleur équipement disponible"></span>
+              <span>PROFIL</span>
             </button>
           </nav>
 
@@ -268,8 +262,6 @@ export class HeroesScreen implements ScreenController {
             <div class="hero-passive-card" data-role="passive-card"></div>
 
             <div class="inspector-divider"></div>
-
-            <div class="hero-gear-summary" data-role="gear-summary"></div>
 
             <p class="inspector-lore" data-role="hero-lore"></p>
 
@@ -322,7 +314,7 @@ export class HeroesScreen implements ScreenController {
             </button>
 
             <button type="button" class="rpg-cta-btn is-shard-cta" data-role="upgrade-ulti-btn">
-              <span class="rpg-cta-main" data-role="upgrade-ulti-label">ÉVEILLER RANG 2</span>
+              <span class="rpg-cta-main" data-role="upgrade-ulti-label">AMÉLIORER RANG 2</span>
               <span class="rpg-cta-cost" data-role="upgrade-ulti-cost">10 ✦</span>
             </button>
           </div>
@@ -330,8 +322,6 @@ export class HeroesScreen implements ScreenController {
           <!-- TAB 3: Awakening 1..100 (#090), Rarity (#094), Spec LV.30 (#095), Skins (#093) -->
           <div class="insp-pane is-hidden" data-pane="awaken" data-role="awaken-pane"></div>
 
-          <!-- TAB 4: 4 Equipment Slots + Forge + Inventory -->
-          <div class="insp-pane is-hidden" data-pane="gear" data-role="gear-pane"></div>
         </section>
       </main>
 
@@ -383,6 +373,9 @@ export class HeroesScreen implements ScreenController {
     el.querySelector('[data-role="reset-hero-btn"]')?.addEventListener('click', () => {
       this.openHeroResetModal();
     });
+    el.querySelector('[data-role="toggle-squad"]')?.addEventListener('click', () => {
+      this.toggleSelectedSquadHero();
+    });
     el.querySelector('[data-role="hub-cycle"]')?.addEventListener('click', () => {
       playerStore.toggleHubRealTimeTint();
       sfx.playClick();
@@ -398,7 +391,7 @@ export class HeroesScreen implements ScreenController {
       });
     });
 
-    // Delegated click handler for stage gear slots & inspector gear actions
+    // Delegated click handler for inspector actions
     el.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement | null;
       if (!target) return;
@@ -1018,6 +1011,9 @@ export class HeroesScreen implements ScreenController {
 
     for (const hero of HEROES) {
       const locked = !playerStore.isHeroUnlocked(hero.id);
+      const row = document.createElement('div');
+      row.className = 'roster-row';
+
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `roster-card realm-${hero.realm}${locked ? ' is-locked' : ''}`;
@@ -1046,8 +1042,58 @@ export class HeroesScreen implements ScreenController {
           this.showHeroToast(`🔒 ${hero.name} est verrouillé — invoque-le dans 🌟 INVOCATION !`);
         }
       });
-      list.appendChild(card);
+
+      const deploy = document.createElement('button');
+      deploy.type = 'button';
+      deploy.className = 'roster-deploy-btn';
+      deploy.dataset.rdeploy = hero.id;
+      deploy.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        this.toggleSquadHero(hero.id);
+      });
+
+      row.append(card, deploy);
+      list.appendChild(row);
     }
+  }
+
+  private toggleSelectedSquadHero(): void {
+    this.toggleSquadHero(this.selectedId);
+  }
+
+  private toggleSquadHero(id: HeroId): void {
+    this.selectedId = id;
+    if (!playerStore.isHeroUnlocked(id)) {
+      sfx.playLocked();
+      this.showHeroToast(`🔒 ${HERO_MAP[id].name} est verrouillé — invoque-le dans 🌟 INVOCATION !`);
+      this.syncView(true);
+      return;
+    }
+
+    const active = playerStore.getActiveSquad();
+    const deployed = active.includes(id);
+    if (deployed && active.length <= 1) {
+      sfx.playLocked();
+      this.showHeroToast('Au moins un héros doit rester dans l’escouade.');
+      this.syncView(true);
+      return;
+    }
+    if (!deployed && active.length >= MAX_SQUAD_SIZE) {
+      sfx.playLocked();
+      this.showHeroToast('Escouade complète : retire un héros avec − avant d’en ajouter un autre.');
+      this.syncView(true);
+      return;
+    }
+
+    if (playerStore.toggleHeroInSquad(id)) {
+      sfx.playEquip();
+      this.showHeroToast(
+        deployed
+          ? `${HERO_MAP[id].name} retourne en réserve.`
+          : `${HERO_MAP[id].name} rejoint l’escouade (${Math.min(MAX_SQUAD_SIZE, active.length + 1)}/${MAX_SQUAD_SIZE}).`,
+      );
+    }
+    this.syncView(true);
   }
 
   private syncView(animatePortrait = false): void {
@@ -1080,9 +1126,11 @@ export class HeroesScreen implements ScreenController {
     });
 
     const anyBetterGearSquad =
-      playerStore.heroHasAnyBetterGear('sera') ||
-      playerStore.heroHasAnyBetterGear('velian') ||
-      playerStore.heroHasAnyBetterGear('elya');
+      FEATURE_FLAGS.equipment && (
+        playerStore.heroHasAnyBetterGear('sera') ||
+        playerStore.heroHasAnyBetterGear('velian') ||
+        playerStore.heroHasAnyBetterGear('elya')
+      );
     el.querySelector('[data-role="auto-equip-squad"]')?.classList.toggle(
       'is-pulse',
       anyBetterGearSquad,
@@ -1095,13 +1143,13 @@ export class HeroesScreen implements ScreenController {
 
     const activeSquadSet = new Set(playerStore.getActiveSquad());
     const rosterHead = el.querySelector('.heroes-roster-head');
-    if (rosterHead) rosterHead.textContent = `ESCOUADE ACTIVE · ${activeSquadSet.size}/3`;
+    if (rosterHead) rosterHead.textContent = `ESCOUADE ACTIVE · ${activeSquadSet.size}/${MAX_SQUAD_SIZE}`;
 
     // Roster cards (#090 awakening border/stars, #093 skin thumb, #094 rarity badge, #091 active/bench)
     el.querySelectorAll<HTMLButtonElement>('.roster-card').forEach((card) => {
       const id = card.dataset.heroId as HeroId;
       const rRarity = playerStore.getHeroRarity(id);
-      const rAwk = playerStore.getHeroAwakening(id);
+      const rAwk = FEATURE_FLAGS.awakening ? playerStore.getHeroAwakening(id) : 0;
       const rAwkInfo = describeAwakening(rAwk);
       const deployed = activeSquadSet.has(id);
       const locked = !playerStore.isHeroUnlocked(id);
@@ -1136,42 +1184,44 @@ export class HeroesScreen implements ScreenController {
       const rBench = card.querySelector<HTMLElement>(`[data-rbench="${id}"]`);
       if (rBench) rBench.classList.toggle('is-hidden', deployed);
 
+      const deployBtn = card.nextElementSibling as HTMLButtonElement | null;
+      if (deployBtn?.dataset.rdeploy === id) {
+        const mandatory = deployed && activeSquadSet.size <= 1;
+        deployBtn.disabled = locked || mandatory;
+        deployBtn.classList.toggle('is-on', deployed);
+        deployBtn.textContent = locked ? '🔒' : deployed ? '−' : '+';
+        deployBtn.title = locked
+          ? 'Héros verrouillé'
+          : mandatory
+            ? 'Au moins un héros doit rester actif'
+            : deployed
+              ? `Retirer ${HERO_MAP[id].name} de l’escouade`
+              : `Déployer ${HERO_MAP[id].name} dans l’escouade`;
+        deployBtn.setAttribute('aria-label', deployBtn.title);
+      }
+
       const rAwkNode = card.querySelector<HTMLElement>(`[data-rawk="${id}"]`);
-      if (rAwkNode) rAwkNode.innerHTML = renderAwakeningStarsHtml(rAwk, true);
+      if (rAwkNode) {
+        rAwkNode.innerHTML = FEATURE_FLAGS.awakening ? renderAwakeningStarsHtml(rAwk, true) : '';
+        rAwkNode.classList.toggle('is-hidden', !FEATURE_FLAGS.awakening);
+      }
 
       const lvNode = card.querySelector(`[data-lv="${id}"]`);
       if (lvNode) {
-        lvNode.textContent = `NV. ${playerStore.getHeroLevel(id)} · U.${playerStore.getHeroUltiLevel(id)}`;
+        lvNode.textContent = locked
+          ? '🔒 À INVOQUER'
+          : `NV. ${playerStore.getHeroLevel(id)} · U.${playerStore.getHeroUltiLevel(id)}`;
       }
       const notif = card.querySelector(`[data-notif="${id}"]`);
       if (notif) {
         const show =
-          playerStore.heroHasAnyBetterGear(id) ||
           playerStore.canUpgradeHeroUlti(id) ||
-          playerStore.canAwakenHero(id) ||
-          playerStore.canPromoteHeroRarity(id);
+          (FEATURE_FLAGS.equipment && playerStore.heroHasAnyBetterGear(id)) ||
+          (FEATURE_FLAGS.awakening && playerStore.canAwakenHero(id)) ||
+          (FEATURE_FLAGS.awakening && playerStore.canPromoteHeroRarity(id));
         notif.classList.toggle('is-hidden', !show);
       }
     });
-
-    // #099 Floating equipped Familiar spirit inside the Sanctuary showcase
-    const famBtn = el.querySelector<HTMLElement>('[data-role="stage-familiar"]');
-    const famId = playerStore.getActiveFamiliar();
-    if (famBtn) {
-      if (famId) {
-        const fam = FAMILIAR_MAP[famId];
-        famBtn.classList.remove('is-hidden');
-        famBtn.style.setProperty('--f-col', fam.accent);
-        famBtn.style.setProperty('--f-glow', fam.glow);
-        if (famBtn.dataset.famId !== fam.id) {
-          famBtn.dataset.famId = fam.id;
-          famBtn.innerHTML = `<img src="${fam.image}" alt="${fam.name}" draggable="false" /><span>${fam.name}</span>`;
-        }
-      } else {
-        famBtn.classList.add('is-hidden');
-        famBtn.dataset.famId = '';
-      }
-    }
 
     // Orbit ring
     const orbitWrap = el.querySelector<HTMLElement>('[data-role="orbit"]');
@@ -1186,17 +1236,6 @@ export class HeroesScreen implements ScreenController {
       pedWrap.dataset.realm = hero.realm;
       pedWrap.innerHTML = buildHeroPedestalSvg(hero.realm);
     }
-
-    // 4 flanking equipment slots on center stage
-    const stageSlots = renderStageGearSlots(
-      this.selectedId,
-      this.activeSlot,
-      this.activeTab === 'gear',
-    );
-    const colL = el.querySelector<HTMLElement>('[data-role="gear-col-left"]');
-    const colR = el.querySelector<HTMLElement>('[data-role="gear-col-right"]');
-    if (colL) colL.innerHTML = stageSlots.leftHtml;
-    if (colR) colR.innerHTML = stageSlots.rightHtml;
 
     // Standing sprite + mirror reflection (#093 equipped alternate skin + #090 awakening halo)
     const dispSrc = playerStore.getHeroDisplayImage(hero.id);
@@ -1241,16 +1280,6 @@ export class HeroesScreen implements ScreenController {
         specBadge.classList.add('is-hidden');
       }
     }
-    const awkStarsEl = el.querySelector<HTMLElement>('[data-role="hero-awk-stars"]');
-    if (awkStarsEl) {
-      const aInfo = describeAwakening(stats.awakening);
-      awkStarsEl.innerHTML = `${renderAwakeningStarsHtml(stats.awakening)} <span class="awk-tag-num">ÉVEIL ${stats.awakening}/${stats.maxAwakening}</span>`;
-      const stageEl = el.querySelector<HTMLElement>('[data-role="stage"]');
-      if (stageEl) {
-        stageEl.classList.toggle('is-awk-prism', aInfo.prismatic);
-        stageEl.style.setProperty('--awk-glow', aInfo.glow);
-      }
-    }
 
     setText(el, 'realm-tag', hero.realmLabel.toUpperCase());
     setText(el, 'hero-name', hero.name);
@@ -1260,6 +1289,21 @@ export class HeroesScreen implements ScreenController {
     setText(el, 'hero-ulti-rank', `ULTI R.${stats.ultiLevel}`);
     setText(el, 'hero-role', hero.role);
     setText(el, 'hero-power', stats.power.toLocaleString('fr-FR'));
+
+    const squadToggle = el.querySelector<HTMLButtonElement>('[data-role="toggle-squad"]');
+    if (squadToggle) {
+      const deployed = activeSquadSet.has(hero.id);
+      const full = activeSquadSet.size >= MAX_SQUAD_SIZE;
+      squadToggle.disabled = selectedLocked;
+      squadToggle.classList.toggle('is-on', deployed);
+      squadToggle.textContent = selectedLocked
+        ? '🔒 HÉROS VERROUILLÉ'
+        : deployed
+          ? '✓ DANS L’ESCOUADE · RETIRER'
+          : full
+            ? 'ESCOUADE COMPLÈTE · RETIRE UN HÉROS'
+            : '+ DÉPLOYER DANS L’ESCOUADE';
+    }
 
     // Inspector tabs & notification dots
     el.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) => {
@@ -1274,15 +1318,6 @@ export class HeroesScreen implements ScreenController {
       'is-hidden',
       !playerStore.canUpgradeHeroUlti(hero.id),
     );
-    el.querySelector('[data-role="dot-awaken"]')?.classList.toggle(
-      'is-hidden',
-      !playerStore.canAwakenHero(hero.id) && !playerStore.canPromoteHeroRarity(hero.id),
-    );
-    el.querySelector('[data-role="dot-gear"]')?.classList.toggle(
-      'is-hidden',
-      !playerStore.heroHasAnyBetterGear(hero.id),
-    );
-
     // #098 Advanced hero stats strip
     const advEl = el.querySelector<HTMLElement>('[data-role="adv-stats"]');
     if (advEl) {
@@ -1368,44 +1403,13 @@ export class HeroesScreen implements ScreenController {
           <div class="stat-bar-track">
             <div class="stat-bar-fill" style="width:${r.pct.toFixed(1)}%"></div>
           </div>
-          <span class="stat-val" title="${r.gear ? `Dont ${r.gear} via équipements` : ''}">
+          <span class="stat-val">
             ${r.val}${r.gear ? `<small class="stat-gear-tag">(${r.gear})</small>` : ''}
           </span>
           <span class="stat-delta ${canAfford && r.delta ? 'is-ready' : ''}">${r.delta}</span>
         </div>`,
         )
         .join('');
-    }
-
-    const gearSummary = el.querySelector<HTMLElement>('[data-role="gear-summary"]');
-    if (gearSummary) {
-      const bonusParts: string[] = [];
-      if (stats.gearHp > 0) bonusParts.push(`PV +${stats.gearHp}`);
-      if (stats.gearAtk > 0) bonusParts.push(`ATK +${stats.gearAtk}`);
-      if (stats.gearDef > 0) bonusParts.push(`DÉF +${stats.gearDef}`);
-      if (stats.gearCritPct > 0) bonusParts.push(`CRIT +${stats.gearCritPct}%`);
-      if (stats.gearSpeed > 0) bonusParts.push(`VIT +${stats.gearSpeed}`);
-      gearSummary.innerHTML = `
-        <div class="hgs-head">
-          <span>BONUS DES 4 ÉQUIPEMENTS</span>
-          <button type="button" class="hgs-link" data-gear-slot="${this.activeSlot}">GÉRER ›</button>
-        </div>
-        <div class="hgs-chips">
-          ${bonusParts.map((b) => `<span>${b}</span>`).join('')}
-        </div>
-        ${
-          stats.activeSets.length > 0
-            ? `<div class="hgs-sets">
-                ${stats.activeSets
-                  .map(
-                    (s) =>
-                      `<span class="hgs-set-tag" style="--s-accent:${s.accent}">◆ ${s.name} (${s.count}/4)</span>`,
-                  )
-                  .join('')}
-              </div>`
-            : ''
-        }
-      `;
     }
 
     setText(el, 'hero-lore', `« ${hero.lore} »`);
@@ -1475,7 +1479,7 @@ export class HeroesScreen implements ScreenController {
       ulti.isMax
         ? '✦ ULTIME AU RANG MAX'
         : canUlti
-          ? `ÉVEILLER RANG ${ulti.level + 1}`
+          ? `AMÉLIORER RANG ${ulti.level + 1}`
           : 'ÉCLATS INSUFFISANTS',
     );
     const uCostEl = el.querySelector<HTMLElement>('[data-role="upgrade-ulti-cost"]');
@@ -1492,18 +1496,6 @@ export class HeroesScreen implements ScreenController {
       }
     }
 
-    // ---- TAB 4: 4 EQUIPMENT SLOTS + FORGE + CHESTS + INVENTORY ----
-    if (this.activeTab === 'gear') {
-      const gearPane = el.querySelector<HTMLElement>('[data-role="gear-pane"]');
-      if (gearPane) {
-        gearPane.innerHTML = renderGearInspectorHtml(
-          this.selectedId,
-          this.activeSlot,
-          this.rarityFilter,
-          this.lastChest,
-        );
-      }
-    }
   }
 }
 

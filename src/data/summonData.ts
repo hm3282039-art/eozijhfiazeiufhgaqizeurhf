@@ -35,19 +35,18 @@ export interface SummonPoolEntry {
   rateUp?: boolean;
 }
 
-/** Pool ordered by rarity. New heroes Kael (R) & Solenne (UR) have rate-up banners. */
+/**
+ * Pool volontairement simple : chaque héros possède UNE rareté, identique à sa
+ * fiche de collection. Naél et Théra ont le taux majoré dans leur palier.
+ */
 export const SUMMON_POOL: readonly SummonPoolEntry[] = [
-  { heroId: 'kael', rarity: 'r', weight: 90, rateUp: true },
-  { heroId: 'sera', rarity: 'sr', weight: 10 },
-  { heroId: 'sera', rarity: 'sr', weight: 72 },
-  { heroId: 'kael', rarity: 'sr', weight: 28, rateUp: true },
-  { heroId: 'velian', rarity: 'ssr', weight: 46 },
-  { heroId: 'elya', rarity: 'ssr', weight: 46 },
-  { heroId: 'solenne', rarity: 'ur', weight: 5, rateUp: true },
-  { heroId: 'solenne', rarity: 'ur', weight: 70, rateUp: true },
-  { heroId: 'sera', rarity: 'ur', weight: 12 },
-  { heroId: 'velian', rarity: 'ur', weight: 7 },
-  { heroId: 'elya', rarity: 'ur', weight: 6 },
+  { heroId: 'kael', rarity: 'r', weight: 100 },
+  { heroId: 'sera', rarity: 'sr', weight: 100 },
+  { heroId: 'velian', rarity: 'ssr', weight: 28 },
+  { heroId: 'elya', rarity: 'ssr', weight: 28 },
+  { heroId: 'nael', rarity: 'ssr', weight: 44, rateUp: true },
+  { heroId: 'solenne', rarity: 'ur', weight: 36 },
+  { heroId: 'thera', rarity: 'ur', weight: 44, rateUp: true },
 ];
 
 export function summonRarityMeta(id: HeroRarity): SummonRarityMeta {
@@ -58,10 +57,9 @@ export function summonRarityMeta(id: HeroRarity): SummonRarityMeta {
 export function rollSummonRarity(rand: number, pity: number, pityUr: number): HeroRarity {
   if (pityUr + 1 >= SUMMON_PITY_UR) return 'ur';
   if (pity + 1 >= SUMMON_PITY_SSR) {
-    // Pity guarantees SSR minimum, with a small UR chance
+    // Le palier de pitié est un vrai filet de sécurité : SSR minimum garanti.
     if (rand < 0.18) return 'ur';
-    if (rand < 0.62) return 'ssr';
-    return 'sr';
+    return 'ssr';
   }
   if (rand < 0.02) return 'ur';
   if (rand < 0.12) return 'ssr';

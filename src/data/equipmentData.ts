@@ -163,6 +163,18 @@ export const STARTER_GEAR_BY_HERO: Record<HeroId, Record<EquipmentSlot, string>>
     armor: '',
     relic: '',
   },
+  nael: {
+    weapon: '',
+    helm: '',
+    armor: '',
+    relic: '',
+  },
+  thera: {
+    weapon: '',
+    helm: '',
+    armor: '',
+    relic: '',
+  },
 };
 
 /** Discovery pieces added once to the bag so players immediately see & compare multiple rarities. */
@@ -410,6 +422,8 @@ export function buildStarterInventory(): {
     elya: { weapon: null, helm: null, armor: null, relic: null },
     kael: { weapon: null, helm: null, armor: null, relic: null },
     solenne: { weapon: null, helm: null, armor: null, relic: null },
+    nael: { weapon: null, helm: null, armor: null, relic: null },
+    thera: { weapon: null, helm: null, armor: null, relic: null },
   };
   for (const heroId of ['sera', 'velian', 'elya'] as const) {
     const slots = STARTER_GEAR_BY_HERO[heroId];

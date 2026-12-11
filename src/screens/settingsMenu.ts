@@ -63,10 +63,11 @@ export function syncSettingsMenu(root: HTMLElement | null): void {
 
 /** Binds the popover and returns its cleanup function. */
 export function bindSettingsMenu(root: HTMLElement): () => void {
+  const unbindActionMenus = bindActionMenus(root);
   const menu = root.querySelector<HTMLElement>('[data-settings-menu]');
   const toggle = root.querySelector<HTMLButtonElement>('[data-settings-toggle]');
   const popover = root.querySelector<HTMLElement>('[data-settings-popover]');
-  if (!menu || !toggle || !popover) return () => {};
+  if (!menu || !toggle || !popover) return unbindActionMenus;
 
   const close = () => {
     popover.classList.add('is-hidden');
@@ -115,8 +116,6 @@ export function bindSettingsMenu(root: HTMLElement): () => void {
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('keydown', onKeyDown, true);
   syncSettingsMenu(root);
-
-  const unbindActionMenus = bindActionMenus(root);
 
   return () => {
     toggle.removeEventListener('click', onToggle);
