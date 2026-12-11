@@ -102,12 +102,12 @@ export const HERO_RARITY_META: Record<HeroRarity, HeroRarityMeta> = {
 /** Default starting rarity per hero (Séra starts SR so player sees the 3★ Red SR cap right away, and all starters can ascend up to Mythic!). */
 export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   sera: 'sr',
-  velian: 'ssr',
+  velian: 'sr',
   elya: 'ssr',
-  kael: 'r',
+  kael: 'sr',
   solenne: 'ur',
   nael: 'ssr',
-  thera: 'ur',
+  thera: 'ssr',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */

@@ -504,12 +504,15 @@
   pointer-events: none;
 }
 
+.heroes-portrait-frame {
+  overflow: visible;
+}
 .heroes-portrait-frame .hero-main-sprite {
   position: relative;
   z-index: 2;
-  max-width: 100%;
+  max-width: 118%;
   max-height: 100%;
-  width: 100%;
+  width: 118%;
   height: 100%;
   object-fit: contain;
   object-position: center bottom;
@@ -517,6 +520,11 @@
   transform-origin: 50% 96%;
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.76)) drop-shadow(0 0 26px var(--screen-accent-soft));
   animation: sprite-idle-breath 2.6s ease-in-out infinite;
+}
+.heroes-portrait-frame .hero-main-sprite[src*="sera"] {
+  transform-origin: 54% 96%;
+  max-width: 132%;
+  width: 132%;
 }
 
 /* Soft mirrored water/marble dais reflection below standing hero sprite */
