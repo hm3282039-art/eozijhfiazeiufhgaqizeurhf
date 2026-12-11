@@ -13,7 +13,7 @@ interface AmbientMote {
   twinkle: boolean;
   bokeh: boolean;
   warm: boolean;
-  kind?: 'dust'|'ember'|'fog'|'bird';
+  kind?: 'dust'|'ember'|'fog'|'bird'|'leaf'|'petal'|'sand'|'glow';
 }
 
 /**
@@ -84,7 +84,7 @@ export class AmbientParticleLayer {
       const x = Math.random();
       const bokeh = i % 7 === 0;
       const twinkle = this.mode === 'constellation' ? i % 2 === 0 : i % 4 === 0;
-      const kind = i % 13 === 0 ? 'bird' : i % 9 === 0 ? 'ember' : i % 11 === 0 ? 'fog' : 'dust';
+      const kind = i % 13 === 0 ? 'bird' : i % 9 === 0 ? 'ember' : i % 17 === 0 ? 'leaf' : i % 19 === 0 ? 'petal' : i % 11 === 0 ? 'fog' : 'dust';
       return {
         x,
         y: Math.random(),
@@ -155,6 +155,61 @@ export class AmbientParticleLayer {
       fogGrad.addColorStop(1, 'rgba(180,170,150,0.12)');
       ctx.fillStyle=fogGrad;
       ctx.fillRect(0, fogY, this.w, this.h-fogY);
+      // 26 soleil teinte 5min cycle + 27 lune halo
+      const cycle = (this.time % 300)/300; // 0..1 over 5min
+      const sunHue = 38 + Math.sin(cycle*Math.PI*2)*8; // warm shift
+      const sunAlpha = 0.04 + Math.sin(cycle*Math.PI)*0.05;
+      ctx.fillStyle = `hsla(${sunHue}, 90%, 62%, ${sunAlpha})`;
+      ctx.fillRect(0,0,this.w,this.h*0.18);
+      // lune
+      const moonX = this.w*0.82 + Math.cos(cycle*Math.PI*2)*6;
+      const moonY = this.h*0.10;
+      const moonGrad = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 48);
+      moonGrad.addColorStop(0,'rgba(255,250,210,0.95)');
+      moonGrad.addColorStop(0.3,'rgba(255,240,160,0.35)');
+      moonGrad.addColorStop(1,'rgba(255,240,160,0)');
+      ctx.fillStyle=moonGrad; ctx.beginPath(); ctx.arc(moonX,moonY,48,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,252,220,0.98)'; ctx.beginPath(); ctx.arc(moonX,moonY,10,0,Math.PI*2); ctx.fill();
+      // 25 aurora pour constellation/dark
+      if((this.mode as string)==='constellation' || this.realm==='dark'){
+        ctx.save(); ctx.globalAlpha=0.18+Math.sin(this.time*0.4)*0.06;
+        ctx.strokeStyle='rgba(120,255,210,0.5)'; ctx.lineWidth=18; ctx.shadowColor='rgba(80,255,180,0.6)'; ctx.shadowBlur=18;
+        ctx.beginPath();
+        for(let x=0;x<this.w;x+=8){ const y=this.h*0.12 + Math.sin(x*0.008 + this.time*0.6)*22 + Math.cos(x*0.003)*8; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        ctx.stroke(); ctx.restore();
+      }
+      // 30 phare faisceau qui balaie
+      {
+        const sweep = (this.time*0.35)% (Math.PI*2);
+        const cx = this.w*0.5; const cy = this.h*0.88;
+        const ang = Math.sin(sweep)*0.55; // -0.55..0.55 rad
+        ctx.save(); ctx.globalAlpha=0.09; ctx.fillStyle='rgba(255,240,180,1)';
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang-Math.PI/2)*this.w*0.6, cy+Math.sin(ang-Math.PI/2)*this.h*0.9); ctx.lineTo(cx+Math.cos(ang-Math.PI/2+0.18)*this.w*0.55, cy+Math.sin(ang-Math.PI/2+0.18)*this.h*0.9); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+      // 33 cristal refraction + 34 arc-en-ciel sol
+      {
+        const cx=this.w*0.5; const cy=this.h*0.52;
+        const cr=ctx.createRadialGradient(cx,cy,4,cx,cy,this.w*0.14);
+        cr.addColorStop(0,'rgba(255,255,255,0.18)'); cr.addColorStop(0.25,'rgba(180,220,255,0.10)'); cr.addColorStop(0.6,'rgba(180,120,255,0.06)'); cr.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=cr; ctx.beginPath(); ctx.arc(cx,cy,this.w*0.14,0,Math.PI*2); ctx.fill();
+        // rainbow on floor
+        const rb=ctx.createLinearGradient(0,this.h*0.82,this.w,this.h*0.82);
+        rb.addColorStop(0,'rgba(255,0,80,0.10)'); rb.addColorStop(0.2,'rgba(255,180,0,0.10)'); rb.addColorStop(0.4,'rgba(80,255,120,0.10)'); rb.addColorStop(0.6,'rgba(80,180,255,0.10)'); rb.addColorStop(0.8,'rgba(180,80,255,0.10)'); rb.addColorStop(1,'rgba(255,0,80,0.10)');
+        ctx.fillStyle=rb; ctx.fillRect(0,this.h*0.80,this.w,14);
+      }
+      // 24 sable voile si desert (constellation light warm) - subtle
+      if(this.realm==='light' && (this.mode as string)==='constellation'){
+        ctx.fillStyle=`rgba(210,180,120,${0.04+Math.sin(this.time*0.2)*0.01})`;
+        ctx.fillRect(0,this.h*0.45,this.w,this.h*0.12);
+      }
+      // 29 étoile filante rare chaque ~18s (acceleré pour voir)
+      {
+        const t = this.time % 18; if(t<1.2){
+          const prog=t/1.2; const sx=this.w*0.75 - prog*this.w*0.5; const sy=this.h*0.08 + prog*this.h*0.25;
+          ctx.strokeStyle=`rgba(255,255,255,${0.9*(1-prog)})`; ctx.lineWidth=2; ctx.shadowColor='#fff'; ctx.shadowBlur=8;
+          ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-18- prog*40, sy+6); ctx.stroke(); ctx.shadowBlur=0;
+        }
+      }
 
       // Flickering torch halos left (gold) & right (cyan)
       const flk = 0.86 + Math.sin(this.time * 9.3) * 0.14;
@@ -207,6 +262,19 @@ export class AmbientParticleLayer {
       if ((m as any).kind==='ember') {
         ctx.fillStyle=`rgba(255,120,40,${0.5*pulse})`;
         ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI*2); ctx.fill();
+        continue;
+      }
+      if ((m as any).kind==='leaf') {
+        const rot = this.time*1.2 + m.phase;
+        ctx.save(); ctx.translate(sx,sy); ctx.rotate(rot);
+        ctx.fillStyle=`rgba(214,110,30,${0.55*pulse})`;
+        ctx.beginPath(); ctx.ellipse(0,0,5,3,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle=`rgba(90,40,10,0.35)`; ctx.lineWidth=0.8; ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(4,0); ctx.stroke();
+        ctx.restore(); continue;
+      }
+      if ((m as any).kind==='petal') {
+        ctx.fillStyle=`rgba(255,180,210,${0.55*pulse})`;
+        ctx.beginPath(); ctx.ellipse(sx,sy,3.5,2.2, Math.sin(this.time+m.phase)*0.6, 0, Math.PI*2); ctx.fill();
         continue;
       }
 

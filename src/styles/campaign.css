@@ -2146,3 +2146,27 @@
     gap: 9px;
   }
 }
+
+/* === Lot2 21-40: bannières, métal, or, verre, gemme, rune, portail === */
+@keyframes bannerSway{0%,100%{transform:skewX(-1deg)}50%{transform:skewX(1.2deg) translateY(1px)}}
+.campaign-world-portal{animation:bannerSway 4s ease-in-out infinite}
+.campaign-world-portal:hover{animation:none}
+/* 36 métal specular */
+@keyframes metalShine{0%{background-position:-120% 0}100%{background-position:220% 0}}
+.rpg-panel,.campaign-world-portal{position:relative}
+.rpg-panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,0.08) 50%,transparent 62%);background-size:200% 100%;animation:metalShine 6s linear infinite;opacity:0.35}
+/* 37 or qui brille plus */
+@keyframes goldPulse{0%,100%{filter:brightness(1) drop-shadow(0 0 6px rgba(255,200,60,0.25))}50%{filter:brightness(1.15) drop-shadow(0 0 14px rgba(255,220,80,0.55))}}
+.rpg-pref-btn.is-reward-btn.is-pulse,.star-chest-pill.is-ready{animation:enhChestBounce 1.45s ease-in-out infinite, goldPulse 2.8s ease-in-out infinite}
+/* 38 gemme pulse */
+@keyframes gemPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.hero-rarity-badge.is-ur,.hero-rarity-badge.is-ssr{animation:gemPulse 2.2s ease-in-out infinite}
+/* 39 rune qui s'allume au survol */
+.cwp-icon,.roster-name{transition:text-shadow 200ms}
+.cwp-icon:hover{text-shadow:0 0 18px #fff,0 0 32px var(--screen-accent)}
+/* 40 portail ondule */
+@keyframes portalRipple{0%{border-color:rgba(255,215,120,0.55)}50%{border-color:rgba(120,220,255,0.75);box-shadow:0 0 22px rgba(120,220,255,0.25)}100%{border-color:rgba(255,215,120,0.55)}}
+.campaign-world-portal{animation:bannerSway 4s ease-in-out infinite, portalRipple 3s ease-in-out infinite}
+/* 48 bloom light sources */
+.campaign-bg{filter:blur(1.5px) brightness(0.6) saturate(1.22) contrast(1.06)}
+.world-path-diamond.is-boss{filter:drop-shadow(0 0 12px rgba(255,200,60,0.6))}
