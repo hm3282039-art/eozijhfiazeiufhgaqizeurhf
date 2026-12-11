@@ -1804,8 +1804,8 @@
 .world-path-line,
 .stage-path-line {
   fill: none;
-  stroke: #ffd86b;
-  stroke-width: 5;
+  stroke: #ffcc33;
+  stroke-width: 7;
   stroke-linecap: round;
   stroke-opacity: 1;
   vector-effect: non-scaling-stroke;
