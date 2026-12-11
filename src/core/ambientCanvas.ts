@@ -289,6 +289,39 @@ export class AmbientParticleLayer {
         const swing=Math.sin(this.time*1.1)*4; ctx.strokeStyle='rgba(90,70,40,0.6)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(this.w*0.5, this.h*0.08); ctx.lineTo(this.w*0.5+swing, this.h*0.14); ctx.stroke();
         ctx.fillStyle=`rgba(255,220,120,${0.5+Math.sin(this.time*9)*0.12})`; ctx.beginPath(); ctx.arc(this.w*0.5+swing, this.h*0.15, 7,0,Math.PI*2); ctx.fill();
       }
+      // Lot5 81-100: corde, rideau, papier, carte, livre, encre, sceau, fil or, épingle, boussole, polaire, constellation, météore, dirigeable, dragon
+      // corde qui pend
+      { ctx.strokeStyle='rgba(110,90,60,0.35)'; ctx.lineWidth=1.4; const cx=this.w*0.94; const sway=Math.sin(this.time*1.4)*5; ctx.beginPath(); ctx.moveTo(cx,this.h*0.12); ctx.bezierCurveTo(cx+sway*0.3,this.h*0.22, cx+sway*0.7,this.h*0.32, cx+sway,this.h*0.42); ctx.stroke(); }
+      // rideau ondule (en haut à droite)
+      { ctx.fillStyle='rgba(140,30,40,0.10)'; const rx=this.w*0.88; for(let y=this.h*0.14; y<this.h*0.42; y+=6){ const ox=Math.sin(y*0.04 + this.time*1.2)*4; ctx.fillRect(rx+ox, y, 28, 5); } }
+      // papier qui s'envole
+      { const t=(this.time*0.08)%1; const px=this.w*(0.3+t*0.5); const py=this.h*(0.65 - t*0.45) + Math.sin(t*12)*6; const rot=Math.sin(t*8)*0.4;
+        ctx.save(); ctx.translate(px,py); ctx.rotate(rot); ctx.fillStyle='rgba(250,240,210,0.85)'; ctx.fillRect(-6,-8,12,9); ctx.fillStyle='rgba(0,0,0,0.12)'; ctx.fillRect(-6,1,12,1.2); ctx.restore(); }
+      // fil or qui relie + épingle + boussole
+      { ctx.strokeStyle='rgba(255,215,90,0.55)'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.lineDashOffset= -this.time*12; ctx.beginPath(); ctx.moveTo(this.w*0.12,this.h*0.28); ctx.lineTo(this.w*0.88,this.h*0.28); ctx.stroke(); ctx.setLineDash([]);
+        // épingle qui s'enfonce
+        const ex=this.w*0.5; const ey=this.h*0.28; const press=1+Math.sin(this.time*0.8)*0.5;
+        ctx.fillStyle='rgba(200,40,40,0.95)'; ctx.beginPath(); ctx.arc(ex,ey,4+press,0,Math.PI*2); ctx.fill();
+        // boussole
+        const bx=this.w*0.92, by=this.h*0.32; const ang=this.time*0.9;
+        ctx.strokeStyle='rgba(255,215,90,0.9)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(bx,by,10,0,Math.PI*2); ctx.stroke();
+        ctx.fillStyle='#ff4d4d'; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+Math.cos(ang)*8, by+Math.sin(ang)*8); ctx.lineTo(bx+Math.cos(ang+2.5)*3, by+Math.sin(ang+2.5)*3); ctx.closePath(); ctx.fill();
+      }
+      // étoile polaire + constellation + météore + dirigeable + dragon
+      { // polaire
+        ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.shadowColor='#fff'; ctx.shadowBlur=10; ctx.beginPath(); ctx.arc(this.w*0.5,this.h*0.06,2.8,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+        // constellation qui se dessine
+        const stars=[[0.46,0.07],[0.48,0.09],[0.5,0.06],[0.52,0.09],[0.54,0.07]];
+        ctx.strokeStyle='rgba(180,210,255,0.55)'; ctx.lineWidth=1; ctx.beginPath();
+        for(let i=0;i<stars.length;i++){ const sx=this.w*stars[i][0], sy=this.h*stars[i][1]; if(i===0) ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy); ctx.fillStyle='rgba(180,210,255,0.9)'; ctx.fillRect(sx-1,sy-1,2,2); }
+        ctx.stroke();
+        // météore
+        const mt=(this.time*0.07)%1; if(mt>0.82){ const prog=(mt-0.82)/0.18; const mx=this.w*(0.85 - prog*0.7); const my=this.h*(0.04 + prog*0.32); ctx.strokeStyle=`rgba(255,180,80,${0.9*(1-prog)})`; ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(mx-14,my+4); ctx.stroke(); }
+        // dirigeable qui passe toutes les 25s
+        const dt=(this.time*0.7)%30; if(dt<7){ const dx= this.w*(1.1 - dt/7*1.3); const dy=this.h*0.18; ctx.fillStyle='rgba(180,160,120,0.55)'; ctx.beginPath(); ctx.ellipse(dx,dy,18,7,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='rgba(120,100,60,0.5)'; ctx.fillRect(dx-8,dy-2,6,4); }
+        // dragon ombre au loin
+        const drgT=(this.time*0.02)%1; if(drgT>0.88){ const prog=(drgT-0.88)/0.12; const ddx=this.w*(1.2 - prog*1.6); const ddy=this.h*(0.22 + Math.sin(prog*6)*0.02); ctx.fillStyle=`rgba(20,20,20,${0.35*(1-prog*0.5)})`; ctx.beginPath(); ctx.moveTo(ddx,ddy); ctx.lineTo(ddx-10,ddy-4); ctx.lineTo(ddx-18,ddy); ctx.lineTo(ddx-10,ddy+3); ctx.closePath(); ctx.fill(); }
+      }
       // feu de camp étincelles + fumée
       {
         for(let i=0;i<4;i++){ const ex=this.w*0.12 + Math.sin(this.time*2+i)*3; const ey=this.h*(0.78 - ((this.time*0.15+i*0.3)%0.18));

@@ -2189,3 +2189,9 @@
 .cwp-icon{animation:candleFlicker 0.9s ease-in-out infinite}
 @keyframes flagWave{0%{transform:skewY(0)}50%{transform:skewY(0.8deg)}100%{transform:skewY(0)}}
 .rpg-notif-badge{animation:enhDotBeat 1.5s ease-in-out infinite, flagWave 1.2s ease-in-out infinite}
+
+/* === Lot5 81-100: corde rideau papier carte livre encre sceau fil or constel météore dirigeable dragon === */
+@keyframes paperFloat{0%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(8px,-6px) rotate(4deg)}100%{transform:translate(0,0) rotate(-4deg)}}
+@keyframes goldWireShine{0%{stroke-dashoffset:0}100%{stroke-dashoffset:28}}
+.campaign-world-portal{border-image:linear-gradient(90deg,#ffd86e,#7ce8ff) 1}
+@keyframes starTwinkle{0%,100%{opacity:0.6}50%{opacity:1}}
