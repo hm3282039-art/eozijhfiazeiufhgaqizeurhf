@@ -1795,21 +1795,21 @@
 .world-path-glow,
 .stage-path-glow {
   fill: none;
-  stroke: var(--screen-accent, #f5c762);
-  stroke-width: 12;
-  stroke-opacity: 0.14;
+  stroke: #1a0f08;
+  stroke-width: 16;
+  stroke-opacity: 0.55;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .world-path-line,
 .stage-path-line {
   fill: none;
-  stroke: #ffe8a0;
-  stroke-width: 3.2;
+  stroke: #ffd86b;
+  stroke-width: 5;
   stroke-linecap: round;
-  stroke-opacity: 0.95;
+  stroke-opacity: 1;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 6px rgba(255,232,160,0.5));
+  filter: drop-shadow(0 0 10px rgba(255,216,107,0.85)) drop-shadow(0 2px 4px rgba(0,0,0,0.6));
 }
 .world-path-dash,
 .stage-path-dash {
@@ -1854,11 +1854,12 @@
   overflow: hidden;
 }
 .stage-path-node .spn-disc {
-  width: 56px;
-  height: 56px;
-  background: linear-gradient(145deg, rgba(38,32,68,0.98), rgba(14,10,30,0.99));
+  width: 58px;
+  height: 58px;
+  background: radial-gradient(ellipse at 30% 30%, #3d2e60 0%, #1a1430 58%, #0e0b22 100%);
   border-color: #ffe8a0;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.14);
+  border-width: 2.5px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.65), 0 0 16px rgba(255,216,107,0.45), inset 0 1px 0 rgba(255,248,220,0.18);
 }
 .world-path-node.is-locked .wpn-disc,
 .stage-path-node.is-locked .spn-disc { filter: grayscale(0.7); opacity: 0.6; }
