@@ -332,8 +332,8 @@ export interface ChapterDefinition {
 export interface PlayerSave {
   gold: number;
   astralShards: number; // Éclats Astraux — dedicated currency for Ultimate upgrades & Astral Chests
-  blitzKeys: number; // Clés de Combat Rapide (Blitz) for instant 3-star stage skips
-  lastBlitzRegenTs: number; // Timestamp (ms) for passive blitz key recharge
+  blitzKeys: number; // Legacy Blitz counter retained for save compatibility (no gameplay cost)
+  lastBlitzRegenTs: number; // Legacy Blitz timestamp retained for save compatibility
   heroLevels: Record<HeroId, number>;
   heroUltiLevels: Record<HeroId, number>;
   heroRarities: Record<HeroId, HeroRarity>; // #094 SR / SSR / MYTHIQUE
@@ -353,6 +353,8 @@ export interface PlayerSave {
   battleSpeed: BattleSpeed;
   autoUlti: boolean;
   muted: boolean;
+  musicVolume: number; // 0..1 — réglage musique ambiant
+  sfxVolume: number; // 0..1 — réglage effets sonores
   graphicsQuality: GraphicsQuality; // #044 BAS / ÉLEVÉ / ULTRA
   pixelCrisp: boolean; // #045 Pixel Crisp toggle
   hubRealTimeTint: boolean; // #058 subtle real-time day/night Hub tint

@@ -14,11 +14,7 @@ import {
   renderBlitzModalHtml,
   type BlitzSummary,
 } from './blitzModal';
-import {
-  getWorldPageCount,
-  getWorldPageForChapter,
-  renderWorldConstellationHtml,
-} from './worldConstellationMap';
+import { renderWorldConstellationHtml } from './worldConstellationMap';
 import {
   renderAfkModalHtml,
   renderChapterStarChestsHtml,
@@ -39,8 +35,6 @@ export class CampaignScreen implements ScreenController {
   private selectedChapterId: string;
   private selectedStageId: string;
   private viewMode: 'stages' | 'world' = 'stages'; // #069 Constellation world map toggle
-  private worldZoom = 1; // #069 World map zoom (0.8..1.45)
-  private worldPage = 0; // 23-chapter world map, 8 chapters per celestial era
   private newlyClearedEdgeId: string | null = null; // #071 Progressive unlock glow
   private rootEl: HTMLElement | null = null;
   private ambient: AmbientParticleLayer | null = null;
@@ -154,10 +148,6 @@ export class CampaignScreen implements ScreenController {
               <span class="rpg-notif-badge is-hidden" data-role="quests-badge">0</span>
             </button>`,
           )}
-          <div class="rpg-blitz-pill" data-role="blitz-pill" title="Clés Blitz — Combat rapide instantané sur les niveaux 3★ (+1 / 15 min)">
-            <span class="rpg-blitz-icon" aria-hidden="true">⚡</span>
-            <span class="rpg-pill-val" data-role="blitz-keys">8/15</span>
-          </div>
           <div class="rpg-shard-pill" title="Éclats Astraux — améliorent les Ultimes">
             <span class="rpg-shard-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="shards">0</span>
@@ -232,9 +222,6 @@ export class CampaignScreen implements ScreenController {
 
     el.querySelector('[data-role="world-toggle"]')?.addEventListener('click', () => {
       this.viewMode = this.viewMode === 'world' ? 'stages' : 'world';
-      if (this.viewMode === 'world') {
-        this.worldPage = getWorldPageForChapter(this.selectedChapterId);
-      }
       sfx.playClick();
       this.renderAll();
     });
@@ -253,8 +240,7 @@ export class CampaignScreen implements ScreenController {
 
     this.unsubStore = playerStore.subscribe(() => this.renderAll());
     this.regenIntervalId = window.setInterval(() => {
-      playerStore.syncBlitzKeys(true);
-      this.updateBlitzPill();
+      this.updateRewardIndicators();
     }, 15_000);
     this.afkTickId = window.setInterval(() => {
       this.updateRewardIndicators();
@@ -425,24 +411,6 @@ export class CampaignScreen implements ScreenController {
     }
   }
 
-  private updateBlitzPill(): void {
-    const el = this.rootEl;
-    if (!el) return;
-    const info = playerStore.getBlitzRegenInfo();
-    const val = el.querySelector('[data-role="blitz-keys"]');
-    if (val) val.textContent = `${info.keys}/${info.max}`;
-    const pill = el.querySelector<HTMLElement>('[data-role="blitz-pill"]');
-    if (pill) {
-      if (info.nextInSec > 0) {
-        const min = Math.floor(info.nextInSec / 60);
-        const sec = info.nextInSec % 60;
-        pill.title = `Clés Blitz (3★ requis) · Prochaine clé dans ${min}:${sec < 10 ? '0' : ''}${sec}`;
-      } else {
-        pill.title = 'Clés Blitz au maximum — utilisables sur les niveaux 3★';
-      }
-    }
-  }
-
   private renderAll(): void {
     const el = this.rootEl;
     if (!el) return;
@@ -478,7 +446,6 @@ export class CampaignScreen implements ScreenController {
         ? 'Revenir à la constellation des étapes'
         : 'Ouvrir la carte du Monde et choisir un chapitre';
     }
-    this.updateBlitzPill();
     this.updateRewardIndicators();
 
     this.renderConstellation(el, ch);
@@ -526,7 +493,7 @@ export class CampaignScreen implements ScreenController {
               sfx.playChestClaim();
               const gearTxt = res.gear ? ` · ❖ ${res.gear.name}` : '';
               this.showCampToast(
-                `✦ Coffre ouvert : +${res.gold} OR · +${res.shards} ✦ · +${res.blitzKeys} ⚡${gearTxt}`,
+                `✦ Coffre ouvert : +${res.gold} OR · +${res.shards} ✦${gearTxt}`,
               );
             });
           });
@@ -540,50 +507,10 @@ export class CampaignScreen implements ScreenController {
     // #069 Zoomable World Constellation Map showing all floating chapter islands
     if (this.viewMode === 'world') {
       area.classList.add('is-world-mode');
-      area.innerHTML = renderWorldConstellationHtml(
-        this.selectedChapterId,
-        this.worldZoom,
-        this.worldPage,
-      );
+      area.innerHTML = renderWorldConstellationHtml(this.selectedChapterId);
 
-      area.querySelectorAll<HTMLButtonElement>('[data-world-page]').forEach((pb) => {
-        pb.addEventListener('click', () => {
-          if (pb.disabled) return;
-          const dir = pb.dataset.worldPage === 'next' ? 1 : -1;
-          this.worldPage = Math.max(
-            0,
-            Math.min(getWorldPageCount() - 1, this.worldPage + dir),
-          );
-          sfx.playClick();
-          this.renderConstellation(el, ch);
-        });
-      });
-
-      area.querySelectorAll<HTMLButtonElement>('[data-wm-zoom]').forEach((zb) => {
-        zb.addEventListener('click', () => {
-          const act = zb.dataset.wmZoom;
-          if (act === 'in') this.worldZoom = Math.min(1.45, +(this.worldZoom + 0.15).toFixed(2));
-          else if (act === 'out') this.worldZoom = Math.max(0.75, +(this.worldZoom - 0.15).toFixed(2));
-          else this.worldZoom = 1;
-          sfx.playClick();
-          this.renderConstellation(el, ch);
-        });
-      });
-
-      const viewport = area.querySelector<HTMLElement>('[data-role="wm-viewport"]');
-      viewport?.addEventListener(
-        'wheel',
-        (ev) => {
-          ev.preventDefault();
-          const delta = ev.deltaY < 0 ? 0.1 : -0.1;
-          const next = Math.max(0.75, Math.min(1.45, +(this.worldZoom + delta).toFixed(2)));
-          if (next !== this.worldZoom) {
-            this.worldZoom = next;
-            this.renderConstellation(el, ch);
-          }
-        },
-        { passive: false },
-      );
+      const selectedRow = area.querySelector<HTMLElement>('.world-seq-row.is-selected');
+      selectedRow?.scrollIntoView({ block: 'center' });
 
       area.querySelectorAll<HTMLButtonElement>('[data-world-chapter]').forEach((ib) => {
         ib.addEventListener('click', () => {
@@ -630,108 +557,62 @@ export class CampaignScreen implements ScreenController {
       return;
     }
 
-    // Build dual-layer glowing celestial SVG connector splines
-    const pathParts: string[] = [];
-    for (let i = 0; i < ch.stages.length - 1; i++) {
-      const a = ch.stages[i].mapPos;
-      const b = ch.stages[i + 1].mapPos;
-      const lit = playerStore.isStageCleared(ch.stages[i].id);
-      const nextOpen = playerStore.isStageUnlocked(ch.id, ch.stages[i + 1].id);
-      const isJustUnlocked =
-        lit &&
-        nextOpen &&
-        (ch.stages[i].id === this.newlyClearedEdgeId ||
-          !playerStore.isStageCleared(ch.stages[i + 1].id));
-      let d: string;
-      let isBridge = false;
-      if (i === 4) {
-        isBridge = true;
-        const midY = (a.y + b.y) / 2;
-        d = `M ${a.x} ${a.y} C ${a.x} ${midY + 4}, ${b.x} ${midY - 4}, ${b.x} ${b.y}`;
-      } else {
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2 + (i % 2 === 0 ? -4 : 4);
-        d = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
-      }
-      if (lit) {
-        pathParts.push(`<path d="${d}" class="map-link-glow" />`);
-      }
-      pathParts.push(
-        `<path d="${d}" class="map-link${isBridge ? ' is-bridge' : ''}${lit ? ' is-cleared' : ''}${!nextOpen ? ' is-locked' : ''}${isJustUnlocked ? ' is-newly-unlocked' : ''}" pathLength="100" />`,
-      );
-      if (lit) {
-        pathParts.push(`<path d="${d}" class="map-link-flow" />`);
-      }
-      if (ch.stages[i].id === this.newlyClearedEdgeId && nextOpen) {
-        // #071 Bright progressive luminous reveal trace right after unlocking a new stage
-        pathParts.push(`<path d="${d}" class="map-link-reveal" pathLength="100" />`);
-      }
-    }
-
-    // Consume one-shot newly unlocked burst after scheduling the render so future clicks stay subtle
-    if (this.newlyClearedEdgeId && ch.stages.some((s) => s.id === this.newlyClearedEdgeId)) {
-      window.setTimeout(() => {
-        this.newlyClearedEdgeId = null;
-      }, 1500);
-    }
-
-    area.innerHTML = `
-      <svg class="map-links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        ${pathParts.join('')}
-      </svg>
-    `;
-
-    // Identify the active frontier stage (first unlocked & not yet cleared)
+    // Parcours séquentiel vertical, identique à la Carte du Monde.
     const frontierId = ch.stages.find(
-      (s) => playerStore.isStageUnlocked(ch.id, s.id) && !playerStore.isStageCleared(s.id),
+      (stage) => playerStore.isStageUnlocked(ch.id, stage.id) && !playerStore.isStageCleared(stage.id),
     )?.id;
 
-    for (const st of ch.stages) {
-      const cleared = playerStore.isStageCleared(st.id);
-      const stars = playerStore.getStageStars(st.id);
-      const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
-      const isCurrent = st.id === frontierId;
-      const selected = st.id === this.selectedStageId;
-      // #070 Floating animated mini Boss sprite hovering above node X-10
-      let bossFloatHtml = '';
-      if (st.isBoss) {
-        const bossSpawn = st.waves.flatMap((w) => w.enemies).find((sp) => ENEMY_MAP[sp.id]?.isBoss);
-        const bossDef = bossSpawn ? ENEMY_MAP[bossSpawn.id] : null;
-        if (bossDef) {
-          bossFloatHtml = `
-            <span class="node-boss-float${!stageUnlocked ? ' is-locked' : ''}" aria-hidden="true">
-              <img src="${bossDef.image}" alt="" draggable="false" />
+    const rows = ch.stages
+      .map((st, index) => {
+        const cleared = playerStore.isStageCleared(st.id);
+        const stars = playerStore.getStageStars(st.id);
+        const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
+        const selected = st.id === this.selectedStageId;
+        const current = st.id === frontierId;
+        const badge = st.isBoss ? 'BOSS' : st.isElite ? 'ÉLITE' : `NIVEAU ${index + 1}`;
+        return `
+          <button
+            type="button"
+            class="stage-seq-row${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${!stageUnlocked ? ' is-locked' : ''}${current ? ' is-current' : ''}${selected ? ' is-selected' : ''}"
+            data-stage-id="${st.id}"
+            title="${stageUnlocked ? `${st.code} — ${st.name}` : getStageUnlockHint(ch.id, st.id)}"
+          >
+            <span class="ssr-index">${!stageUnlocked ? '🔒' : st.isBoss ? '♛' : st.isElite ? '◆' : st.number}</span>
+            <span class="ssr-copy">
+              <small>${st.code} · ${badge}</small>
+              <strong>${st.name}</strong>
+              <em>${st.summary}</em>
             </span>
-          `;
-        }
-      }
+            <span class="ssr-stars">${cleared ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : stageUnlocked ? 'À JOUER' : 'VERROUILLÉ'}</span>
+          </button>
+        `;
+      })
+      .join('');
 
-      const node = document.createElement('button');
-      node.type = 'button';
-      node.className = `stage-node${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${stars === 3 ? ' is-three-star' : ''}${!stageUnlocked ? ' is-locked' : ''}${isCurrent ? ' is-current' : ''}${selected ? ' is-selected' : ''}`;
-      node.style.left = `${st.mapPos.x}%`;
-      node.style.top = `${st.mapPos.y}%`;
-      node.title = stageUnlocked
-        ? `${st.code} — ${st.name}${stars > 0 ? ` (${'★'.repeat(stars)}${'☆'.repeat(3 - stars)})` : ''}`
-        : `${st.code} — Verrouillé (${getStageUnlockHint(ch.id, st.id)})`;
-      node.innerHTML = `
-        <span class="node-pulse" aria-hidden="true"></span>
-        ${bossFloatHtml}
-        ${st.isBoss ? '<span class="node-crown" aria-hidden="true">♛</span>' : st.isElite ? '<span class="node-elite-pip" aria-hidden="true">◆</span>' : ''}
-        <span class="node-core">
-          <span class="node-code">${!stageUnlocked ? '🔒' : st.isBoss ? 'BOSS' : st.number}</span>
-        </span>
-        ${cleared ? `<span class="node-star-pip${stars === 3 ? ' is-max' : ''}" aria-label="${stars} étoiles">${'★'.repeat(stars)}</span>` : ''}
-        <span class="node-tag">${!stageUnlocked ? `🔒 ${st.code} · ${st.name}` : st.isBoss ? `${st.code} · ${st.name}` : st.isElite ? `◆ ${st.name}` : st.name}</span>
-      `;
-      node.addEventListener('click', () => {
-        this.selectedStageId = st.id;
-        if (stageUnlocked) sfx.playClick();
+    area.innerHTML = `
+      <div class="stage-sequence" data-role="stage-sequence">
+        ${rows}
+      </div>
+    `;
+
+    const sequence = area.querySelector<HTMLElement>('[data-role="stage-sequence"]');
+    const selectedRow = sequence?.querySelector<HTMLElement>('.stage-seq-row.is-selected');
+    if (sequence && selectedRow) {
+      sequence.scrollTop = Math.max(0, selectedRow.offsetTop - sequence.clientHeight / 2 + selectedRow.clientHeight / 2);
+    }
+
+    area.querySelectorAll<HTMLButtonElement>('[data-stage-id]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const stageId = button.dataset.stageId;
+        if (!stageId) return;
+        const stage = ch.stages.find((candidate) => candidate.id === stageId);
+        if (!stage) return;
+        this.selectedStageId = stageId;
+        if (playerStore.isStageUnlocked(ch.id, stageId)) sfx.playClick();
         else sfx.playLocked();
         this.renderAll();
       });
-      area.appendChild(node);
-    }
+    });
   }
 
   private renderDossier(el: HTMLElement, ch: ChapterDefinition): void {
@@ -772,7 +653,6 @@ export class CampaignScreen implements ScreenController {
     const cleared = playerStore.isStageCleared(st.id);
     const stars = playerStore.getStageStars(st.id);
     const canBlitz = playerStore.canBlitzStage(st.id);
-    const blitzInfo = playerStore.getBlitzRegenInfo();
     const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
     const squadPower = playerStore.getSquadPower();
     const powerOk = squadPower >= st.recommendedPower * 0.85;
@@ -863,13 +743,13 @@ export class CampaignScreen implements ScreenController {
             ? `<div class="dossier-quick-row">
                 ${
                   canBlitz
-                    ? `<button type="button" class="dossier-blitz-btn${blitzInfo.keys >= 1 ? '' : ' is-disabled'}" data-blitz="1" ${blitzInfo.keys < 1 ? 'disabled' : ''} title="Combat rapide instantané (1 clé Blitz)">
-                        ⚡ BLITZ ×1
+                    ? `<button type="button" class="dossier-blitz-btn" data-blitz="1" title="Combat rapide instantané gratuit">
+                        BLITZ ×1
                       </button>
-                      <button type="button" class="dossier-blitz-btn is-multi${blitzInfo.keys >= 3 ? '' : ' is-disabled'}" data-blitz="3" ${blitzInfo.keys < 3 ? 'disabled' : ''} title="3 combats rapides instantanés (3 clés Blitz)">
-                        ⚡ ×3
+                      <button type="button" class="dossier-blitz-btn is-multi" data-blitz="3" title="3 combats rapides instantanés gratuits">
+                        ×3
                       </button>`
-                    : `<span class="dossier-blitz-hint">⚡ Blitz : termine en <strong>3★</strong> (0 K.O., ≤ 40s)</span>`
+                    : `<span class="dossier-blitz-hint">Blitz illimité : termine en <strong>3★</strong> (0 K.O., ≤ 40s)</span>`
                 }
                 <button type="button" class="dossier-farm-btn" data-role="launch-farm5" title="Enchaîne 5 combats automatiques">
                   ↻ FARM ×5
@@ -937,8 +817,7 @@ export class CampaignScreen implements ScreenController {
   private showBlitzOverlay(ch: ChapterDefinition, summary: BlitzSummary): void {
     const overlay = this.rootEl?.querySelector<HTMLElement>('[data-role="blitz-overlay"]');
     if (!overlay) return;
-    const keysLeft = playerStore.getBlitzRegenInfo().keys;
-    overlay.innerHTML = renderBlitzModalHtml(summary, keysLeft);
+    overlay.innerHTML = renderBlitzModalHtml(summary);
     overlay.classList.remove('is-hidden');
 
     overlay.querySelector('[data-blitz-close]')?.addEventListener('click', () => {

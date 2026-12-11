@@ -75,10 +75,12 @@ export class HeroesScreen implements ScreenController {
     this.navigate = navigate;
     this.selectedId = initialHeroId ?? 'sera';
     const requestedTab = initialTab ?? 'hero';
+    const profileAvailable =
+      FEATURE_FLAGS.awakening || FEATURE_FLAGS.specializations || FEATURE_FLAGS.skins;
     this.activeTab =
       !FEATURE_FLAGS.equipment && requestedTab === 'gear'
         ? 'hero'
-        : !FEATURE_FLAGS.awakening && requestedTab === 'awaken'
+        : !profileAvailable && requestedTab === 'awaken'
           ? 'hero'
           : requestedTab;
     this.activeSlot = initialSlot ?? 'weapon';
@@ -150,6 +152,8 @@ export class HeroesScreen implements ScreenController {
   public mount(container: HTMLElement): void {
     const el = document.createElement('div');
     el.className = 'screen-shell heroes-screen';
+    const showProfileTab =
+      FEATURE_FLAGS.awakening || FEATURE_FLAGS.specializations || FEATURE_FLAGS.skins;
     el.innerHTML = `
       <div class="heroes-sanctuary-bg" style="background-image:url('./assets/arenas/sanctuary-bg.png?v=px3')" aria-hidden="true"></div>
       <div class="heroes-aura-wash" aria-hidden="true"></div>
@@ -239,7 +243,7 @@ export class HeroesScreen implements ScreenController {
             </div>
           </div>
 
-          <nav class="inspector-tabs" role="tablist" aria-label="Améliorations">
+          <nav class="inspector-tabs${showProfileTab ? '' : ' is-two-tabs'}" role="tablist" aria-label="Améliorations">
             <button type="button" class="insp-tab" role="tab" data-tab="hero">
               <span>NIVEAU</span>
               <span class="insp-tab-dot is-gold is-hidden" data-role="dot-hero" title="Montée de niveau disponible"></span>
@@ -248,9 +252,11 @@ export class HeroesScreen implements ScreenController {
               <span>ULTIME</span>
               <span class="insp-tab-dot is-shard is-hidden" data-role="dot-ulti" title="Amélioration disponible"></span>
             </button>
-            <button type="button" class="insp-tab" role="tab" data-tab="awaken">
-              <span>PROFIL</span>
-            </button>
+            ${
+              showProfileTab
+                ? `<button type="button" class="insp-tab" role="tab" data-tab="awaken"><span>PROFIL</span></button>`
+                : ''
+            }
           </nav>
 
           <!-- TAB 1: Basic Hero Level Upgrade + Passive (#089) + Advanced Stats (#098) + Reset (#097) -->
@@ -319,8 +325,12 @@ export class HeroesScreen implements ScreenController {
             </button>
           </div>
 
-          <!-- TAB 3: Awakening 1..100 (#090), Rarity (#094), Spec LV.30 (#095), Skins (#093) -->
-          <div class="insp-pane is-hidden" data-pane="awaken" data-role="awaken-pane"></div>
+          ${
+            showProfileTab
+              ? `<!-- Profil : réactivé seulement avec ses systèmes. -->
+                 <div class="insp-pane is-hidden" data-pane="awaken" data-role="awaken-pane"></div>`
+              : ''
+          }
 
         </section>
       </main>

@@ -170,6 +170,8 @@ function createDefaultSave(): PlayerSave {
     battleSpeed: 1,
     autoUlti: false,
     muted: false,
+    musicVolume: 0.7,
+    sfxVolume: 0.8,
     graphicsQuality: 'high',
     pixelCrisp: false,
     hubRealTimeTint: true,
@@ -192,14 +194,25 @@ function createDefaultSave(): PlayerSave {
 
 type SaveListener = (save: PlayerSave) => void;
 
+export const MAX_HERO_LEVEL = 100;
+
+/**
+ * Coût polynomial : la progression reste lisible sur les 30 chapitres.
+ * L’ancien coût exponentiel (×1,38 par niveau) rendait les niveaux 40+
+ * inaccessibles malgré le farming illimité.
+ */
 export function getLevelUpgradeCost(level: number): number {
-  const lv = Math.max(1, Math.floor(level));
-  return Math.round(40 * Math.pow(1.38, lv - 1));
+  const lv = Math.max(1, Math.min(MAX_HERO_LEVEL, Math.floor(level)));
+  return Math.round(18 * Math.pow(lv, 1.48));
 }
 
 export function getMultiUpgradeCost(level: number, count: number): number {
   let sum = 0;
-  for (let i = 0; i < count; i++) sum += getLevelUpgradeCost(level + i);
+  for (let i = 0; i < count; i++) {
+    const lv = level + i;
+    if (lv >= MAX_HERO_LEVEL) break;
+    sum += getLevelUpgradeCost(lv);
+  }
   return sum;
 }
 
@@ -635,11 +648,13 @@ class PlayerStore {
   }
 
   public getHeroDisplayImage(heroId: HeroId): string {
+    if (!FEATURE_FLAGS.skins) return HERO_MAP[heroId].image;
     const sk = getHeroSkinDef(heroId, this.getHeroSkin(heroId));
     return sk.image ?? HERO_MAP[heroId].image;
   }
 
   public getHeroDisplayFilter(heroId: HeroId): string {
+    if (!FEATURE_FLAGS.skins) return '';
     const sk = getHeroSkinDef(heroId, this.getHeroSkin(heroId));
     return sk.cssFilter ?? '';
   }
@@ -840,8 +855,8 @@ class PlayerStore {
       FEATURE_FLAGS.equipment ? this.getHeroEquippedList(id) : [],
       this.getHeroRarity(id),
       FEATURE_FLAGS.awakening ? this.getHeroAwakening(id) : 0,
-      this.data.heroSpecs[id] ?? null,
-      this.getHeroSkinAtkBonusPct(id),
+      FEATURE_FLAGS.specializations ? (this.data.heroSpecs[id] ?? null) : null,
+      FEATURE_FLAGS.skins ? this.getHeroSkinAtkBonusPct(id) : 0,
     );
   }
 
@@ -928,8 +943,8 @@ class PlayerStore {
     chapterNumber: number,
     runs: 1 | 3 = 1,
   ): BlitzStageReward {
-    this.syncBlitzKeys(false);
-    if (!this.canBlitzStage(stage.id) || this.data.blitzKeys < runs) {
+    // Les Clés Blitz ne limitent plus le jeu : le combat rapide est libre sur les niveaux 3★.
+    if (!this.canBlitzStage(stage.id)) {
       return { ok: false, runs: 0, totalGold: 0, totalShards: 0, drops: [] };
     }
     const totalGold = stage.rewardGold * runs;
@@ -946,13 +961,10 @@ class PlayerStore {
       }
     }
 
-    const wasFull = this.data.blitzKeys >= MAX_BLITZ_KEYS;
     this.data = {
       ...this.data,
       gold: this.data.gold + totalGold,
       astralShards: this.data.astralShards + totalShards,
-      blitzKeys: this.data.blitzKeys - runs,
-      lastBlitzRegenTs: wasFull ? Date.now() : this.data.lastBlitzRegenTs,
       inventory: added.length > 0 ? [...this.data.inventory, ...added] : this.data.inventory,
       lifetimeWins: this.data.lifetimeWins + runs,
     };
@@ -975,11 +987,12 @@ class PlayerStore {
     count: 1 | 5 = 1,
   ): { ok: boolean; newLevel: number; spent: number } {
     const curLv = this.getHeroLevel(id);
+    if (curLv >= MAX_HERO_LEVEL) return { ok: false, newLevel: curLv, spent: 0 };
     const cost = getMultiUpgradeCost(curLv, count);
-    if (this.data.gold < cost) {
+    if (cost <= 0 || this.data.gold < cost) {
       return { ok: false, newLevel: curLv, spent: 0 };
     }
-    const nextLevel = Math.min(200, curLv + count);
+    const nextLevel = Math.min(MAX_HERO_LEVEL, curLv + count);
     this.data = {
       ...this.data,
       gold: this.data.gold - cost,
@@ -1216,7 +1229,7 @@ class PlayerStore {
     const wasFirstClear = !this.data.clearedStages.includes(stage.id);
     const totalGold = stage.rewardGold + (wasFirstClear ? stage.firstClearBonus : 0);
     const totalShards = stage.rewardShards + (wasFirstClear ? stage.firstClearShards : 0);
-    const bonusBlitzKey = wasFirstClear && Boolean(stage.isBoss || stage.isElite);
+    const bonusBlitzKey = false; // Plus de ressource d’énergie à offrir : le Blitz est illimité.
     const prevStars = this.getStageStars(stage.id);
     const bestStars = Math.max(prevStars, starsEarned) as 1 | 2 | 3;
 
@@ -1262,9 +1275,6 @@ class PlayerStore {
       ...this.data,
       gold: this.data.gold + totalGold,
       astralShards: this.data.astralShards + totalShards,
-      blitzKeys: bonusBlitzKey
-        ? Math.min(MAX_BLITZ_KEYS + 5, this.data.blitzKeys + 1)
-        : this.data.blitzKeys,
       inventory: nextInventory,
       clearedStages: nextCleared,
       unlockedSkins: Array.from(nextSkins),
@@ -1318,6 +1328,22 @@ class PlayerStore {
   public toggleMuted(): boolean {
     const next = !this.data.muted;
     this.data = { ...this.data, muted: next };
+    this.persist();
+    this.emit();
+    return next;
+  }
+
+  public setMusicVolume(value: number): number {
+    const next = sanitizeVolume(value, 0.7);
+    this.data = { ...this.data, musicVolume: next };
+    this.persist();
+    this.emit();
+    return next;
+  }
+
+  public setSfxVolume(value: number): number {
+    const next = sanitizeVolume(value, 0.8);
+    this.data = { ...this.data, sfxVolume: next };
     this.persist();
     this.emit();
     return next;
@@ -1633,6 +1659,8 @@ class PlayerStore {
         battleSpeed,
         autoUlti: Boolean(parsed.autoUlti),
         muted: Boolean(parsed.muted),
+        musicVolume: sanitizeVolume(parsed.musicVolume, fallback.musicVolume),
+        sfxVolume: sanitizeVolume(parsed.sfxVolume, fallback.sfxVolume),
         graphicsQuality,
         pixelCrisp: Boolean(parsed.pixelCrisp),
         hubRealTimeTint:
@@ -2110,6 +2138,80 @@ class PlayerStore {
     this.emit();
   }
 
+  // ── Panneau ADMIN de test ────────────────────────────────────────────────
+  public adminGrantResources(gold: number, shards: number): void {
+    this.data = {
+      ...this.data,
+      gold: Math.max(0, this.data.gold + Math.floor(gold)),
+      astralShards: Math.max(0, this.data.astralShards + Math.floor(shards)),
+    };
+    this.persist();
+    this.emit();
+  }
+
+  public adminUnlockAllHeroes(): void {
+    const activeSquad: HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne'];
+    this.data = {
+      ...this.data,
+      unlockedHeroes: [...HERO_IDS],
+      activeSquad,
+      squadOrder: [...DEFAULT_SQUAD_ORDER],
+    };
+    this.persist();
+    this.emit();
+  }
+
+  public adminSetAllHeroLevels(level: number): void {
+    const lv = Math.max(1, Math.min(MAX_HERO_LEVEL, Math.floor(level)));
+    const heroLevels = { ...this.data.heroLevels };
+    for (const id of HERO_IDS) heroLevels[id] = lv;
+    this.data = { ...this.data, heroLevels };
+    this.persist();
+    this.emit();
+  }
+
+  public adminMaxUltimates(): void {
+    const heroUltiLevels = { ...this.data.heroUltiLevels };
+    for (const id of HERO_IDS) heroUltiLevels[id] = MAX_ULTI_LEVEL;
+    this.data = { ...this.data, heroUltiLevels };
+    this.persist();
+    this.emit();
+  }
+
+  public adminUnlockCampaign(): void {
+    const clearedStages = new Set(this.data.clearedStages);
+    const stageStars = { ...this.data.stageStars };
+    for (const chapter of CHAPTERS) {
+      for (const stage of chapter.stages) {
+        clearedStages.add(stage.id);
+        stageStars[stage.id] = 3;
+      }
+    }
+    this.data = {
+      ...this.data,
+      clearedStages: Array.from(clearedStages),
+      stageStars,
+      unlockedHeroes: [...HERO_IDS],
+      activeSquad: ['sera', 'velian', 'elya', 'kael', 'solenne'],
+      squadOrder: [...DEFAULT_SQUAD_ORDER],
+    };
+    this.persist();
+    this.emit();
+  }
+
+  public adminUnlockEverything(level = 60): void {
+    this.adminUnlockCampaign();
+    this.adminSetAllHeroLevels(level);
+    this.adminMaxUltimates();
+    this.adminGrantResources(100_000, 5_000);
+  }
+
+  public adminResetSave(): void {
+    this.data = createDefaultSave();
+    this.persist();
+    this.emit();
+  }
+
   private persist(): void {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
@@ -2180,9 +2282,14 @@ function sanitizeHeroSlots(
   };
 }
 
+function sanitizeVolume(v: unknown, fallback: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.max(0, Math.min(1, v));
+}
+
 function clampLevel(v: unknown): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 1;
-  return Math.max(1, Math.min(200, Math.floor(v)));
+  return Math.max(1, Math.min(MAX_HERO_LEVEL, Math.floor(v)));
 }
 
 export const playerStore = new PlayerStore();

@@ -36,6 +36,16 @@ export function renderSettingsMenuHtml(): string {
           <span>♪ Son</span>
           <b data-setting-value="mute"></b>
         </button>
+        <label class="settings-slider-row">
+          <span>♫ Musique</span>
+          <input type="range" min="0" max="100" step="5" data-volume="music" aria-label="Volume de la musique" />
+          <b data-setting-value="music"></b>
+        </label>
+        <label class="settings-slider-row">
+          <span>✦ Effets</span>
+          <input type="range" min="0" max="100" step="5" data-volume="sfx" aria-label="Volume des effets sonores" />
+          <b data-setting-value="sfx"></b>
+        </label>
       </div>
     </div>
   `;
@@ -50,7 +60,13 @@ export function syncSettingsMenu(root: HTMLElement | null): void {
     gfx: GRAPHICS_PROFILES[save.graphicsQuality].shortLabel,
     crisp: save.pixelCrisp ? 'NET' : 'DOUX',
     mute: save.muted ? 'COUPÉ' : 'ACTIVÉ',
+    music: `${Math.round(save.musicVolume * 100)} %`,
+    sfx: `${Math.round(save.sfxVolume * 100)} %`,
   };
+  const music = root.querySelector<HTMLInputElement>('[data-volume="music"]');
+  const sfxSlider = root.querySelector<HTMLInputElement>('[data-volume="sfx"]');
+  if (music) music.value = String(Math.round(save.musicVolume * 100));
+  if (sfxSlider) sfxSlider.value = String(Math.round(save.sfxVolume * 100));
   for (const [key, value] of Object.entries(values)) {
     const node = root.querySelector<HTMLElement>(`[data-setting-value="${key}"]`);
     if (node) node.textContent = value;
@@ -86,6 +102,16 @@ export function bindSettingsMenu(root: HTMLElement): () => void {
     if (popover.classList.contains('is-hidden')) open();
     else close();
   };
+  const onVolumeInput = (ev: Event) => {
+    const input = ev.target as HTMLInputElement | null;
+    const kind = input?.dataset.volume;
+    if (!input || (kind !== 'music' && kind !== 'sfx')) return;
+    const value = Number(input.value) / 100;
+    if (kind === 'music') playerStore.setMusicVolume(value);
+    else playerStore.setSfxVolume(value);
+    sfx.syncVolumes();
+    syncSettingsMenu(root);
+  };
   const onPopoverClick = (ev: Event) => {
     ev.stopPropagation();
     const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-setting]');
@@ -112,6 +138,7 @@ export function bindSettingsMenu(root: HTMLElement): () => void {
   };
 
   toggle.addEventListener('click', onToggle);
+  popover.addEventListener('input', onVolumeInput);
   popover.addEventListener('click', onPopoverClick);
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('keydown', onKeyDown, true);
@@ -119,6 +146,7 @@ export function bindSettingsMenu(root: HTMLElement): () => void {
 
   return () => {
     toggle.removeEventListener('click', onToggle);
+    popover.removeEventListener('input', onVolumeInput);
     popover.removeEventListener('click', onPopoverClick);
     document.removeEventListener('click', onDocumentClick);
     document.removeEventListener('keydown', onKeyDown, true);

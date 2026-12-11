@@ -73,7 +73,7 @@ export function renderFormationStrip(
 /**
  * Builds the instant Combat Rapide (Blitz) reward overlay HTML (#025).
  */
-export function renderBlitzModalHtml(summary: BlitzSummary, keysLeft: number): string {
+export function renderBlitzModalHtml(summary: BlitzSummary): string {
   const dropsHtml =
     !FEATURE_FLAGS.equipment
       ? ''
@@ -116,19 +116,11 @@ export function renderBlitzModalHtml(summary: BlitzSummary, keysLeft: number): s
 
       ${dropsHtml}
 
-      <div class="blitz-keys-note">⚡ Clés Blitz restantes : <strong>${keysLeft}</strong></div>
+      <div class="blitz-keys-note">Combat rapide illimité sur les niveaux terminés en 3★.</div>
 
       <div class="blitz-actions">
-        ${
-          keysLeft >= 1
-            ? `<button type="button" class="rpg-ghost-btn" data-blitz-again="1">⚡ BLITZ ×1</button>`
-            : ''
-        }
-        ${
-          keysLeft >= 3
-            ? `<button type="button" class="rpg-ghost-btn" data-blitz-again="3">⚡ BLITZ ×3</button>`
-            : ''
-        }
+        <button type="button" class="rpg-ghost-btn" data-blitz-again="1">BLITZ ×1</button>
+        <button type="button" class="rpg-ghost-btn" data-blitz-again="3">BLITZ ×3</button>
         <button type="button" class="rpg-cta-btn is-affordable" data-blitz-close>
           <span class="rpg-cta-main">FERMER</span>
         </button>

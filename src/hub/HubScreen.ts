@@ -6,6 +6,7 @@ import { HubCanvasRenderer } from './HubCanvasRenderer';
 import { HubActionButton } from './components/HubActionButton';
 import { hubAudio } from './hubAudio';
 import { bindSettingsMenu, renderSettingsMenuHtml } from '../screens/settingsMenu';
+import { bindAdminPanel, renderAdminButtonHtml } from '../screens/adminPanel';
 
 /**
  * Pure, full-bleed atmospheric Home Hub containing ONLY the two access portals:
@@ -24,6 +25,7 @@ export class HubScreen implements ScreenController {
   private renderer: HubCanvasRenderer | null = null;
   private unsubState: (() => void) | null = null;
   private settingsCleanup: (() => void) | null = null;
+  private adminCleanup: (() => void) | null = null;
   private navTimer: number | null = null;
   private navigating = false;
   private lastTrailAt = 0;
@@ -103,7 +105,7 @@ export class HubScreen implements ScreenController {
 
     const settings = document.createElement('div');
     settings.className = 'hub-settings';
-    settings.innerHTML = renderSettingsMenuHtml();
+    settings.innerHTML = `${renderSettingsMenuHtml()}${renderAdminButtonHtml()}`;
 
     screen.append(canvas, vignette, nav, settings);
     container.replaceChildren(screen);
@@ -114,6 +116,7 @@ export class HubScreen implements ScreenController {
     this.renderer = new HubCanvasRenderer(canvas, this.hubState);
     this.renderer.start();
     this.settingsCleanup = bindSettingsMenu(settings);
+    this.adminCleanup = bindAdminPanel(settings);
 
     window.addEventListener('pointermove', this.onPointerMove, { passive: true });
     window.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
@@ -185,6 +188,8 @@ export class HubScreen implements ScreenController {
     this.unsubState = null;
     this.settingsCleanup?.();
     this.settingsCleanup = null;
+    this.adminCleanup?.();
+    this.adminCleanup = null;
     this.renderer?.destroy();
     this.renderer = null;
     this.root = null;

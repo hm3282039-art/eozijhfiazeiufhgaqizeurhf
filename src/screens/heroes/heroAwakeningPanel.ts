@@ -232,7 +232,7 @@ export function renderHeroAwakeningPaneHtml(heroId: HeroId): string {
 
 ` : ''}
 
-    <!-- #095 SPECIALIZATION TREE (2 BRANCHES AT LV. 30) -->
+    ${FEATURE_FLAGS.specializations ? `<!-- #095 SPECIALIZATION TREE (2 BRANCHES AT LV. 30) -->
     <div class="awk-section">
       <div class="awk-sec-head">
         <span>🌿 SPÉCIALISATION · 2 VOIES</span>
@@ -241,13 +241,14 @@ export function renderHeroAwakeningPaneHtml(heroId: HeroId): string {
       <div class="spec-grid">${specsHtml}</div>
     </div>
 
-    <!-- #093 ALTERNATE PIXEL-ART SKINS -->
-    <div class="awk-section">
+    ` : ''}<!-- #093 ALTERNATE PIXEL-ART SKINS -->
+    ${FEATURE_FLAGS.skins ? `<div class="awk-section">
       <div class="awk-sec-head">
         <span>🎭 TENUES PIXEL ART (SKINS)</span>
         <em>Bonus permanent</em>
       </div>
       <div class="skin-list">${skinsHtml}</div>
     </div>
+    ` : ''}
   `;
 }

@@ -2,6 +2,7 @@ import type { ChapterDefinition, StageDefinition } from '../core/types';
 import { HERO_MAP } from './heroesData';
 import { ENEMY_MAP } from './enemiesData';
 import { EXTRA_CHAPTERS } from './campaignExtraChapters';
+import { getChapterBackground } from './chapterBackgrounds';
 
 /**
  * Multi-wave stages unlock later in the campaign (around Chapter 40+).
@@ -36,7 +37,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     realm: 'light',
     realmLabel: 'Lumière',
     accent: '#f5c762',
-    arenaImage: './assets/arenas/arena-solar.png?v=px3',
+    arenaImage: getChapterBackground(1),
     description:
       'Les terrasses de marbre et d’or surplombant les cascades ont sombré dans le silence. Dix étapes séparent le parvis du grand pont gardé par le Colosse d’Albâtre.',
     stages: [
@@ -305,7 +306,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     realm: 'dark',
     realmLabel: 'Obscurité',
     accent: '#9c8cff',
-    arenaImage: './assets/arenas/arena-eclipse.png?v=px3',
+    arenaImage: getChapterBackground(2),
     requiresStageId: '1-10',
     description:
       'De l’autre côté du gouffre brillent les flèches d’améthyste et les cristaux saphir. Dix étapes à travers la cathédrale jusqu’au chœur de l’Archonte Noctis.',
@@ -577,7 +578,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     realm: 'rift',
     realmLabel: 'Brèche',
     accent: '#7fe6ff',
-    arenaImage: './assets/hub/citadel-split-sun-px.png?v=px3',
+    arenaImage: getChapterBackground(3),
     requiresStageId: '2-10',
     description:
       'Au croisement exact du jour et de la nuit, les deux armées s’unissent sous les anneaux armillaires. Dix épreuves mènent au trône où veillent ensemble le Colosse d’Albâtre et l’Archonte Noctis.',

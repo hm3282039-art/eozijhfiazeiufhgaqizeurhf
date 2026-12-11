@@ -274,7 +274,7 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns: 74px minmax(180px, 1fr) 74px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
   gap: 8px;
@@ -509,9 +509,10 @@
   z-index: 2;
   max-width: 100%;
   max-height: 100%;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  object-position: center bottom;
   display: block;
   transform-origin: 50% 96%;
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.76)) drop-shadow(0 0 26px var(--screen-accent-soft));
@@ -526,9 +527,10 @@
   z-index: 1;
   max-width: 86%;
   max-height: 62%;
-  width: auto;
-  height: auto;
+  width: 86%;
+  height: 62%;
   object-fit: contain;
+  object-position: center bottom;
   transform-origin: 50% 100%;
   transform: translateX(-50%) scaleY(-0.28);
   opacity: 0.24;
@@ -722,13 +724,17 @@
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   padding: 4px;
   border-radius: 10px;
   background: rgba(6, 5, 16, 0.62);
   border: 1px solid rgba(255, 246, 224, 0.12);
   flex-shrink: 0;
+}
+
+.inspector-tabs.is-two-tabs {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .insp-tab {

@@ -5,7 +5,6 @@ import { RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
 import { playerStore } from '../../core/store';
 import { FEATURE_FLAGS } from '../../core/featureFlags';
-import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import { sfx } from '../../core/sfx';
 import { buildDarkOrbitSvg, buildLightOrbitSvg } from '../../hub/components/buttonOrnaments';
 import { autoFarmManager, type AutoFarmSession } from './battleAutoFarm';
@@ -174,12 +173,9 @@ export class BattleScreen implements ScreenController {
         </div>
 
         <div class="battle-controls">
-          <button type="button" class="battle-ctrl-btn is-mini" data-role="gfx" title="Qualité graphique : BAS / ÉLEVÉ / ULTRA">ÉLEVÉ</button>
-          <button type="button" class="battle-ctrl-btn is-mini" data-role="crisp" title="Mode Pixel Crisp (net vs doux)">DOUX</button>
           <button type="button" class="battle-ctrl-btn" data-role="speed" title="Vitesse ×1 / ×2 / ×3 (touche V)">×1</button>
           <button type="button" class="battle-ctrl-btn" data-role="auto" title="Ultimes automatiques (touche A)">AUTO</button>
           <button type="button" class="battle-ctrl-btn is-icon" data-role="pause" title="Pause (touche P)">⏸</button>
-          <button type="button" class="battle-ctrl-btn is-icon" data-role="mute" title="Son">♪</button>
         </div>
       </header>
 
@@ -348,18 +344,6 @@ export class BattleScreen implements ScreenController {
       this.navigate({ name: 'campaign', chapterId: this.chapterId });
     });
 
-    el.querySelector('[data-role="gfx"]')?.addEventListener('click', () => {
-      playerStore.cycleGraphicsQuality();
-      sfx.playClick();
-      this.engine?.emitHud();
-    });
-
-    el.querySelector('[data-role="crisp"]')?.addEventListener('click', () => {
-      playerStore.togglePixelCrisp();
-      sfx.playClick();
-      this.engine?.emitHud();
-    });
-
     el.querySelector('[data-role="speed"]')?.addEventListener('click', () => {
       playerStore.toggleBattleSpeed();
       sfx.playClick();
@@ -375,12 +359,6 @@ export class BattleScreen implements ScreenController {
     el.querySelector('[data-role="pause"]')?.addEventListener('click', () => {
       sfx.playClick();
       this.engine?.togglePause();
-    });
-
-    el.querySelector('[data-role="mute"]')?.addEventListener('click', () => {
-      playerStore.toggleMuted();
-      sfx.syncAmbienceMute();
-      this.engine?.emitHud();
     });
 
     const pauseOverlay = el.querySelector('[data-role="pause-overlay"]');
@@ -586,18 +564,6 @@ export class BattleScreen implements ScreenController {
       weatherEl.textContent = `${snap.weatherIcon} ${snap.weatherLabel}`;
     }
 
-    // #044 Graphics quality & #045 Pixel Crisp buttons
-    const gfxBtn = el.querySelector('[data-role="gfx"]');
-    if (gfxBtn) {
-      gfxBtn.textContent = GRAPHICS_PROFILES[snap.graphicsQuality].shortLabel;
-      gfxBtn.classList.toggle('is-active', snap.graphicsQuality === 'ultra');
-    }
-    const crispBtn = el.querySelector('[data-role="crisp"]');
-    if (crispBtn) {
-      crispBtn.textContent = snap.pixelCrisp ? 'NET' : 'DOUX';
-      crispBtn.classList.toggle('is-active', snap.pixelCrisp);
-    }
-
     // #039 Dramatic Boss Entrance calligraphic banner
     const biEl = el.querySelector<HTMLElement>('[data-role="boss-intro"]');
     if (biEl) {
@@ -623,11 +589,6 @@ export class BattleScreen implements ScreenController {
     const autoBtn = el.querySelector('[data-role="auto"]');
     if (autoBtn) {
       autoBtn.classList.toggle('is-active', snap.autoUlti);
-    }
-    const muteBtn = el.querySelector('[data-role="mute"]');
-    if (muteBtn) {
-      muteBtn.textContent = snap.muted ? '✕' : '♪';
-      muteBtn.classList.toggle('is-active', !snap.muted);
     }
     const pauseBtn = el.querySelector('[data-role="pause"]');
     if (pauseBtn) {

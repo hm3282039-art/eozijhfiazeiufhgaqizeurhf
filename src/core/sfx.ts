@@ -8,9 +8,32 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private unlocked = false;
   private ambienceGain: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
   private ambienceOscs: OscillatorNode[] = [];
   private ambienceTimer: number | null = null;
   private ambienceRealm: Realm | null = null;
+
+  private outputBus(ctx: AudioContext, kind: 'sfx' | 'music'): GainNode {
+    const existing = kind === 'sfx' ? this.sfxBus : this.musicBus;
+    if (existing && existing.context === ctx) return existing;
+    const bus = ctx.createGain();
+    const save = playerStore.snapshot;
+    bus.gain.value = kind === 'sfx' ? save.sfxVolume : save.musicVolume;
+    bus.connect(ctx.destination);
+    if (kind === 'sfx') this.sfxBus = bus;
+    else this.musicBus = bus;
+    return bus;
+  }
+
+  /** Applies saved volumes immediately without recreating the audio graph. */
+  public syncVolumes(): void {
+    if (!this.ctx) return;
+    const save = playerStore.snapshot;
+    const now = this.ctx.currentTime;
+    if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(save.sfxVolume, now, 0.04);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(save.musicVolume, now, 0.04);
+  }
 
   private ensure(allowCreate = true): AudioContext | null {
     if (playerStore.snapshot.muted) return null;
@@ -60,7 +83,7 @@ class SoundEngine {
     g.gain.linearRampToValueAtTime(peak, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this.outputBus(ctx, 'sfx'));
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
   }
@@ -83,7 +106,7 @@ class SoundEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(flt);
     flt.connect(g);
-    g.connect(ctx.destination);
+    g.connect(this.outputBus(ctx, 'sfx'));
     src.start(t0);
   }
 
@@ -348,7 +371,7 @@ class SoundEngine {
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(realm === 'light' ? 520 : realm === 'dark' ? 380 : 460, ctx.currentTime);
     filter.connect(master);
-    master.connect(ctx.destination);
+    master.connect(this.outputBus(ctx, 'music'));
 
     const freqs =
       realm === 'light'

@@ -309,7 +309,7 @@
   margin-top: auto;
   padding: 6px clamp(12px, 2.4vw, 28px) clamp(12px, 2vh, 20px);
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   pointer-events: none;
 }
 
@@ -321,9 +321,9 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(140px, 220px));
   gap: clamp(8px, 1.15vw, 15px);
-  width: 100%;
+  width: min(100%, 1160px);
   max-width: 1160px;
-  justify-content: center;
+  justify-content: start;
   pointer-events: auto;
 }
 

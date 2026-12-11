@@ -13,6 +13,7 @@ import { computeUltiMetrics } from '../../data/ultiScaling';
 import { FAMILIAR_MAP, type FamiliarDef } from '../../data/heroProgressionData';
 import { GRAPHICS_PROFILES } from '../../core/graphicsPrefs';
 import { playerStore } from '../../core/store';
+import { getEnemyAtkBalanceMultiplier, getEnemyHpBalanceMultiplier } from '../../data/battleBalance';
 import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
 import type {
@@ -342,8 +343,10 @@ export class BattleEngine {
 
     this.enemies = wave.enemies.map((sp, i) => {
       const def = ENEMY_MAP[sp.id];
-      const hp = Math.round(def.baseHp * (sp.hpMult ?? 1));
-      const atk = Math.round(def.baseAtk * (sp.atkMult ?? 1));
+      const hpBalance = getEnemyHpBalanceMultiplier(this.chapter.number);
+      const atkBalance = getEnemyAtkBalanceMultiplier(this.chapter.number);
+      const hp = Math.round(def.baseHp * (sp.hpMult ?? 1) * hpBalance);
+      const atk = Math.round(def.baseAtk * (sp.atkMult ?? 1) * atkBalance);
       // #039 Bosses drop dramatically from the sky directly onto their position!
       const startX = def.isBoss ? sp.x : 1.18 + i * 0.11;
       const startJumpY = def.isBoss ? -0.92 : 0;

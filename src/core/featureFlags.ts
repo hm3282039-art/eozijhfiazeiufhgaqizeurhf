@@ -9,6 +9,8 @@ export const FEATURE_FLAGS = {
   familiars: false,
   awakening: false,
   equipment: false,
+  specializations: false,
+  skins: false,
 } as const;
 
 export const MAX_SQUAD_SIZE = 5;

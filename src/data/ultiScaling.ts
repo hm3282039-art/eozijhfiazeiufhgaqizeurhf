@@ -71,8 +71,9 @@ export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetric
     // Séra
     shieldPct: 0.45 + rank * 0.055, // 45% → 94.5%
     solarDmgMult: 2.5 + rank * 0.34, // 250% → 556% ATK
-    stunBoss: +(2.9 + rank * 0.15).toFixed(2), // 2.9s → 4.25s
-    stunNormal: +(3.2 + rank * 0.18).toFixed(2),
+    // Équilibrage 5 héros : l’Égide interrompt une attaque sans verrouiller le boss.
+    stunBoss: +(1.2 + rank * 0.07).toFixed(2), // 1.2s → 1.83s
+    stunNormal: +(1.5 + rank * 0.1).toFixed(2), // 1.5s → 2.4s
     // Vélian
     riftHitMult: +(1.15 + rank * 0.14).toFixed(2), // 115% → 241% ATK × 6 + final
     riftFinisherRatio: +(1.75 + rank * 0.08).toFixed(2), // 1.75× → 2.47×

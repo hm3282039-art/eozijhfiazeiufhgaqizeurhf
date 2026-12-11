@@ -5,6 +5,7 @@ import type {
   StageDefinition,
   WaveDefinition,
 } from '../core/types';
+import { getChapterBackground } from './chapterBackgrounds';
 
 const MAP_POSITIONS: ReadonlyArray<{ x: number; y: number }> = [
   { x: 11, y: 27 },
@@ -50,6 +51,13 @@ const THEMES: readonly ExtraChapterTheme[] = [
   { name: 'Le Jardin des Étoiles', shortName: 'Étoile', subtitle: 'La floraison céleste', realm: 'rift', emblem: '✦' },
   { name: 'Le Cœur de la Faille', shortName: 'Faille', subtitle: 'Le battement originel', realm: 'dark', emblem: '✺' },
   { name: 'Le Trône de l’Aurore', shortName: 'Aurore', subtitle: 'La dernière constellation', realm: 'light', emblem: '👑' },
+  { name: 'Le Bastion des Cendres', shortName: 'Cendres', subtitle: 'La braise sous les ruines', realm: 'dark', emblem: '♨' },
+  { name: 'Les Jardins de Lune', shortName: 'Lune', subtitle: 'Les pétales d’argent', realm: 'light', emblem: '☾' },
+  { name: 'La Fosse aux Étoiles', shortName: 'Abysse', subtitle: 'Le puits céleste', realm: 'rift', emblem: '✺' },
+  { name: 'Le Rempart d’Émeraude', shortName: 'Émeraude', subtitle: 'La muraille vivante', realm: 'light', emblem: '⬢' },
+  { name: 'Les Cryptes d’Opale', shortName: 'Opale', subtitle: 'Les veines du passé', realm: 'dark', emblem: '◇' },
+  { name: 'Le Zénith Interdit', shortName: 'Zénith', subtitle: 'La porte sans ombre', realm: 'light', emblem: '☀' },
+  { name: 'L’Œil du Soleil Fendu', shortName: 'Œil', subtitle: 'Le dernier regard de l’astre', realm: 'rift', emblem: '◉' },
 ];
 
 const STAGE_NAMES = [
@@ -69,12 +77,6 @@ const REALM_LABELS: Record<Realm, string> = {
   light: 'Lumière',
   dark: 'Obscurité',
   rift: 'Brèche',
-};
-
-const ARENA_IMAGES: Record<Realm, string> = {
-  light: './assets/arenas/arena-solar.png?v=px3',
-  dark: './assets/arenas/arena-eclipse.png?v=px3',
-  rift: './assets/arenas/arena-eclipse.png?v=px3',
 };
 
 const ACCENTS: Record<Realm, string> = {
@@ -194,7 +196,7 @@ function buildExtraChapters(): ChapterDefinition[] {
       realm: theme.realm,
       realmLabel: REALM_LABELS[theme.realm],
       accent: ACCENTS[theme.realm],
-      arenaImage: ARENA_IMAGES[theme.realm],
+      arenaImage: getChapterBackground(chapterNumber),
       requiresStageId: `${chapterNumber - 1}-10`,
       description: `${theme.subtitle}. Dix nouvelles étapes mènent au gardien de ${theme.name}, avec des ennemis renforcés et un boss de chapitre.`,
       stages: buildStages(theme, chapterNumber),
