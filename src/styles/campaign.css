@@ -2180,3 +2180,12 @@
 .campaign-bg{animation:bloomPulse 3s ease-in-out infinite}
 /* 43 givre bords si sombre */
 :root:has(.realm-dark) .campaign-bg-veil{box-shadow:inset 0 0 40px rgba(160,210,255,0.15)}
+
+/* === Lot4 61-80: herbe fleur horloge nuage arc flaque rosée vitrail chandelier feu fumée === */
+@keyframes grassSway{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+@keyframes cloudDrift{from{transform:translateX(-120px)}to{transform:translateX(120vw)}}
+.campaign-bg-veil::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 180px 40px at 20% 60%, rgba(0,0,0,0.06), transparent 70%);animation:cloudDrift 42s linear infinite;pointer-events:none}
+@keyframes candleFlicker{0%,100%{opacity:0.85}50%{opacity:1}}
+.cwp-icon{animation:candleFlicker 0.9s ease-in-out infinite}
+@keyframes flagWave{0%{transform:skewY(0)}50%{transform:skewY(0.8deg)}100%{transform:skewY(0)}}
+.rpg-notif-badge{animation:enhDotBeat 1.5s ease-in-out infinite, flagWave 1.2s ease-in-out infinite}

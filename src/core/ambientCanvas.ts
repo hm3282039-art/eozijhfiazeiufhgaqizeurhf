@@ -246,6 +246,59 @@ export class AmbientParticleLayer {
         for(let x=0;x<this.w;x+=6){ const y=this.h*0.68 + Math.sin(x*0.015 + this.time*2.5)*4; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
         ctx.stroke(); ctx.restore();
       }
+      // Lot4 61-80: herbe, fleur jour/nuit, horloge, ombre nuages, arc-en-ciel, flaques, rosée, vitrail, chandelier, feu, fumée, drapeau
+      // herbe qui ondule
+      {
+        ctx.save(); ctx.strokeStyle='rgba(80,140,60,0.22)'; ctx.lineWidth=1;
+        for(let i=0;i<12;i++){ const hx=this.w*(0.05+i*0.08)+Math.sin(this.time*0.8+i)*6; const hy=this.h*0.92; const lean=Math.sin(this.time*0.6+i*0.7)*6;
+          ctx.beginPath(); ctx.moveTo(hx,hy); ctx.quadraticCurveTo(hx+lean*0.5, hy-10, hx+lean, hy-16); ctx.stroke(); }
+        ctx.restore();
+      }
+      // fleur jour/nuit
+      {
+        const isDay = Math.sin((this.time%300)/300*Math.PI*2)>0;
+        const fx=this.w*0.08, fy=this.h*0.88; ctx.fillStyle=isDay?'rgba(255,160,200,0.9)':'rgba(120,100,140,0.5)';
+        for(let k=0;k<5;k++){ const a=k*Math.PI*2/5; const px=fx+Math.cos(a)*5; const py=fy+Math.sin(a)*5; ctx.beginPath(); ctx.ellipse(px,py,4,6,a,0,Math.PI*2); ctx.fill(); }
+        ctx.fillStyle='rgba(255,220,0,0.95)'; ctx.beginPath(); ctx.arc(fx,fy,3,0,Math.PI*2); ctx.fill();
+      }
+      // ombre nuages qui glisse
+      {
+        const cx = (this.time*8)%(this.w+120) -60; const cy=this.h*0.55;
+        ctx.fillStyle='rgba(0,0,0,0.07)'; ctx.beginPath(); ctx.ellipse(cx,cy,60,18,0,0,Math.PI*2); ctx.ellipse(cx+90,cy+6,45,12,0,0,Math.PI*2); ctx.fill();
+      }
+      // arc-en-ciel après pluie (visible quand cycle 0.7-0.85)
+      {
+        const cyc=(this.time%300)/300; if(cyc>0.68 && cyc<0.86){
+          const a=0.35*(1-Math.abs(cyc-0.77)/0.09);
+          ctx.strokeStyle=`rgba(255,255,255,${a*0.12})`; ctx.lineWidth=42; ctx.beginPath(); ctx.arc(this.w*0.5,this.h*0.85,this.w*0.32, Math.PI, 0); ctx.stroke();
+          const cols=['255,0,80','255,180,0','255,255,0','0,220,120','80,180,255','140,80,255']; let w=38;
+          for(let ci=0;ci<6;ci++){ ctx.strokeStyle=`rgba(${cols[ci]},${a*0.22})`; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(this.w*0.5,this.h*0.85,this.w*0.32 - ci*4, Math.PI,0); ctx.stroke(); w-=2; }
+        }
+      }
+      // flaques + reflet éclair + rosée
+      {
+        ctx.fillStyle='rgba(120,180,220,0.12)'; ctx.beginPath(); ctx.ellipse(this.w*0.22,this.h*0.84,28,8,0,0,Math.PI*2); ctx.ellipse(this.w*0.78,this.h*0.84,22,6,0,0,Math.PI*2); ctx.fill();
+        // rosée perle matin (cycle 0-0.1)
+        const cyc=(this.time%300)/300; if(cyc<0.15){
+          const da=0.18*(1-cyc/0.15);
+          for(let i=0;i<6;i++){ const rx=this.w*(0.2+i*0.12); const ry=this.h*0.78; ctx.fillStyle=`rgba(180,220,255,${da})`; ctx.beginPath(); ctx.arc(rx,ry,1.4,0,Math.PI*2); ctx.fill(); }
+        }
+      }
+      // chandelier qui balance
+      {
+        const swing=Math.sin(this.time*1.1)*4; ctx.strokeStyle='rgba(90,70,40,0.6)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(this.w*0.5, this.h*0.08); ctx.lineTo(this.w*0.5+swing, this.h*0.14); ctx.stroke();
+        ctx.fillStyle=`rgba(255,220,120,${0.5+Math.sin(this.time*9)*0.12})`; ctx.beginPath(); ctx.arc(this.w*0.5+swing, this.h*0.15, 7,0,Math.PI*2); ctx.fill();
+      }
+      // feu de camp étincelles + fumée
+      {
+        for(let i=0;i<4;i++){ const ex=this.w*0.12 + Math.sin(this.time*2+i)*3; const ey=this.h*(0.78 - ((this.time*0.15+i*0.3)%0.18));
+          ctx.fillStyle=`rgba(255,${120+i*20},20,${0.7-i*0.12})`; ctx.fillRect(ex,ey,1.6,1.6); }
+        // fumée volutes
+        ctx.save(); ctx.globalAlpha=0.09; ctx.strokeStyle='rgba(200,200,190,0.6)'; ctx.lineWidth=2;
+        ctx.beginPath();
+        for(let y=this.h*0.72; y>this.h*0.45; y-=8){ const x=this.w*0.13 + Math.sin((this.h*0.72 - y)*0.04 + this.time*0.7)*6; if(y===this.h*0.72) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        ctx.stroke(); ctx.restore();
+      }
       // 54 ondulation bouclier (pulse ring)
       {
         const pr = (this.time*0.7)%2; const alpha = 0.25*(1-pr/2);
