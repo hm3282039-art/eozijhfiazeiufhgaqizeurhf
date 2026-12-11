@@ -3,8 +3,8 @@
  * Le commit hash est injecté au build (voir vite.config define) et affiché dans le hub.
  */
 export const GAME_VERSION = {
-  commit: '6e2ff44',
-  shortCommit: '6e2ff44',
+  commit: '841beb7',
+  shortCommit: '841beb7',
   date: '2026-12-11',
   lots: [
     { id: 1, range: '1-20', title: 'Rayons + brume + oiseaux', status: 'done' as const, commit: 'a7c3705' },
