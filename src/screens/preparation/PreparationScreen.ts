@@ -2,6 +2,7 @@ import type { HeroId, ScreenController, ScreenRoute } from '../../core/types';
 import { CHAPTERS } from '../../data/campaignData';
 import { HEROES, HERO_MAP } from '../../data/heroesData';
 import { HERO_RARITY_META } from '../../data/heroProgressionData';
+import { GAME_VERSION } from '../../core/version';
 import { playerStore } from '../../core/store';
 import { MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
@@ -80,7 +81,7 @@ export class PreparationScreen implements ScreenController {
           <div class="rpg-gold-pill" title="Or disponible">
             <span class="rpg-gold-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="gold">0</span>
-          </div>
+                    <span class="rpg-topbar-version" style="font-family:monospace;font-size:10px;opacity:0.7;color:#ffe28a" title="Build src/screens/preparation/PreparationScreen.ts">v${GAME_VERSION.shortCommit}</span>
         </div>
       </header>
 

@@ -772,3 +772,24 @@
   background: rgba(20, 50, 48, 0.9);
   color: #d7fff0;
 }
+
+/* === Version badge feuille de route === */
+.version-badge{position:fixed;bottom:10px;left:10px;z-index:50;display:flex;flex-direction:column;gap:6px}
+.version-badge-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,215,90,0.55);background:rgba(14,10,28,0.88);color:#ffe9a8;font-family:'Cinzel',serif;font-size:11px;letter-spacing:0.06em;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,0.4)}
+.version-badge-btn:hover{border-color:#ffd966;box-shadow:0 0 14px rgba(255,215,90,0.4)}
+.vb-dot{width:8px;height:8px;border-radius:50%;background:#2eff8a;box-shadow:0 0 8px #2eff8a;animation:vbPulse 1.6s ease-in-out infinite}
+.vb-hint{padding:1px 6px;border-radius:999px;background:rgba(255,215,90,0.18);font-size:9px}
+@keyframes vbPulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.version-popover{position:absolute;bottom:38px;left:0;width:min(420px,92vw);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,215,90,0.35);background:linear-gradient(180deg,rgba(18,14,32,0.98),rgba(8,6,18,0.98));box-shadow:0 16px 40px rgba(0,0,0,0.6);color:#e8e4f8;font-size:11px}
+.version-popover.is-hidden{display:none}
+.version-popover-title{font-family:'Cinzel',serif;color:#ffd966;letter-spacing:0.08em;font-size:11px}
+.version-popover-sub{opacity:0.7;margin:4px 0 8px}
+.version-popover-sub a{color:#7ce8ff}
+.version-lots{display:flex;flex-direction:column;gap:4px}
+.version-lot{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.04)}
+.version-lot.is-done{border-left:2px solid #2eff8a}
+.vl-range{font-weight:800;color:#ffe28a;min-width:42px}
+.vl-title{flex:1;opacity:0.9}
+.vl-commit{font-family:monospace;opacity:0.5;font-size:10px}
+.version-next{margin-top:8px;padding:6px 8px;border-radius:8px;background:rgba(255,215,90,0.08);color:#ffe9a8}
+.version-tip{margin-top:6px;opacity:0.6;font-size:10px}

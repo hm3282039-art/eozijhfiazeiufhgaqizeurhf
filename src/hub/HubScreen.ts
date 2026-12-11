@@ -6,6 +6,7 @@ import { HubCanvasRenderer } from './HubCanvasRenderer';
 import { HubActionButton } from './components/HubActionButton';
 import { hubAudio } from './hubAudio';
 import { bindSettingsMenu, renderSettingsMenuHtml } from '../screens/settingsMenu';
+import { bindVersionBadge, renderVersionBadgeHtml } from './VersionBadge';
 import { bindAdminPanel, renderAdminButtonHtml } from '../screens/adminPanel';
 
 /**
@@ -26,6 +27,7 @@ export class HubScreen implements ScreenController {
   private unsubState: (() => void) | null = null;
   private settingsCleanup: (() => void) | null = null;
   private adminCleanup: (() => void) | null = null;
+  private versionCleanup: (() => void) | null = null;
   private navTimer: number | null = null;
   private navigating = false;
   private lastTrailAt = 0;
@@ -106,8 +108,11 @@ export class HubScreen implements ScreenController {
     const settings = document.createElement('div');
     settings.className = 'hub-settings';
     settings.innerHTML = `${renderSettingsMenuHtml()}${renderAdminButtonHtml()}`;
+    const versionEl = document.createElement('div');
+    versionEl.innerHTML = renderVersionBadgeHtml();
 
-    screen.append(canvas, vignette, nav, settings);
+    screen.append(canvas, vignette, nav, settings, versionEl.firstElementChild!);
+    this.versionCleanup = bindVersionBadge(screen as HTMLElement);
     container.replaceChildren(screen);
     this.root = screen;
 
@@ -175,6 +180,7 @@ export class HubScreen implements ScreenController {
   }
 
   public destroy(): void {
+    this.versionCleanup?.();
     if (this.navTimer !== null) {
       window.clearTimeout(this.navTimer);
       this.navTimer = null;

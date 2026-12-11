@@ -8,6 +8,7 @@ import type {
 import { HEROES, HERO_MAP } from '../../data/heroesData';
 import { type ChestKind } from '../../data/equipmentData';
 import { MAX_ULTI_LEVEL, computeUltiMetrics, formatUltiStatLines } from '../../data/ultiScaling';
+import { GAME_VERSION } from '../../core/version';
 import { playerStore } from '../../core/store';
 import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
@@ -183,7 +184,7 @@ export class HeroesScreen implements ScreenController {
           <div class="rpg-gold-pill" title="Or disponible — niveaux des héros">
             <span class="rpg-gold-gem" aria-hidden="true"></span>
             <span class="rpg-pill-val" data-role="gold">0</span>
-          </div>
+                    <span class="rpg-topbar-version" style="font-family:monospace;font-size:10px;opacity:0.7;color:#ffe28a" title="Build src/screens/heroes/HeroesScreen.ts">v${GAME_VERSION.shortCommit}</span>
         </div>
       </header>
 

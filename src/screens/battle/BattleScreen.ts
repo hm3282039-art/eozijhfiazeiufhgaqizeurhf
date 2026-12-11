@@ -3,6 +3,7 @@ import { findChapterAndStage, findNextStage } from '../../data/campaignData';
 import { HEROES } from '../../data/heroesData';
 import { RARITY_META } from '../../data/equipmentData';
 import { renderEquipmentIcon } from '../../data/equipmentIcons';
+import { GAME_VERSION } from '../../core/version';
 import { playerStore } from '../../core/store';
 import { FEATURE_FLAGS } from '../../core/featureFlags';
 import { sfx } from '../../core/sfx';
