@@ -23,10 +23,11 @@
       <ul>
         <li><b>ZQSD / WASD</b> — se déplacer · <b>Espace</b> — sauter</li>
         <li><b>Souris</b> — regarder (glisser le clic si le verrouillage est bloqué)</li>
-        <li><b>Clic gauche</b> — casser · <b>Clic droit</b> — poser</li>
-        <li><b>1-9, 0</b> ou molette — choisir un bloc · <b>E</b> — craft</li>
-        <li><b>P</b> — météo (clair/pluie/neige) · <b>F</b> — manger (si nourriture)</li>
-        <li><b>K</b> — réinitialiser le monde · Clique gauche sur un animal = le tuer</li>
+        <li><b>Clic gauche maintenu</b> — casser (plus vite avec la <b>pioche</b>) · <b>Clic droit</b> — poser</li>
+        <li><b>Clic gauche sur un animal</b> = le tuer → viande 🥩 · <b>F</b> = manger</li>
+        <li><b>E</b> — atelier : outils ⛏⚔🪓, four, bâtons… · <b>P</b> — météo</li>
+        <li><b>TNT</b> : clic gauche → 💥 explose ! · <b>K</b> — réinitialiser le monde</li>
+        <li>🌙 La nuit, les <b>zombies</b> attaquent — fabrique une épée !</li>
       </ul>
     </div>
   </div>
@@ -47,14 +48,16 @@
     <button class="reset" onclick="location.reload()">Recharger</button>
   </div>
 
-  <div id="hint">Astuce : le verrouillage de la souris est bloqué ici — maintiens le <b>clic gauche</b> pour regarder autour de toi, un clic simple casse/pose un bloc.</div>
+  <div id="hint">Astuce : le verrouillage de la souris est bloqué ici — maintiens le <b>clic gauche</b> pour regarder autour de toi <b>et pour casser les blocs</b> (les outils cassent plus vite).</div>
 
   <div id="flash"></div>
   <div id="lightning"></div>
+  <div id="hurt"></div>
+  <div id="minebar"><div id="minefill"></div></div>
 
   <div id="hud">
     <span id="fps">– FPS</span> · <span id="pos"></span><br>
-    <span id="biome"></span> · <span id="food"></span>
+    <span id="biome"></span> · <span id="food"></span> · <span id="tools"></span>
   </div>
 
   <script type="module" src="js/game.js"></script>

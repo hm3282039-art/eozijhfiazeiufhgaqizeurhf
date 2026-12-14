@@ -19,11 +19,11 @@ avec [Three.js](https://threejs.org/) (vendored localement, aucune dépendance r
 | Se déplacer | `ZQSD` / `WASD` |
 | Sauter | `Espace` |
 | Regarder | Souris (verrouillage ou clic gauche maintenu) |
-| Casser un bloc / tuer un animal | Clic gauche |
+| Casser un bloc (maintenir) / attaquer / allumer du TNT | Clic gauche |
 | Placer un bloc | Clic droit |
 | Choisir un bloc | `1-9`, `0` ou molette |
 | Atelier (craft) | `E` |
-| Manger | `F` |
+| Manger la viande | `F` |
 | Météo (clair → pluie → neige) | `P` |
 | Réinitialiser le monde | `K` |
 | Libérer la souris | `Échap` |
@@ -32,14 +32,20 @@ avec [Three.js](https://threejs.org/) (vendored localement, aucune dépendance r
 
 - **Monde infini** généré procéduralement (bruit de Perlin) : collines, lacs, plages, arbres, streaming par chunk autour du joueur.
 - **4 biomes** : plaine, forêt, désert (sable), neige (neige) — blocs de surface, densité d'arbres et couleurs propres à chaque biome (HUD « Biome » en haut à droite).
+- **Grottes** creusées dans le monde (bruit 3D) + **minerais** : charbon, fer, or (profond), diamant (très profond et rare).
+- **Outils & armes** : pioche (pierre/minerais 3× plus vite), hache (bois 2,5×), épée (6 de dégâts) — durabilité affichée dans le HUD, casse à l'usage. Fabriqués à l'atelier avec des bâtons.
+- **Minage temps réel** : maintiens le clic gauche, barre de progression sous le viseur ; le bedrock est indestructible.
+- **Animaux** : poules, moutons, vaches errent près du joueur ; un clic gauche les tue et leur fait lâcher de la 🥩 (cru) — `F` pour manger (cuit = +8 faim, cru = +4).
+- **Four** : fabriqué avec 4 pierres, posé dans le monde → débloque la recette de cuisson (viande crue → cuite).
+- **TNT** : clic gauche dessus → il s'allume 💥 et explose (sphère de ~9 blocs, dégâts aux joueurs et mobs, bedrock résiste).
+- **Mobs hostiles la nuit** : zombies qui apparaissent au crépuscule, poursuivent et frappent (3 de dégâts), brûlent au lever du jour. Épée = 2 coups.
 - **Mode survie** : 20 PV (cœurs) et 20 faim, chute avec dégâts au-delà de 4 blocs, faim qui diminue, régénération si bien nourri, mort → réapparition.
-- **Animaux** : poules, moutons et vaches errent près du joueur ; un clic gauche les tue et leur fait lâcher de la nourriture (`F` pour manger).
 - **Météo** : pluie et neige avec particules, éclair + tonnerre (`P` pour changer).
 - **Jour / nuit** : cycle de 2 min, ciel et éclairage dynamiques, coucher de soleil orangé.
 - **Rendu** : ombre portée du joueur, nuages animés en altitude, brouillard dynamique.
-- **18 types de blocs** dont laine, neige, TNT, torche ; textures générées par code (atlas procédural).
-- **Inventaire + hotbar** (16 emplacements) et **atelier** : planches, verre, brique, laine.
-- **Sons** synthétisés en WebAudio (casser, poser, pas, craft, tonnerre) et **particules** de blocs.
+- **21 types de blocs** dont laine, neige, TNT, torche, four, or, diamant ; textures générées par code (atlas procédural).
+- **Inventaire + hotbar** (16 emplacements) et **atelier** : planches, verre, brique, laine, bâtons, outils, four, cuisson.
+- **Sons** synthétisés en WebAudio (casser, poser, pas, craft, tonnerre, explosion, grognements) et **particules** de blocs.
 - **Sauvegarde locale** : les blocs modifiés sont persistés dans `localStorage`.
 - **Mode créatif** par défaut : ressources illimitées à la pose.
 

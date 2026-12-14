@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { World, createAtlas, BIOME_NAMES } from './world.js';
 import { Player } from './player.js';
-import { isSolid, BLOCKS, BLOCK_COLORS, AIR } from './blocks.js';
+import { isSolid, BLOCKS, BLOCK_COLORS, AIR, breakTime, TOOL_MAX, usesTool, PICKAXE, SWORD, AXE, MEAT_RAW, MEAT_COOKED, FURNACE } from './blocks.js';
 
 // ----- Vérification WebGL (message clair si non supporté) -----
 (function checkWebGL() {
@@ -109,21 +109,31 @@ const Sound = (function () {
     step() { noiseBurst(0.05, 0.10, 320); },
     craft() { tone(523, 0.12, 'triangle', 0.18); setTimeout(() => tone(784, 0.15, 'triangle', 0.18), 90); },
     thunder() { noiseBurst(0.9, 0.32, 600, 80); },
+    boom() { noiseBurst(0.9, 0.5, 500, 60); tone(60, 0.5, 'sine', 0.4, 30); },
+    hurt() { tone(200, 0.18, 'sawtooth', 0.28, 90); },
+    swing() { noiseBurst(0.07, 0.16, 2600, 700); },
+    hiss() { noiseBurst(0.35, 0.12, 5000, 9000); },
+    groan() { tone(85, 0.5, 'sawtooth', 0.1, 60); },
   };
 })();
 
 // ============================================================ Inventaire + hotbar + craft
-const HOTBAR = [1, 3, 2, 5, 8, 10, 11, 4, 9, 6, 15, 16, 17, 18, 7, 13];
+const HOTBAR = [1, 3, 2, 5, 8, 10, 11, 4, 9, 6, 15, 16, 17, 18, FURNACE, 13];
 let selectedIndex = 0;
 const inventory = new Map();
-for (const id of HOTBAR) inventory.set(id, id === 7 ? 0 : 64);
-let food = 0;
+for (const id of HOTBAR) inventory.set(id, id === FURNACE ? 0 : 64);
 
 const RECIPES = [
-  { in: [[5, 1]], out: [8, 4], label: '1 Bois → 4 Planches' },
-  { in: [[4, 4]], out: [9, 1], label: '4 Sable → 1 Verre' },
-  { in: [[3, 4]], out: [10, 4], label: '4 Pierre → 4 Brique' },
-  { in: [[1, 2]], out: [16, 1], label: '2 Herbe → 1 Laine' },
+  { in: [[5, 1]], out: [[8, 4]], label: '1 Bois → 4 Planches' },
+  { in: [[4, 4]], out: [[9, 1]], label: '4 Sable → 1 Verre' },
+  { in: [[3, 4]], out: [[10, 4]], label: '4 Pierre → 4 Brique' },
+  { in: [[1, 2]], out: [[16, 1]], label: '2 Herbe → 1 Laine' },
+  { in: [[5, 1]], out: [[24, 4]], label: '1 Bois → 4 Bâtons' },
+  { in: [[3, 2], [24, 2]], out: [[21, 1]], label: '3 Pierre + 2 Bâtons → Pioche ⛏' },
+  { in: [[3, 2], [24, 2]], out: [[23, 1]], label: '3 Pierre + 2 Bâtons → Hache 🪓' },
+  { in: [[3, 2], [24, 1]], out: [[22, 1]], label: '2 Pierre + 1 Bâton → Épée ⚔' },
+  { in: [[3, 4]], out: [[27, 1]], label: '4 Pierre → 1 Four' },
+  { in: [[25, 1]], out: [[26, 1]], label: '1 Viande crue → 1 Viande cuite 🔥', station: 'four' },
 ];
 
 const hotbarEl = document.getElementById('hotbar');
@@ -142,7 +152,15 @@ function updateHotbar() {
     if (c) c.textContent = inventory.get(HOTBAR[i]) || 0;
   });
   const fe = document.getElementById('food');
-  if (fe) fe.textContent = '🍗 ' + food;
+  if (fe) fe.textContent = '🍗 ' + ((inventory.get(MEAT_RAW) || 0) + (inventory.get(MEAT_COOKED) || 0));
+  const te = document.getElementById('tools');
+  if (te) {
+    const parts = [];
+    if (inventory.get(PICKAXE)) parts.push('⛏ ' + inventory.get(PICKAXE));
+    if (inventory.get(SWORD)) parts.push('⚔ ' + inventory.get(SWORD));
+    if (inventory.get(AXE)) parts.push('🪓 ' + inventory.get(AXE));
+    te.textContent = parts.join(' · ');
+  }
 }
 updateHotbar();
 
@@ -154,17 +172,31 @@ RECIPES.forEach((r, idx) => {
   b.addEventListener('click', () => doCraft(idx));
   craftEl.querySelector('.recipes').appendChild(b);
 });
+// Vrai si un four est posé à proximité du joueur (pour la cuisson).
+function nearFurnace() {
+  const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
+  for (let dx = -5; dx <= 5; dx++) for (let dy = -3; dy <= 3; dy++) for (let dz = -5; dz <= 5; dz++) {
+    if (world.get(px + dx, py + dy, pz + dz) === FURNACE) return true;
+  }
+  return false;
+}
+function canCraft(r) {
+  if (r.station === 'four' && !nearFurnace()) return false;
+  return r.in.every(([id, n]) => (inventory.get(id) || 0) >= n);
+}
 function updateCraft() {
   [...craftEl.querySelectorAll('.recipe')].forEach((b, idx) => {
-    const r = RECIPES[idx];
-    b.classList.toggle('disabled', !r.in.every(([id, n]) => (inventory.get(id) || 0) >= n));
+    b.classList.toggle('disabled', !canCraft(RECIPES[idx]));
   });
 }
 function doCraft(idx) {
   const r = RECIPES[idx];
-  if (!r.in.every(([id, n]) => (inventory.get(id) || 0) >= n)) return;
+  if (!canCraft(r)) return;
   r.in.forEach(([id, n]) => inventory.set(id, (inventory.get(id) || 0) - n));
-  r.out.forEach(([id, n]) => inventory.set(id, (inventory.get(id) || 0) + n));
+  r.out.forEach(([id, n]) => {
+    if (TOOL_MAX[id]) inventory.set(id, TOOL_MAX[id]); // outil neuf = durabilité max
+    else inventory.set(id, (inventory.get(id) || 0) + n);
+  });
   updateHotbar(); updateCraft(); Sound.craft();
 }
 
@@ -197,7 +229,7 @@ function updateParticles(dt) {
 
 // ============================================================ Jour / nuit
 const DAY_LENGTH = 120;
-let dayTime = 0.3;
+let dayTime = 0.08;
 const cDay = new THREE.Color(0x88bbff), cNight = new THREE.Color(0x0a0e1a), cDusk = new THREE.Color(0xff8a4c);
 const tmpC = new THREE.Color();
 let lightFlash = 0;
@@ -287,10 +319,11 @@ function updateWeather(dt) {
 
 // ============================================================ Animaux (mobs)
 const MOB_DEFS = [
-  { type: 'chicken', color: 0xf5f5f5, w: 0.4, h: 0.5, speed: 2.4, drop: 2 },
-  { type: 'sheep', color: 0xeeeeee, w: 0.6, h: 0.8, speed: 1.6, drop: 3 },
-  { type: 'cow', color: 0x7a4a25, w: 0.7, h: 1.0, speed: 1.8, drop: 4 },
+  { type: 'chicken', color: 0xf5f5f5, w: 0.4, h: 0.5, speed: 2.4, drop: 1, hp: 2 },
+  { type: 'sheep', color: 0xeeeeee, w: 0.6, h: 0.8, speed: 1.6, drop: 2, hp: 2 },
+  { type: 'cow', color: 0x7a4a25, w: 0.7, h: 1.0, speed: 1.8, drop: 3, hp: 4 },
 ];
+const ZOMBIE_DEF = { type: 'zombie', color: 0x4d8a2f, w: 0.6, h: 1.9, speed: 1.9, drop: 1, hp: 10, damage: 3, hostile: true };
 const mobs = [];
 function makeMobMesh(def) {
   const g = new THREE.Group();
@@ -309,31 +342,98 @@ function spawnMobNear(pos) {
   const a = Math.random() * Math.PI * 2, d = 8 + Math.random() * 18;
   const x = Math.floor(pos.x + Math.cos(a) * d), z = Math.floor(pos.z + Math.sin(a) * d);
   const gy = world.groundHeight(x, z);
-  if (gy < 1) return;
+  // Pas dans l'eau, ni sur les arbres
+  if (gy < 1 || world.get(x, gy, z) === 6 || world.get(x, gy + 1, z) !== AIR) return;
   const def = MOB_DEFS[Math.floor(Math.random() * MOB_DEFS.length)];
-  const m = { def, pos: new THREE.Vector3(x + 0.5, gy + 0.001, z + 0.5), yaw: Math.random() * 6, dirT: 0, mesh: makeMobMesh(def) };
+  const m = { def, pos: new THREE.Vector3(x + 0.5, gy + 1.001, z + 0.5), yaw: Math.random() * 6, dirT: 0, hp: def.hp, hitT: 0, hostile: false, mesh: makeMobMesh(def) };
   scene.add(m.mesh); mobs.push(m);
 }
+function spawnZombieNear() {
+  const a = Math.random() * Math.PI * 2, d = 16 + Math.random() * 14;
+  const x = Math.floor(player.pos.x + Math.cos(a) * d), z = Math.floor(player.pos.z + Math.sin(a) * d);
+  const gy = world.groundHeight(x, z);
+  if (gy < 1 || world.get(x, gy, z) === 6 || world.get(x, gy + 1, z) !== AIR) return;
+  const def = ZOMBIE_DEF;
+  const m = { def, pos: new THREE.Vector3(x + 0.5, gy + 1.001, z + 0.5), yaw: 0, dirT: 0, hp: def.hp, hitT: 0, atkT: 0, hostile: true, mesh: makeMobMesh(def) };
+  scene.add(m.mesh); mobs.push(m);
+  Sound.groan();
+}
+// Déplacement d'un zombie : poursuit le joueur, grimpe aux marchepieds d'1 bloc.
+function moveZombie(m, dt) {
+  const step = m.def.speed * dt;
+  const dx = Math.cos(m.yaw) * step, dz = Math.sin(m.yaw) * step;
+  const feet = Math.floor(m.pos.y + 0.1);
+  const blocked = (x, z) =>
+    isSolid(world.get(Math.floor(x), feet, Math.floor(z))) ||
+    isSolid(world.get(Math.floor(x), feet + 1, Math.floor(z)));
+  let moved = false;
+  if (!blocked(m.pos.x + dx, m.pos.z)) { m.pos.x += dx; moved = true; }
+  if (!blocked(m.pos.x, m.pos.z + dz)) { m.pos.z += dz; moved = true; }
+  if (!moved) {
+    const tx = Math.floor(m.pos.x + dx * 2), tz = Math.floor(m.pos.z + dz * 2);
+    const tgy = world.groundHeight(tx, tz);
+    if (tgy + 1 > feet && tgy + 1 - feet <= 1.05 &&
+        !isSolid(world.get(tx, tgy + 1, tz)) && !isSolid(world.get(tx, tgy + 2, tz))) {
+      m.pos.x += dx; m.pos.z += dz; m.pos.y = tgy + 1.001;
+    }
+  }
+  const gy = world.groundHeight(Math.floor(m.pos.x), Math.floor(m.pos.z)) + 1;
+  if (m.pos.y <= gy + 0.001) m.pos.y = gy; else m.pos.y -= 22 * dt;
+}
 function updateMobs(dt) {
-  if (mobs.length < 8 && Math.random() < dt * 0.6) spawnMobNear(player.pos);
+  const night = Math.sin(dayTime * Math.PI * 2) < -0.03;
+  let passiveN = 0, zombieN = 0;
+  for (const m of mobs) { if (m.hostile) zombieN++; else passiveN++; }
+  if (passiveN < 8 && Math.random() < dt * 0.6) spawnMobNear(player.pos);
+  if (night && zombieN < 5 && Math.random() < dt * 0.35) spawnZombieNear();
+
   for (let i = mobs.length - 1; i >= 0; i--) {
     const m = mobs[i];
-    m.dirT -= dt;
-    if (m.dirT <= 0) { m.yaw = Math.random() * Math.PI * 2; m.dirT = 1 + Math.random() * 2; }
-    m.pos.x += Math.cos(m.yaw) * m.def.speed * dt;
-    if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.x -= Math.cos(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
-    m.pos.z += Math.sin(m.yaw) * m.def.speed * dt;
-    if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.z -= Math.sin(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
-    const gy = world.groundHeight(Math.floor(m.pos.x), Math.floor(m.pos.z));
-    if (m.pos.y <= gy + 0.001) m.pos.y = gy; else m.pos.y -= 22 * dt;
+    // Flash rouge quand touché
+    if (m.hitT > 0) {
+      m.hitT -= dt;
+      m.mesh.children[0].material.color.setHex(m.hitT > 0 ? 0xff4040 : m.def.color);
+    }
+    const dx = player.pos.x - m.pos.x, dz = player.pos.z - m.pos.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (m.hostile) {
+      // Brûle au lever du jour
+      if (!night) {
+        m.hp -= dt * 4;
+        if (Math.random() < dt * 5) spawnParticles(Math.floor(m.pos.x), Math.floor(m.pos.y + 1), Math.floor(m.pos.z), 1);
+        if (m.hp <= 0) { scene.remove(m.mesh); mobs.splice(i, 1); continue; }
+      }
+      // Poursuit le joueur et l'attaque au corps à corps
+      m.yaw = Math.atan2(dz, dx);
+      moveZombie(m, dt);
+      m.atkT -= dt;
+      if (dist < 1.5 && m.atkT <= 0 && Math.abs(player.pos.y - m.pos.y) < 2) {
+        m.atkT = 1.1;
+        hurtPlayer(m.def.damage);
+      }
+      if (dist > 90) { scene.remove(m.mesh); mobs.splice(i, 1); continue; }
+    } else {
+      // Animal errant
+      m.dirT -= dt;
+      if (m.dirT <= 0) { m.yaw = Math.random() * Math.PI * 2; m.dirT = 1 + Math.random() * 2; }
+      m.pos.x += Math.cos(m.yaw) * m.def.speed * dt;
+      if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.x -= Math.cos(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
+      m.pos.z += Math.sin(m.yaw) * m.def.speed * dt;
+      if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.z -= Math.sin(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
+      const gy = world.groundHeight(Math.floor(m.pos.x), Math.floor(m.pos.z)) + 1;
+      if (m.pos.y <= gy + 0.001) m.pos.y = gy; else m.pos.y -= 22 * dt;
+      if (dist > 70) { scene.remove(m.mesh); mobs.splice(i, 1); continue; }
+    }
     m.mesh.position.copy(m.pos); m.mesh.rotation.y = m.yaw;
-    if (Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z) > 70) { scene.remove(m.mesh); mobs.splice(i, 1); }
   }
 }
 function killMob(m) {
   scene.remove(m.mesh);
   const idx = mobs.indexOf(m); if (idx >= 0) mobs.splice(idx, 1);
-  food += m.def.drop; updateHotbar(); Sound.break();
+  const meat = m.hostile ? (Math.random() < 0.5 ? 1 : 0) : m.def.drop;
+  if (meat > 0) inventory.set(MEAT_RAW, (inventory.get(MEAT_RAW) || 0) + meat);
+  updateHotbar(); Sound.break();
   spawnParticles(Math.floor(m.pos.x), Math.floor(m.pos.y), Math.floor(m.pos.z), 6);
 }
 function raycastMob(maxDist) {
@@ -385,6 +485,9 @@ function playerIntersects(bx, by, bz) {
 function breakBlock(hit) {
   const id = world.get(hit.x, hit.y, hit.z);
   if (id === AIR) return;
+  // Usure de l'outil adapté
+  const tool = usesTool(id);
+  if (tool && hasTool(tool)) useTool(tool);
   spawnParticles(hit.x, hit.y, hit.z, id);
   world.set(hit.x, hit.y, hit.z, AIR);
   if (BLOCKS[id] && BLOCKS[id].solid) { inventory.set(id, (inventory.get(id) || 0) + 1); updateHotbar(); }
@@ -402,15 +505,101 @@ function placeBlock() {
   world.set(px, py, pz, id);
   updateHotbar(); Sound.place();
 }
-function tryBreak() {
-  const blockHit = raycast();
-  const mobHit = raycastMob(6);
-  if (mobHit && (!blockHit || mobHit.t < blockHit.t)) { killMob(mobHit.mob); return; }
-  if (blockHit) breakBlock(blockHit);
+// ---------- Outils : possession / usure ----------
+function hasTool(id) { return (inventory.get(id) || 0) > 0; }
+function useTool(id) {
+  const d = (inventory.get(id) || 0) - 1;
+  if (d <= 0) { inventory.delete(id); flash('Ton outil s\'est cassé ! 💥'); Sound.break(); }
+  else inventory.set(id, d);
+  updateHotbar();
 }
-function doAction(button) {
-  if (button === 0) tryBreak();
-  else if (button === 2) placeBlock();
+
+// ---------- Attaque des mobs (clic gauche) ----------
+function attackMob(m) {
+  let dmg = 2, tool = null;
+  if (hasTool(SWORD)) { dmg = 6; tool = SWORD; }
+  else if (hasTool(AXE)) { dmg = 4; tool = AXE; }
+  m.hp -= dmg;
+  Sound.swing();
+  if (tool) useTool(tool);
+  m.hitT = 0.25;
+  if (m.hp <= 0) killMob(m);
+}
+
+// ---------- Minage : maintiens le clic gauche ----------
+let mining = false, mineTarget = '', mineProgress = 0;
+function beginAction() {
+  const mobHit = raycastMob(3.5);
+  if (mobHit) { attackMob(mobHit.mob); return; }
+  const hit = raycast();
+  if (!hit) return;
+  const id = world.get(hit.x, hit.y, hit.z);
+  if (id === 18) { igniteTnt(hit); return; } // TNT : on allume au clic
+  if (breakTime(id) === Infinity) { flash('Bedrock : indestructible'); return; }
+  mining = true; mineTarget = ''; mineProgress = 0;
+}
+function endAction() {
+  mining = false; mineProgress = 0; mineTarget = '';
+  if (mineBarEl) { mineBarEl.style.opacity = 0; mineFillEl.style.width = '0%'; }
+}
+function updateMining(dt) {
+  if (!mining) return;
+  const hit = raycast();
+  if (!hit) { endAction(); return; }
+  const key = hit.x + ',' + hit.y + ',' + hit.z;
+  if (key !== mineTarget) { mineTarget = key; mineProgress = 0; }
+  const id = world.get(hit.x, hit.y, hit.z);
+  const t = breakTime(id, { pick: hasTool(PICKAXE), axe: hasTool(AXE) });
+  if (t === Infinity) { endAction(); return; }
+  mineProgress += dt / t;
+  if (mineProgress >= 1) { breakBlock(hit); endAction(); return; }
+  if (mineBarEl) { mineBarEl.style.opacity = 1; mineFillEl.style.width = Math.min(100, mineProgress * 100) + '%'; }
+}
+
+// ---------- TNT : s'allume au clic, explose après 1,6 s ----------
+const primed = [];
+function igniteTnt(hit) {
+  world.set(hit.x, hit.y, hit.z, AIR);
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1.03, 1.03, 1.03),
+    new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.85 })
+  );
+  mesh.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
+  scene.add(mesh);
+  primed.push({ x: hit.x + 0.5, y: hit.y + 0.5, z: hit.z + 0.5, fuse: 1.6, mesh });
+  Sound.hiss();
+}
+function updateTnt(dt) {
+  for (let i = primed.length - 1; i >= 0; i--) {
+    const t = primed[i];
+    t.fuse -= dt;
+    t.mesh.visible = Math.floor(t.fuse * 6) % 2 === 0;
+    if (t.fuse <= 0) {
+      scene.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose();
+      primed.splice(i, 1);
+      explodeAt(t.x, t.y, t.z);
+    }
+  }
+}
+function explodeAt(x, y, z) {
+  Sound.boom(); lightFlash = 1.4; flash('BOOM ! 💥');
+  for (let k = 0; k < 4; k++) spawnParticles(Math.floor(x), Math.floor(y), Math.floor(z), [1, 3, 10, 18][k % 4]);
+  world.explode(Math.floor(x), Math.floor(y), Math.floor(z), 4.5);
+  const d = Math.hypot(player.pos.x - x, player.pos.y + 0.9 - y, player.pos.z - z);
+  if (d < 6) hurtPlayer(Math.max(1, Math.round((6 - d) * 2.5)));
+  for (let i = mobs.length - 1; i >= 0; i--) {
+    const m = mobs[i];
+    if (Math.hypot(m.pos.x - x, m.pos.y - y, m.pos.z - z) < 5.5) killMob(m);
+  }
+}
+
+// ---------- Dégâts ----------
+function hurtPlayer(dmg) {
+  if (dmg <= 0) return;
+  health = Math.max(0, health - dmg);
+  Sound.hurt();
+  hurtT = 0.6;
+  if (health <= 0) respawn();
 }
 
 // ============================================================ Mode survie
@@ -435,10 +624,10 @@ function updateSurvival(dt) {
   hunger -= dt * 0.04; if (hunger < 0) hunger = 0;
   if (hunger === 0) health -= dt * 0.4;
   else if (hunger > 15 && health < MAXS && player.onGround) health += dt * 0.25;
-  if (player.lastFall > 0) { const dmg = Math.floor(player.lastFall - 4); if (dmg > 0) health -= dmg; player.lastFall = 0; }
+  if (player.lastFall > 0) { const dmg = Math.floor(player.lastFall - 4); if (dmg > 0) hurtPlayer(dmg); player.lastFall = 0; }
   health = Math.max(0, Math.min(MAXS, health));
   hunger = Math.max(0, Math.min(MAXS, hunger));
-  if (health <= 0) respawn();
+  if (health <= 0) { Sound.hurt(); respawn(); }
   updateStats();
 }
 function respawn() {
@@ -446,14 +635,25 @@ function respawn() {
   health = MAXS; hunger = MAXS;
   flash('Tu es mort — réapparition');
 }
-function eat() { if (food > 0 && hunger < MAXS) { food--; hunger = Math.min(MAXS, hunger + 8); updateHotbar(); Sound.place(); } }
+function eat() {
+  if (hunger >= MAXS) { flash('Faim déjà pleine'); return; }
+  const cooked = inventory.get(MEAT_COOKED) || 0, raw = inventory.get(MEAT_RAW) || 0;
+  if (cooked > 0) { inventory.set(MEAT_COOKED, cooked - 1); hunger = Math.min(MAXS, hunger + 8); }
+  else if (raw > 0) { inventory.set(MEAT_RAW, raw - 1); hunger = Math.min(MAXS, hunger + 4); }
+  else { flash('Pas de viande — chasse un animal 🐔'); return; }
+  updateHotbar(); Sound.place();
+}
 
 // ============================================================ Entrées
 const overlay = document.getElementById('overlay');
 const hintEl = document.getElementById('hint');
 const flashEl = document.getElementById('flash');
 const lightningEl = document.getElementById('lightning');
+const hurtEl = document.getElementById('hurt');
+const mineBarEl = document.getElementById('minebar');
+const mineFillEl = document.getElementById('minefill');
 let started = false, locked = false;
+let hurtT = 0;
 const isLocked = () => document.pointerLockElement === renderer.domElement;
 
 function startGame() {
@@ -484,11 +684,20 @@ document.addEventListener('mousemove', (e) => {
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!started) { startGame(); return; }
-  if (locked) doAction(e.button);
-  else { dragging = true; dragButton = e.button; dragMoved = 0; }
+  if (e.button === 0) {
+    dragging = !locked; dragButton = 0; dragMoved = 0;
+    beginAction();
+  } else if (e.button === 2) {
+    if (locked) placeBlock();
+    else { dragging = true; dragButton = 2; dragMoved = 0; }
+  }
 });
 window.addEventListener('mouseup', () => {
-  if (!locked && dragging) { if (dragMoved < DRAG_THRESHOLD) doAction(dragButton); dragging = false; }
+  if (mining) endAction();
+  if (!locked && dragging) {
+    if (dragMoved < DRAG_THRESHOLD && dragButton === 2) placeBlock();
+    dragging = false;
+  }
 });
 
 window.addEventListener('keydown', (e) => {
@@ -547,13 +756,17 @@ function loop(now) {
     updateMobs(dt);
     updateWeather(dt);
     updateClouds(dt);
+    updateMining(dt);
+    updateTnt(dt);
     const gx = Math.floor(player.pos.x), gz = Math.floor(player.pos.z);
-    blob.position.set(player.pos.x, world.groundHeight(gx, gz) + 0.02, player.pos.z);
+    blob.position.set(player.pos.x, world.groundHeight(gx, gz) + 1.02, player.pos.z);
     updateSurvival(dt);
   }
   updateParticles(dt);
 
   if (lightningEl) lightningEl.style.opacity = lightFlash;
+  if (hurtEl) hurtEl.style.opacity = hurtT > 0 ? Math.min(0.65, hurtT * 1.4) : 0;
+  if (hurtT > 0) hurtT -= dt;
 
   const hit = raycast();
   if (hit) { edges.visible = true; edges.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5); }

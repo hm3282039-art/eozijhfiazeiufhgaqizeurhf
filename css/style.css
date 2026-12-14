@@ -80,8 +80,21 @@ canvas { display: block; }
 #hearts .cell.on { background: #ff4d4d; }
 #hunger .cell.on { background: #d9a441; }
 
-#biome, #food { opacity: 0.9; }
+#biome, #food, #tools { opacity: 0.9; }
 
 #lightning {
   position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50;
 }
+
+#hurt {
+  position: fixed; inset: 0; pointer-events: none; z-index: 44; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(190, 0, 0, 0.6) 100%);
+}
+
+#minebar {
+  position: fixed; left: 50%; top: 57%; transform: translateX(-50%);
+  width: 96px; height: 7px; background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 4px;
+  opacity: 0; pointer-events: none; z-index: 6; transition: opacity 0.12s;
+}
+#minefill { height: 100%; width: 0%; background: #7ec850; border-radius: 3px; }

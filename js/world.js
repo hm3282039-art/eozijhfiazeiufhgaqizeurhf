@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { BLOCKS, AIR, isSolid } from './blocks.js';
 import { buildTextureAtlas, tileUV } from './textures.js';
-import { makeNoise2D, mulberry32 } from './noise.js';
+import { makeNoise2D, makeNoise3D, mulberry32 } from './noise.js';
 
 // Monde voxel infini : les chunks sont générés à la demande autour du joueur.
 export const CHUNK = 16;
@@ -47,6 +47,13 @@ export class World {
     this.opaqueMaterial = null;
     this.transMaterial = null;
     this.loadEdits();
+    this.caveNoise = makeNoise3D(4242);
+  }
+
+  // Grottes : feuillet de bruit 3D, |n| < seuil → tunnels (sous la surface seulement).
+  caveAt(x, y, z) {
+    const n = this.caveNoise(x * 0.05, y * 0.07, z * 0.05);
+    return Math.abs(n) < 0.04;
   }
 
   key(cx, cz) { return cx + ',' + cz; }
@@ -91,7 +98,18 @@ export class World {
         else if (y < h - 3) id = 3;
         else if (y < h) id = desert ? 4 : 2;
         else id = desert ? 4 : (snow ? 17 : 1);
-        if (id === 3) { const r = hash2(x * 31 + 7, z * 17 + 3) % 100; if (r < 4) id = r < 2.4 ? 13 : 14; }
+        // Grottes : on creuse sous la surface (2 couches supérieures intactes)
+        if (y > 0 && y < h - 1 && this.caveAt(x, y, z)) { arr[this.localIndex(lx, y, lz)] = AIR; continue; }
+        if (id === 3) {
+          const r = hash2(x * 31 + 7 + y * 131, z * 17 + 3) % 1000;
+          if (r < 40) id = 13;                                    // charbon 4 %
+          else if (r < 56) id = 14;                               // fer 1.6 %
+          else {
+            const r2 = hash2(x * 57 + 11, z * 73 + 9 + y * 100003) % 10000;
+            if (y < 14 && r2 < 10) id = 20;                       // diamant 0.1 % (profond, rare)
+            else if (y < 26 && r2 < 25) id = 19;                  // or 0.25 %
+          }
+        }
         arr[this.localIndex(lx, y, lz)] = id;
       }
       if (h < SEA_LEVEL) for (let y = Math.max(1, h - 2); y <= h; y++) arr[this.localIndex(lx, y, lz)] = 4;
@@ -150,6 +168,41 @@ export class World {
     ed.set(li, id);
     this.saveEdits();
     this.rebuildAround(wx, wy, wz);
+  }
+
+  // Explosion en masse : casse tous les blocs dans une sphère (sauf bedrock),
+  // enregistré en une seule sauvegarde et en reconstruisant chaque chunk touché une fois.
+  explode(wx, wy, wz, r) {
+    const r2 = r * r;
+    const dirty = new Set();
+    const x0 = Math.floor(wx - r), x1 = Math.floor(wx + r);
+    const y0 = Math.max(0, Math.floor(wy - r)), y1 = Math.min(WY - 1, Math.floor(wy + r));
+    const z0 = Math.floor(wz - r), z1 = Math.floor(wz + r);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      const dx = x - wx, dy = y - wy, dz = z - wz;
+      if (dx * dx + dy * dy + dz * dz > r2) continue;
+      const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+      const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
+      const arr = this.ensureChunk(cx, cz);
+      const li = this.localIndex(lx, y, lz);
+      if (arr[li] === AIR || arr[li] === 12) continue; // on garde l'air et le bedrock
+      arr[li] = AIR;
+      const k = this.key(cx, cz);
+      let ed = this.edits.get(k);
+      if (!ed) { ed = new Map(); this.edits.set(k, ed); }
+      ed.set(li, AIR);
+      dirty.add(k);
+      if (lx === 0) dirty.add(this.key(cx - 1, cz));
+      if (lx === CHUNK - 1) dirty.add(this.key(cx + 1, cz));
+      if (lz === 0) dirty.add(this.key(cx, cz - 1));
+      if (lz === CHUNK - 1) dirty.add(this.key(cx, cz + 1));
+    }
+    for (const k of dirty) {
+      if (!this.meshes.has(k)) continue;
+      const [cx, cz] = k.split(',').map(Number);
+      this.buildChunkMesh(cx, cz);
+    }
+    this.saveEdits();
   }
 
   groundHeight(x, z) {

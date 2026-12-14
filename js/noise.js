@@ -36,3 +36,26 @@ export function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Bruit scalaire 3D (value noise) seedable — utilisé pour les grottes.
+// Retourne des valeurs ~[-1, 1].
+export function makeNoise3D(seed) {
+  const s = seed | 0;
+  const h = (x, y, z) => {
+    let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647) + s) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177) | 0;
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296; // 0..1
+  };
+  const sm = t => t * t * (3 - 2 * t);
+  return (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+    const u = sm(x - X), v = sm(y - Y), w = sm(z - Z);
+    const c00 = h(X, Y, Z) + (h(X + 1, Y, Z) - h(X, Y, Z)) * u;
+    const c10 = h(X, Y + 1, Z) + (h(X + 1, Y + 1, Z) - h(X, Y + 1, Z)) * u;
+    const c01 = h(X, Y, Z + 1) + (h(X + 1, Y, Z + 1) - h(X, Y, Z + 1)) * u;
+    const c11 = h(X, Y + 1, Z + 1) + (h(X + 1, Y + 1, Z + 1) - h(X, Y + 1, Z + 1)) * u;
+    const c0 = c00 + (c10 - c00) * v;
+    const c1 = c01 + (c11 - c01) * v;
+    return (c0 + (c1 - c0) * w) * 2 - 1;
+  };
+}

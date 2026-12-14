@@ -12,6 +12,7 @@ export const TILES = {
   WOOD_TOP: 5, WOOD_SIDE: 6, LEAVES: 7, PLANKS: 8, GLASS: 9,
   BRICK: 10, COBBLE: 11, WATER: 12, COAL_ORE: 13, IRON_ORE: 14, BEDROCK: 15,
   TORCH: 16, WOOL: 17, SNOW: 18, TNT: 19,
+  GOLD_ORE: 20, DIAMOND_ORE: 21, FURNACE: 22,
 };
 
 const clamp = v => (v < 0 ? 0 : v > 255 ? 255 : v);
@@ -201,6 +202,22 @@ export function buildTextureAtlas() {
     }
     ctx.fillStyle = '#fff'; ctx.font = '5px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('TNT', ox + 8, oy + 9);
+  }
+  // Minerais rares : or et diamant
+  fill(TILES.GOLD_ORE, 125, 125, 128, 26); addOre(TILES.GOLD_ORE, 250, 205, 50);
+  fill(TILES.DIAMOND_ORE, 125, 125, 128, 26); addOre(TILES.DIAMOND_ORE, 95, 235, 230);
+  // Four
+  {
+    const { ox, oy } = tileOrigin(TILES.FURNACE);
+    fill(TILES.FURNACE, 112, 112, 116, 22);
+    ctx.fillStyle = 'rgb(150,150,155)'; ctx.fillRect(ox, oy, TILE, 3);
+    ctx.fillStyle = 'rgb(30,30,34)'; ctx.fillRect(ox + 3, oy + 6, 10, 8);
+    for (let i = 4; i < 12; i++) for (let j = 10; j < 14; j++) {
+      const glow = j > 11 ? [255, 170, 40] : [235, 110, 25];
+      const n = (rnd() - 0.5) * 40;
+      ctx.fillStyle = `rgb(${clamp(glow[0] + n) | 0},${clamp(glow[1] + n) | 0},${clamp(glow[2] + n) | 0})`;
+      ctx.fillRect(ox + i, oy + j, 1, 1);
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
