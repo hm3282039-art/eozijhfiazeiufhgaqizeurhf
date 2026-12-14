@@ -48,38 +48,57 @@ scene.add(edges);
 // Sons (WebAudio, générés à la volée, aucun fichier)
 // ============================================================
 const Sound = (function () {
-  let ctx = null;
+  let ctx = null, master = null;
   function ensure() {
-    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.5;
+      const lp = ctx.createBiquadFilter();   // adoucit l'ensemble
+      lp.type = 'lowpass'; lp.frequency.value = 5500;
+      master.connect(lp); lp.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  function tone(freq, dur, type, vol) {
+  function env(g, t, attack, dur, vol) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function tone(freq, dur, type, vol, glideTo) {
     const c = ensure(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.value = freq;
-    o.connect(g); g.connect(c.destination);
-    const t = c.currentTime;
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.start(t); o.stop(t + dur);
+    o.type = type;
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, c.currentTime + dur);
+    o.connect(g); g.connect(master);
+    env(g, c.currentTime, 0.005, dur, vol);
+    o.start(c.currentTime); o.stop(c.currentTime + dur + 0.02);
   }
-  function noise(dur, vol) {
+  function noiseBurst(dur, vol, filterFreq, sweepTo) {
     const c = ensure(); if (!c) return;
     const n = (c.sampleRate * dur) | 0;
     const buf = c.createBuffer(1, n, c.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = c.createBufferSource(); s.buffer = buf;
-    const g = c.createGain(); g.gain.value = vol;
-    s.connect(g); g.connect(c.destination); s.start();
+    const f = c.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(filterFreq, c.currentTime);
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, c.currentTime + dur);
+    const g = c.createGain();
+    s.connect(f); f.connect(g); g.connect(master);
+    env(g, c.currentTime, 0.004, dur, vol);
+    s.start();
   }
   return {
     init() { ensure(); },
-    break() { noise(0.18, 0.22); },
-    place() { tone(220, 0.1, 'square', 0.14); },
-    step() { tone(90, 0.06, 'sine', 0.06); },
-    craft() { tone(520, 0.12, 'triangle', 0.12); },
+    break() { noiseBurst(0.16, 0.32, 2400, 500); tone(150, 0.12, 'triangle', 0.16, 80); },
+    place() { tone(200, 0.13, 'triangle', 0.24, 120); noiseBurst(0.045, 0.10, 1600); },
+    step() { noiseBurst(0.05, 0.10, 320); },
+    craft() { tone(523, 0.12, 'triangle', 0.18); setTimeout(() => tone(784, 0.15, 'triangle', 0.18), 90); },
   };
 })();
 
