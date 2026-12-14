@@ -92,34 +92,59 @@ function playerIntersects(bx, by, bz) {
 
 // ----- Entrées -----
 const overlay = document.getElementById('overlay');
-function requestLock() { renderer.domElement.requestPointerLock(); }
-overlay.addEventListener('click', requestLock);
-renderer.domElement.addEventListener('click', () => {
-  if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock();
-});
+const hintEl = document.getElementById('hint');
+let started = false;
+let locked = false;
+const isLocked = () => document.pointerLockElement === renderer.domElement;
+
+function startGame() {
+  started = true;
+  overlay.style.display = 'none';
+  // Tente le pointer lock (souvent bloqué dans un iframe de prévisualisation) ;
+  // le jeu démarre quand même et on utilise le glisser-souris en repli.
+  try { renderer.domElement.requestPointerLock(); } catch (e) { /* ignoré */ }
+}
+overlay.addEventListener('click', startGame);
 document.addEventListener('pointerlockchange', () => {
-  overlay.style.display = (document.pointerLockElement === renderer.domElement) ? 'none' : 'flex';
+  locked = isLocked();
+  if (hintEl) hintEl.style.display = (locked || !started) ? 'none' : 'block';
 });
-document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  player.yaw -= e.movementX * 0.0025;
-  player.pitch -= e.movementY * 0.0025;
+function applyLook(dx, dy) {
+  player.yaw -= dx * 0.0025;
+  player.pitch -= dy * 0.0025;
   player.pitch = Math.max(-1.55, Math.min(1.55, player.pitch));
+}
+let dragging = false, dragButton = 0, dragMoved = 0;
+const DRAG_THRESHOLD = 6;
+document.addEventListener('mousemove', (e) => {
+  if (!started) return;
+  if (locked) applyLook(e.movementX, e.movementY);
+  else if (dragging) { dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); applyLook(e.movementX, e.movementY); }
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-renderer.domElement.addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
+function doAction(button) {
   const hit = raycast();
   if (!hit) return;
-  if (e.button === 0) { // casser
+  if (button === 0) { // casser
     world.set(hit.x, hit.y, hit.z, AIR);
     world.rebuildAround(scene, hit.x, hit.y, hit.z);
-  } else if (e.button === 2) { // placer
+  } else if (button === 2) { // placer
     const [px, py, pz] = hit.place;
     if (world.get(px, py, pz) === AIR && !playerIntersects(px, py, pz)) {
       world.set(px, py, pz, HOTBAR[selectedIndex]);
       world.rebuildAround(scene, px, py, pz);
     }
+  }
+}
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (!started) { startGame(); return; }
+  if (locked) doAction(e.button);
+  else { dragging = true; dragButton = e.button; dragMoved = 0; }
+});
+window.addEventListener('mouseup', () => {
+  if (!locked && dragging) {
+    if (dragMoved < DRAG_THRESHOLD) doAction(dragButton); // clic simple = action
+    dragging = false; // sinon c'était un glisser = regarder
   }
 });
 window.addEventListener('keydown', (e) => {
@@ -134,7 +159,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { player.keys[e.code] = false; });
 window.addEventListener('wheel', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
+  if (!started) return;
   selectedIndex = (selectedIndex + (e.deltaY > 0 ? 1 : -1) + HOTBAR.length) % HOTBAR.length;
   updateHotbar();
 });
@@ -155,7 +180,7 @@ function loop(now) {
   const dt = Math.min((now - prev) / 1000, 0.05);
   prev = now;
 
-  if (document.pointerLockElement === renderer.domElement) player.update(dt);
+  if (started) player.update(dt);
 
   const hit = raycast();
   if (hit) { edges.visible = true; edges.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5); }

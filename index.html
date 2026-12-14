@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MiniCraft 3D</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+    // Affiche les erreurs à l'écran pour faciliter le diagnostic.
+    window.addEventListener('error', function (e) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#b00000;color:#fff;font:13px monospace;padding:8px;z-index:999;white-space:pre-wrap;';
+      d.textContent = 'Erreur JS: ' + (e.message || '') + (e.filename ? (' @' + e.filename + ':' + e.lineno) : '');
+      (document.body || document.documentElement).appendChild(d);
+    });
+  </script>
 </head>
 <body>
   <div id="overlay">
@@ -14,16 +23,16 @@
       <ul>
         <li><b>ZQSD / WASD</b> — se déplacer</li>
         <li><b>Espace</b> — sauter</li>
-        <li><b>Souris</b> — regarder</li>
+        <li><b>Souris</b> — regarder (glisser le clic si le verrouillage est bloqué)</li>
         <li><b>Clic gauche</b> — casser un bloc</li>
         <li><b>Clic droit</b> — placer un bloc</li>
         <li><b>1-9, 0</b> ou molette — choisir un bloc</li>
-        <li><b>Échap</b> — libérer la souris</li>
       </ul>
     </div>
   </div>
   <div id="crosshair">+</div>
   <div id="hotbar"></div>
+  <div id="hint">Astuce : le verrouillage de la souris est bloqué ici — maintiens le <b>clic gauche</b> pour regarder autour de toi, un clic simple casse/pose un bloc.</div>
   <div id="hud"><span id="fps">– FPS</span> · <span id="pos"></span></div>
   <script type="module" src="js/game.js"></script>
 </body>
