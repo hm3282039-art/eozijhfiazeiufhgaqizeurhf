@@ -25,7 +25,8 @@
         <li><b>Souris</b> — regarder (glisser le clic si le verrouillage est bloqué)</li>
         <li><b>Clic gauche</b> — casser · <b>Clic droit</b> — poser</li>
         <li><b>1-9, 0</b> ou molette — choisir un bloc · <b>E</b> — craft</li>
-        <li><b>K</b> — réinitialiser le monde (Supprimer la sauvegarde)</li>
+        <li><b>P</b> — météo (clair/pluie/neige) · <b>F</b> — manger (si nourriture)</li>
+        <li><b>K</b> — réinitialiser le monde · Clique gauche sur un animal = le tuer</li>
       </ul>
     </div>
   </div>
@@ -33,6 +34,11 @@
   <div id="crosshair">+</div>
 
   <div id="hotbar"></div>
+
+  <div id="stats">
+    <div class="stat"><span>❤</span><div id="hearts" class="cells"></div></div>
+    <div class="stat"><span>🍗</span><div id="hunger" class="cells"></div></div>
+  </div>
 
   <div id="craft">
     <h2>Atelier (craft)</h2>
@@ -44,8 +50,12 @@
   <div id="hint">Astuce : le verrouillage de la souris est bloqué ici — maintiens le <b>clic gauche</b> pour regarder autour de toi, un clic simple casse/pose un bloc.</div>
 
   <div id="flash"></div>
+  <div id="lightning"></div>
 
-  <div id="hud"><span id="fps">– FPS</span> · <span id="pos"></span></div>
+  <div id="hud">
+    <span id="fps">– FPS</span> · <span id="pos"></span><br>
+    <span id="biome"></span> · <span id="food"></span>
+  </div>
 
   <script type="module" src="js/game.js"></script>
 </body>

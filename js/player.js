@@ -18,6 +18,9 @@ export class Player {
     this.gravity = 22;
     this.jump = 8;
     this.onGround = false;
+    this.airStart = 0;
+    this.wasGround = true;
+    this.lastFall = 0;
     this.keys = {};
     this.spawn();
   }
@@ -62,6 +65,14 @@ export class Player {
     this.moveAxis('x', this.vel.x * dt);
     this.moveAxis('y', this.vel.y * dt);
     this.moveAxis('z', this.vel.z * dt);
+
+    // Suivi de la chute pour les dégâts (mode survie)
+    if (this.onGround && !this.wasGround) {
+      const fall = this.airStart - this.pos.y;
+      if (fall > 4) this.lastFall = fall;
+    }
+    if (!this.onGround && this.wasGround) this.airStart = this.pos.y;
+    this.wasGround = this.onGround;
 
     this.updateCamera();
   }

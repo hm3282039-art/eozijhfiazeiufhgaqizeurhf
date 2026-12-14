@@ -25,6 +25,17 @@ function hash2(x, z) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+export const BIOME = { OCEAN: 0, PLAINS: 1, FOREST: 2, DESERT: 3, SNOW: 4 };
+export const BIOME_NAMES = ['Océan', 'Plaine', 'Forêt', 'Désert', 'Neige'];
+
+function classifyBiome(n) {
+  if (n > 0.45) return BIOME.SNOW;
+  if (n > 0.1) return BIOME.FOREST;
+  if (n > -0.2) return BIOME.PLAINS;
+  if (n > -0.55) return BIOME.DESERT;
+  return BIOME.SNOW;
+}
+
 export class World {
   constructor() {
     this.scene = null;
@@ -32,6 +43,7 @@ export class World {
     this.meshes = new Map();   // "cx,cz" -> { opaque, trans }
     this.edits = new Map();    // "cx,cz" -> Map<localIndex, id>
     this.noise = makeNoise2D(2024);
+    this.biomeNoise = makeNoise2D(7777);
     this.opaqueMaterial = null;
     this.transMaterial = null;
     this.loadEdits();
@@ -44,6 +56,12 @@ export class World {
     let h = 0, amp = 1, freq = 0.012, sum = 0;
     for (let o = 0; o < 4; o++) { h += this.noise(x * freq, z * freq) * amp; sum += amp; amp *= 0.5; freq *= 2; }
     return Math.floor(SEA_LEVEL + 2 + (h / sum) * 16);
+  }
+
+  // Biome à partir d'un bruit de basse fréquence (continu d'un chunk à l'autre).
+  biomeAt(x, z) {
+    const n = this.biomeNoise(x * 0.012, z * 0.012);
+    return classifyBiome(n);
   }
 
   // ---------- données de chunk ----------
@@ -64,24 +82,30 @@ export class World {
     for (let lx = 0; lx < CHUNK; lx++) for (let lz = 0; lz < CHUNK; lz++) {
       const x = baseX + lx, z = baseZ + lz;
       const h = this.heightAt(x, z);
+      const biome = this.biomeAt(x, z);
+      const desert = biome === BIOME.DESERT;
+      const snow = biome === BIOME.SNOW;
       for (let y = 0; y <= h && y < WY; y++) {
         let id;
         if (y === 0) id = 12;
         else if (y < h - 3) id = 3;
-        else if (y < h) id = 2;
-        else id = 1;
+        else if (y < h) id = desert ? 4 : 2;
+        else id = desert ? 4 : (snow ? 17 : 1);
         if (id === 3) { const r = hash2(x * 31 + 7, z * 17 + 3) % 100; if (r < 4) id = r < 2.4 ? 13 : 14; }
         arr[this.localIndex(lx, y, lz)] = id;
       }
       if (h < SEA_LEVEL) for (let y = Math.max(1, h - 2); y <= h; y++) arr[this.localIndex(lx, y, lz)] = 4;
       for (let y = h + 1; y <= SEA_LEVEL && y < WY; y++) arr[this.localIndex(lx, y, lz)] = 7;
     }
-    // Arbres : on scanne le voisinage 3x3 pour que les feuilles débordent correctement
+    // Arbres : densité selon le biome
     for (let bx = baseX - 2; bx <= baseX + CHUNK + 1; bx++) {
       for (let bz = baseZ - 2; bz <= baseZ + CHUNK + 1; bz++) {
         const hh = this.heightAt(bx, bz);
         if (hh <= SEA_LEVEL + 2) continue;
-        if (hash2(bx, bz) % 1000 >= 18) continue; // ~1.8% de colonnes
+        const biome = this.biomeAt(bx, bz);
+        const chance = biome === BIOME.FOREST ? 0.06 : biome === BIOME.PLAINS ? 0.012 : biome === BIOME.SNOW ? 0.02 : 0;
+        if (chance <= 0) continue;
+        if (hash2(bx, bz) % 1000 >= chance * 1000) continue;
         const th = 4 + (hash2(bx + 99, bz + 7) % 3);
         const top = hh + 1 + th;
         for (let i = 0; i < th; i++) this.stamp(arr, bx, hh + 1 + i, bz, 5);

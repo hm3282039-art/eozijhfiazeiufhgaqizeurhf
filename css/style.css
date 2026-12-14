@@ -67,5 +67,21 @@ canvas { display: block; }
 
 #hud {
   position: fixed; top: 10px; left: 12px; color: #fff; font-size: 13px;
-  text-shadow: 0 1px 2px #000; z-index: 5; opacity: 0.85;
+  text-shadow: 0 1px 2px #000; z-index: 5; opacity: 0.85; line-height: 1.6;
+}
+
+#stats {
+  position: fixed; bottom: 14px; right: 14px; z-index: 5; display: flex;
+  flex-direction: column; gap: 6px; align-items: flex-end;
+}
+.stat { display: flex; align-items: center; gap: 6px; font-size: 16px; color: #fff; text-shadow: 0 1px 2px #000; }
+.cells { display: flex; gap: 2px; }
+.cell { width: 12px; height: 12px; border-radius: 2px; background: rgba(255,255,255,0.18); border: 1px solid rgba(0,0,0,0.4); }
+#hearts .cell.on { background: #ff4d4d; }
+#hunger .cell.on { background: #d9a441; }
+
+#biome, #food { opacity: 0.9; }
+
+#lightning {
+  position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50;
 }

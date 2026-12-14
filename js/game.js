@@ -1,11 +1,22 @@
 import * as THREE from '../vendor/three.module.js';
-import { World, createAtlas, CHUNK, SEA_LEVEL } from './world.js';
+import { World, createAtlas, BIOME_NAMES } from './world.js';
 import { Player } from './player.js';
 import { isSolid, BLOCKS, BLOCK_COLORS, AIR } from './blocks.js';
 
-// ============================================================
-// Renderer / scène
-// ============================================================
+// ----- Vérification WebGL (message clair si non supporté) -----
+(function checkWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) throw new Error('no webgl');
+  } catch (e) {
+    const ov = document.getElementById('overlay');
+    if (ov) ov.innerHTML = '<div class="panel"><h1>WebGL indisponible</h1><p>Ce navigateur ne semble pas prendre en charge WebGL, requis pour le jeu 3D.</p></div>';
+    throw new Error('WebGL indisponible');
+  }
+})();
+
+// ============================================================ Renderer / scène
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -14,7 +25,7 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const sky = new THREE.Color(0x88bbff);
 scene.background = sky;
-scene.fog = new THREE.Fog(sky, 45, 85);
+scene.fog = new THREE.Fog(sky, 45, 90);
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 
@@ -24,9 +35,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 0.85);
 sun.position.set(40, 80, 20);
 scene.add(sun);
 
-// ============================================================
-// Monde
-// ============================================================
+// ============================================================ Monde
 const atlas = createAtlas();
 const world = new World();
 world.scene = scene;
@@ -34,9 +43,7 @@ world.buildMaterials(atlas);
 const player = new Player(camera, world);
 player.updateCamera();
 
-// ============================================================
-// Surbrillance du bloc visé
-// ============================================================
+// ============================================================ Surbrillance + ombre projetée
 const edges = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)),
   new THREE.LineBasicMaterial({ color: 0x000000 })
@@ -44,9 +51,14 @@ const edges = new THREE.LineSegments(
 edges.visible = false;
 scene.add(edges);
 
-// ============================================================
-// Sons (WebAudio, générés à la volée, aucun fichier)
-// ============================================================
+const blob = new THREE.Mesh(
+  new THREE.CircleGeometry(0.5, 16),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
+);
+blob.rotation.x = -Math.PI / 2;
+scene.add(blob);
+
+// ============================================================ Sons (WebAudio)
 const Sound = (function () {
   let ctx = null, master = null;
   function ensure() {
@@ -54,10 +66,8 @@ const Sound = (function () {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
-      master = ctx.createGain();
-      master.gain.value = 0.5;
-      const lp = ctx.createBiquadFilter();   // adoucit l'ensemble
-      lp.type = 'lowpass'; lp.frequency.value = 5500;
+      master = ctx.createGain(); master.gain.value = 0.5;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5500;
       master.connect(lp); lp.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -71,8 +81,7 @@ const Sound = (function () {
   function tone(freq, dur, type, vol, glideTo) {
     const c = ensure(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, c.currentTime);
+    o.type = type; o.frequency.setValueAtTime(freq, c.currentTime);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, c.currentTime + dur);
     o.connect(g); g.connect(master);
     env(g, c.currentTime, 0.005, dur, vol);
@@ -99,16 +108,16 @@ const Sound = (function () {
     place() { tone(200, 0.13, 'triangle', 0.24, 120); noiseBurst(0.045, 0.10, 1600); },
     step() { noiseBurst(0.05, 0.10, 320); },
     craft() { tone(523, 0.12, 'triangle', 0.18); setTimeout(() => tone(784, 0.15, 'triangle', 0.18), 90); },
+    thunder() { noiseBurst(0.9, 0.32, 600, 80); },
   };
 })();
 
-// ============================================================
-// Inventaire + hotbar + craft
-// ============================================================
+// ============================================================ Inventaire + hotbar + craft
 const HOTBAR = [1, 3, 2, 5, 8, 10, 11, 4, 9, 6, 15, 16, 17, 18, 7, 13];
 let selectedIndex = 0;
 const inventory = new Map();
-for (const id of HOTBAR) inventory.set(id, id === 7 ? 0 : 64); // l'eau n'est pas plaçable
+for (const id of HOTBAR) inventory.set(id, id === 7 ? 0 : 64);
+let food = 0;
 
 const RECIPES = [
   { in: [[5, 1]], out: [8, 4], label: '1 Bois → 4 Planches' },
@@ -129,14 +138,14 @@ HOTBAR.forEach((id, i) => {
 function updateHotbar() {
   [...hotbarEl.children].forEach((el, i) => {
     el.classList.toggle('selected', i === selectedIndex);
-    const id = HOTBAR[i];
     const c = el.querySelector('.count');
-    if (c) c.textContent = inventory.get(id) || 0;
+    if (c) c.textContent = inventory.get(HOTBAR[i]) || 0;
   });
+  const fe = document.getElementById('food');
+  if (fe) fe.textContent = '🍗 ' + food;
 }
 updateHotbar();
 
-// Panneau de craft
 const craftEl = document.getElementById('craft');
 RECIPES.forEach((r, idx) => {
   const b = document.createElement('button');
@@ -148,8 +157,7 @@ RECIPES.forEach((r, idx) => {
 function updateCraft() {
   [...craftEl.querySelectorAll('.recipe')].forEach((b, idx) => {
     const r = RECIPES[idx];
-    const ok = r.in.every(([id, n]) => (inventory.get(id) || 0) >= n);
-    b.classList.toggle('disabled', !ok);
+    b.classList.toggle('disabled', !r.in.every(([id, n]) => (inventory.get(id) || 0) >= n));
   });
 }
 function doCraft(idx) {
@@ -160,9 +168,7 @@ function doCraft(idx) {
   updateHotbar(); updateCraft(); Sound.craft();
 }
 
-// ============================================================
-// Particules (cassure de bloc)
-// ============================================================
+// ============================================================ Particules
 const particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
 const particleMats = {};
 function particleMat(id) {
@@ -182,39 +188,170 @@ function spawnParticles(x, y, z, id) {
 function updateParticles(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.life -= dt;
-    p.vel.y -= 12 * dt;
+    p.life -= dt; p.vel.y -= 12 * dt;
     p.mesh.position.addScaledVector(p.vel, dt);
-    const s = Math.max(0.01, p.life * 2);
-    p.mesh.scale.set(s, s, s);
+    const s = Math.max(0.01, p.life * 2); p.mesh.scale.set(s, s, s);
     if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
   }
 }
 
-// ============================================================
-// Cycle jour / nuit
-// ============================================================
-const DAY_LENGTH = 120; // secondes
+// ============================================================ Jour / nuit
+const DAY_LENGTH = 120;
 let dayTime = 0.3;
 const cDay = new THREE.Color(0x88bbff), cNight = new THREE.Color(0x0a0e1a), cDusk = new THREE.Color(0xff8a4c);
-const tmp = new THREE.Color();
+const tmpC = new THREE.Color();
+let lightFlash = 0;
 function updateLighting() {
   const ang = dayTime * Math.PI * 2;
-  const sy = Math.sin(ang);              // -1 (minuit) .. 1 (midi)
+  const sy = Math.sin(ang);
   const day = Math.max(0, sy);
-  // ciel : nuit -> aube/crépuscule -> jour
-  tmp.copy(cNight).lerp(cDusk, Math.max(0, 1 - Math.abs(sy) * 3));
-  if (sy > 0) tmp.lerp(cDay, Math.min(1, sy * 1.6));
-  scene.background.copy(tmp);
-  scene.fog.color.copy(tmp);
+  tmpC.copy(cNight).lerp(cDusk, Math.max(0, 1 - Math.abs(sy) * 3));
+  if (sy > 0) tmpC.lerp(cDay, Math.min(1, sy * 1.6));
+  scene.background.copy(tmpC);
+  scene.fog.color.copy(tmpC);
   sun.intensity = 0.12 + day * 0.85;
   sun.position.set(Math.cos(ang) * 60, sy * 80 + 10, 20);
   hemi.intensity = 0.22 + day * 0.7;
+  if (lightFlash > 0) { sun.intensity += lightFlash * 2.5; hemi.intensity += lightFlash; lightFlash = Math.max(0, lightFlash - 0.016 * 3); }
 }
 
-// ============================================================
-// Raycast voxel (DDA)
-// ============================================================
+// ============================================================ Nuages
+const cloudGroup = new THREE.Group();
+(function initClouds() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 60; i++) {
+    const px = Math.random() * 64, py = 8 + Math.random() * 16, r = 6 + Math.random() * 10;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(28, 16), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((Math.random() - 0.5) * 180, 78 + Math.random() * 8, (Math.random() - 0.5) * 180);
+    cloudGroup.add(m);
+  }
+  scene.add(cloudGroup);
+})();
+function updateClouds(dt) {
+  cloudGroup.position.set(player.pos.x, 0, player.pos.z);
+  cloudGroup.children.forEach(c => { c.position.x += dt * 0.6; if (c.position.x > 95) c.position.x = -95; });
+}
+
+// ============================================================ Météo
+let weather = 'clear';
+const WEATHER_N = 1800;
+let weatherPoints, weatherGeo, weatherPos;
+(function initWeather() {
+  weatherGeo = new THREE.BufferGeometry();
+  weatherPos = new Float32Array(WEATHER_N * 3);
+  for (let i = 0; i < WEATHER_N; i++) {
+    weatherPos[i * 3] = (Math.random() - 0.5) * 50;
+    weatherPos[i * 3 + 1] = (Math.random() - 0.5) * 40;
+    weatherPos[i * 3 + 2] = (Math.random() - 0.5) * 50;
+  }
+  weatherGeo.setAttribute('position', new THREE.BufferAttribute(weatherPos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xaaccff, size: 0.12, transparent: true, opacity: 0.7, depthWrite: false });
+  weatherPoints = new THREE.Points(weatherGeo, mat);
+  weatherPoints.visible = false;
+  scene.add(weatherPoints);
+})();
+function setWeather(w) {
+  weather = w;
+  if (w === 'clear') { weatherPoints.visible = false; return; }
+  weatherPoints.visible = true;
+  const snow = w === 'snow';
+  weatherPoints.material.color.set(snow ? 0xffffff : 0x99bbff);
+  weatherPoints.material.size = snow ? 0.18 : 0.1;
+}
+function updateWeather(dt) {
+  if (weather === 'clear') return;
+  const snow = weather === 'snow';
+  const fall = snow ? 6 : 26, drift = snow ? 1.2 : 3;
+  weatherPoints.position.set(player.pos.x, player.pos.y, player.pos.z);
+  for (let i = 0; i < WEATHER_N; i++) {
+    weatherPos[i * 3 + 1] -= fall * dt;
+    weatherPos[i * 3] += drift * dt * 0.3;
+    if (weatherPos[i * 3 + 1] < -20) {
+      weatherPos[i * 3 + 1] = 20;
+      weatherPos[i * 3] = (Math.random() - 0.5) * 50;
+      weatherPos[i * 3 + 2] = (Math.random() - 0.5) * 50;
+    }
+  }
+  weatherGeo.attributes.position.needsUpdate = true;
+  if (Math.random() < dt * 0.03) { lightFlash = 1.2; Sound.thunder(); }
+}
+
+// ============================================================ Animaux (mobs)
+const MOB_DEFS = [
+  { type: 'chicken', color: 0xf5f5f5, w: 0.4, h: 0.5, speed: 2.4, drop: 2 },
+  { type: 'sheep', color: 0xeeeeee, w: 0.6, h: 0.8, speed: 1.6, drop: 3 },
+  { type: 'cow', color: 0x7a4a25, w: 0.7, h: 1.0, speed: 1.8, drop: 4 },
+];
+const mobs = [];
+function makeMobMesh(def) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: def.color });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(def.w, def.h * 0.6, def.w * 0.8), mat);
+  body.position.y = def.h * 0.3;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(def.w * 0.6, def.h * 0.4, def.w * 0.6), mat);
+  head.position.y = def.h * 0.75;
+  const mb = new THREE.Mesh(new THREE.CircleGeometry(Math.max(def.w, 0.5), 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  mb.rotation.x = -Math.PI / 2; mb.position.y = 0.02;
+  g.add(body); g.add(head); g.add(mb);
+  return g;
+}
+function spawnMobNear(pos) {
+  const a = Math.random() * Math.PI * 2, d = 8 + Math.random() * 18;
+  const x = Math.floor(pos.x + Math.cos(a) * d), z = Math.floor(pos.z + Math.sin(a) * d);
+  const gy = world.groundHeight(x, z);
+  if (gy < 1) return;
+  const def = MOB_DEFS[Math.floor(Math.random() * MOB_DEFS.length)];
+  const m = { def, pos: new THREE.Vector3(x + 0.5, gy + 0.001, z + 0.5), yaw: Math.random() * 6, dirT: 0, mesh: makeMobMesh(def) };
+  scene.add(m.mesh); mobs.push(m);
+}
+function updateMobs(dt) {
+  if (mobs.length < 8 && Math.random() < dt * 0.6) spawnMobNear(player.pos);
+  for (let i = mobs.length - 1; i >= 0; i--) {
+    const m = mobs[i];
+    m.dirT -= dt;
+    if (m.dirT <= 0) { m.yaw = Math.random() * Math.PI * 2; m.dirT = 1 + Math.random() * 2; }
+    m.pos.x += Math.cos(m.yaw) * m.def.speed * dt;
+    if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.x -= Math.cos(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
+    m.pos.z += Math.sin(m.yaw) * m.def.speed * dt;
+    if (isSolid(world.get(Math.floor(m.pos.x), Math.floor(m.pos.y + 0.3), Math.floor(m.pos.z)))) { m.pos.z -= Math.sin(m.yaw) * m.def.speed * dt; m.yaw += Math.PI / 2; }
+    const gy = world.groundHeight(Math.floor(m.pos.x), Math.floor(m.pos.z));
+    if (m.pos.y <= gy + 0.001) m.pos.y = gy; else m.pos.y -= 22 * dt;
+    m.mesh.position.copy(m.pos); m.mesh.rotation.y = m.yaw;
+    if (Math.hypot(m.pos.x - player.pos.x, m.pos.z - player.pos.z) > 70) { scene.remove(m.mesh); mobs.splice(i, 1); }
+  }
+}
+function killMob(m) {
+  scene.remove(m.mesh);
+  const idx = mobs.indexOf(m); if (idx >= 0) mobs.splice(idx, 1);
+  food += m.def.drop; updateHotbar(); Sound.break();
+  spawnParticles(Math.floor(m.pos.x), Math.floor(m.pos.y), Math.floor(m.pos.z), 6);
+}
+function raycastMob(maxDist) {
+  const origin = player.camera.position.clone();
+  const d = new THREE.Vector3(); player.camera.getWorldDirection(d);
+  let best = null, bestT = Infinity;
+  for (const m of mobs) {
+    const center = m.pos.clone(); center.y += m.def.h * 0.5;
+    const oc = center.clone().sub(origin);
+    const t = oc.dot(d);
+    if (t < 0 || t > maxDist) continue;
+    const perp = oc.clone().sub(d.clone().multiplyScalar(t)).length();
+    if (perp < Math.max(m.def.w, 0.5) && t < bestT) { bestT = t; best = m; }
+  }
+  return best ? { mob: best, t: bestT } : null;
+}
+
+// ============================================================ Raycast voxel (DDA)
 function raycast() {
   const origin = player.camera.position.clone();
   const d = new THREE.Vector3();
@@ -228,9 +365,9 @@ function raycast() {
   let tMY = d.y !== 0 ? ((stepY > 0 ? (y + 1 - origin.y) : (origin.y - y)) * tDY) : 1e9;
   let tMZ = d.z !== 0 ? ((stepZ > 0 ? (z + 1 - origin.z) : (origin.z - z)) * tDZ) : 1e9;
   let normal = [0, 0, 0];
-  const max = 6; let t = 0;
+  let t = 0; const max = 6;
   while (t <= max) {
-    if (isSolid(world.get(x, y, z))) return { x, y, z, normal, place: [x + normal[0], y + normal[1], z + normal[2]] };
+    if (isSolid(world.get(x, y, z))) return { x, y, z, t, normal, place: [x + normal[0], y + normal[1], z + normal[2]] };
     if (tMX < tMY && tMX < tMZ) { x += stepX; t = tMX; tMX += tDX; normal = [-stepX, 0, 0]; }
     else if (tMY < tMZ) { y += stepY; t = tMY; tMY += tDY; normal = [0, -stepY, 0]; }
     else { z += stepZ; t = tMZ; tMZ += tDZ; normal = [0, 0, -stepZ]; }
@@ -245,9 +382,7 @@ function playerIntersects(bx, by, bz) {
   return px1 > bx && px0 < bx + 1 && py1 > by && py0 < by + 1 && pz1 > bz && pz0 < bz + 1;
 }
 
-function breakBlock() {
-  const hit = raycast();
-  if (!hit) return;
+function breakBlock(hit) {
   const id = world.get(hit.x, hit.y, hit.z);
   if (id === AIR) return;
   spawnParticles(hit.x, hit.y, hit.z, id);
@@ -265,19 +400,59 @@ function placeBlock() {
   if ((inventory.get(id) || 0) <= 0) { flash('Plus de ' + BLOCKS[id].name); return; }
   inventory.set(id, (inventory.get(id) || 0) - 1);
   world.set(px, py, pz, id);
-  updateHotbar();
-  Sound.place();
+  updateHotbar(); Sound.place();
+}
+function tryBreak() {
+  const blockHit = raycast();
+  const mobHit = raycastMob(6);
+  if (mobHit && (!blockHit || mobHit.t < blockHit.t)) { killMob(mobHit.mob); return; }
+  if (blockHit) breakBlock(blockHit);
 }
 function doAction(button) {
-  if (button === 0) breakBlock();
+  if (button === 0) tryBreak();
   else if (button === 2) placeBlock();
 }
 
-// ============================================================
-// Entrées (souris : pointer lock OU glisser-souris)
-// ============================================================
+// ============================================================ Mode survie
+let health = 20, hunger = 20;
+const MAXS = 20;
+const heartCells = [], hungerCells = [];
+(function buildStats() {
+  const h = document.getElementById('hearts'), hu = document.getElementById('hunger');
+  for (let i = 0; i < 10; i++) {
+    const a = document.createElement('div'); a.className = 'cell'; h.appendChild(a); heartCells.push(a);
+    const b = document.createElement('div'); b.className = 'cell'; hu.appendChild(b); hungerCells.push(b);
+  }
+})();
+function updateStats() {
+  const hc = Math.ceil(health / 2), nc = Math.ceil(hunger / 2);
+  heartCells.forEach((c, i) => c.classList.toggle('on', i < hc));
+  hungerCells.forEach((c, i) => c.classList.toggle('on', i < nc));
+  const be = document.getElementById('biome');
+  if (be) be.textContent = 'Biome : ' + BIOME_NAMES[world.biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z))];
+}
+function updateSurvival(dt) {
+  hunger -= dt * 0.04; if (hunger < 0) hunger = 0;
+  if (hunger === 0) health -= dt * 0.4;
+  else if (hunger > 15 && health < MAXS && player.onGround) health += dt * 0.25;
+  if (player.lastFall > 0) { const dmg = Math.floor(player.lastFall - 4); if (dmg > 0) health -= dmg; player.lastFall = 0; }
+  health = Math.max(0, Math.min(MAXS, health));
+  hunger = Math.max(0, Math.min(MAXS, hunger));
+  if (health <= 0) respawn();
+  updateStats();
+}
+function respawn() {
+  player.spawn(); player.updateCamera();
+  health = MAXS; hunger = MAXS;
+  flash('Tu es mort — réapparition');
+}
+function eat() { if (food > 0 && hunger < MAXS) { food--; hunger = Math.min(MAXS, hunger + 8); updateHotbar(); Sound.place(); } }
+
+// ============================================================ Entrées
 const overlay = document.getElementById('overlay');
 const hintEl = document.getElementById('hint');
+const flashEl = document.getElementById('flash');
+const lightningEl = document.getElementById('lightning');
 let started = false, locked = false;
 const isLocked = () => document.pointerLockElement === renderer.domElement;
 
@@ -313,10 +488,7 @@ renderer.domElement.addEventListener('mousedown', (e) => {
   else { dragging = true; dragButton = e.button; dragMoved = 0; }
 });
 window.addEventListener('mouseup', () => {
-  if (!locked && dragging) {
-    if (dragMoved < DRAG_THRESHOLD) doAction(dragButton);
-    dragging = false;
-  }
+  if (!locked && dragging) { if (dragMoved < DRAG_THRESHOLD) doAction(dragButton); dragging = false; }
 });
 
 window.addEventListener('keydown', (e) => {
@@ -333,6 +505,8 @@ window.addEventListener('keydown', (e) => {
     craftEl.style.display = open ? 'block' : 'none';
     if (open) { updateCraft(); if (isLocked()) document.exitPointerLock(); }
   }
+  if (e.code === 'KeyP') { setWeather(weather === 'clear' ? 'rain' : weather === 'rain' ? 'snow' : 'clear'); }
+  if (e.code === 'KeyF') eat();
   if (e.code === 'KeyK') { world.clearSave(); location.reload(); }
 });
 window.addEventListener('keyup', (e) => { player.keys[e.code] = false; });
@@ -342,10 +516,9 @@ window.addEventListener('wheel', (e) => {
   updateHotbar();
 });
 
-// Petit message temporaire
-const flashEl = document.getElementById('flash');
+const flashEl2 = flashEl;
 let flashT = 0;
-function flash(msg) { if (flashEl) { flashEl.textContent = msg; flashEl.style.opacity = 1; flashT = 1.5; } }
+function flash(msg) { if (flashEl2) { flashEl2.textContent = msg; flashEl2.style.opacity = 1; flashT = 2; } }
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -353,12 +526,9 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ============================================================
-// Boucle
-// ============================================================
+// ============================================================ Boucle
 const fpsEl = document.getElementById('fps');
 const posEl = document.getElementById('pos');
-const clockEl = null; // (l'heure est affichée dans le HUD)
 let prev = performance.now();
 let fpsTime = 0, fpsCount = 0, stepTimer = 0;
 
@@ -369,27 +539,33 @@ function loop(now) {
   if (started) {
     player.update(dt);
     world.stream(player.pos);
-    // bruit de pas
     const sp = Math.hypot(player.vel.x, player.vel.z);
     stepTimer -= dt;
     if (player.onGround && sp > 0.5 && stepTimer <= 0) { Sound.step(); stepTimer = 0.35; }
     dayTime = (dayTime + dt / DAY_LENGTH) % 1;
     updateLighting();
+    updateMobs(dt);
+    updateWeather(dt);
+    updateClouds(dt);
+    const gx = Math.floor(player.pos.x), gz = Math.floor(player.pos.z);
+    blob.position.set(player.pos.x, world.groundHeight(gx, gz) + 0.02, player.pos.z);
+    updateSurvival(dt);
   }
   updateParticles(dt);
+
+  if (lightningEl) lightningEl.style.opacity = lightFlash;
 
   const hit = raycast();
   if (hit) { edges.visible = true; edges.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5); }
   else edges.visible = false;
 
-  if (flashT > 0) { flashT -= dt; if (flashT <= 0 && flashEl) flashEl.style.opacity = 0; }
+  if (flashT > 0) { flashT -= dt; if (flashT <= 0 && flashEl2) flashEl2.style.opacity = 0; }
 
   renderer.render(scene, camera);
 
   fpsCount++; fpsTime += dt;
   if (fpsTime >= 0.25) {
-    fpsEl.textContent = Math.round(fpsCount / fpsTime) + ' FPS';
-    fpsEl.textContent += ' · ' + (Math.round(dayTime * 24).toString().padStart(2, '0')) + 'h';
+    fpsEl.textContent = Math.round(fpsCount / fpsTime) + ' FPS · ' + (Math.round(dayTime * 24).toString().padStart(2, '0')) + 'h';
     posEl.textContent = `x:${player.pos.x.toFixed(0)} y:${player.pos.y.toFixed(0)} z:${player.pos.z.toFixed(0)} · ${BLOCKS[HOTBAR[selectedIndex]].name} (${inventory.get(HOTBAR[selectedIndex]) || 0})`;
     fpsTime = 0; fpsCount = 0;
   }
