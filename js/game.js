@@ -3,6 +3,20 @@ import { World, createAtlas, WX, WZ, AIR } from './world.js';
 import { Player } from './player.js';
 import { isSolid, BLOCKS, BLOCK_COLORS } from './blocks.js';
 
+// ----- Vérification WebGL (message clair si non supporté) -----
+(function checkWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) throw new Error('no webgl');
+  } catch (e) {
+    const ov = document.getElementById('overlay');
+    if (ov) ov.innerHTML = '<div class="panel"><h1>WebGL indisponible</h1><p>Ce navigateur ne semble pas prendre en charge WebGL, requis pour le jeu 3D.</p></div>';
+    throw new Error('WebGL indisponible');
+  }
+})();
+
+
 // ----- Renderer / scène -----
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
