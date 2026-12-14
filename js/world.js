@@ -3,16 +3,13 @@ import { BLOCKS, AIR, isSolid } from './blocks.js';
 import { buildTextureAtlas, tileUV } from './textures.js';
 import { makeNoise2D, mulberry32 } from './noise.js';
 
-// Dimensions du monde (en blocs).
+// Monde voxel infini : les chunks sont générés à la demande autour du joueur.
 export const CHUNK = 16;
-export const CHUNKS_X = 8, CHUNKS_Z = 8;
-export const WX = CHUNK * CHUNKS_X;     // 128
-export const WZ = CHUNK * CHUNKS_Z;     // 128
-export const WY = 64;                   // hauteur
+export const WY = 64;                 // hauteur du monde
 export const SEA_LEVEL = 22;
+export const RENDER_RADIUS = 4;       // chunks chargés autour du joueur
 
-// Faces d'un cube voxel : direction, normale, 4 coins (winding CCW vu de l'extérieur),
-// et mapping UV (u,v en 0/1) pour garder le "haut" du bloc vers le haut.
+// Faces d'un cube voxel : direction, normale, 4 coins (winding CCW vu de l'extérieur), UV (0/1).
 const FACES = {
   px: { dir: [1, 0, 0],  normal: [1, 0, 0],  corners: [[1, 1, 1], [1, 0, 1], [1, 1, 0], [1, 0, 0]], uv: [[0, 1], [0, 0], [1, 1], [1, 0]] },
   nx: { dir: [-1, 0, 0], normal: [-1, 0, 0], corners: [[0, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 1]], uv: [[0, 1], [0, 0], [1, 1], [1, 0]] },
@@ -22,110 +19,147 @@ const FACES = {
   nz: { dir: [0, 0, -1], normal: [0, 0, -1], corners: [[1, 0, 0], [0, 0, 0], [1, 1, 0], [0, 1, 0]], uv: [[1, 0], [0, 0], [1, 1], [0, 1]] },
 };
 
+function hash2(x, z) {
+  let h = (x * 374761393 + z * 668265263) | 0;
+  h = (h ^ (h >>> 13)) * 1274126177 | 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 export class World {
   constructor() {
-    this.data = new Uint8Array(WX * WY * WZ);
+    this.scene = null;
+    this.chunks = new Map();   // "cx,cz" -> Uint8Array(WY*CHUNK*CHUNK)
+    this.meshes = new Map();   // "cx,cz" -> { opaque, trans }
+    this.edits = new Map();    // "cx,cz" -> Map<localIndex, id>
+    this.noise = makeNoise2D(2024);
     this.opaqueMaterial = null;
     this.transMaterial = null;
-    this.meshes = new Map();   // "cx,cz" -> { opaque, trans }
-    this.generate();
+    this.loadEdits();
   }
 
-  idx(x, y, z) { return x + WX * (z + WZ * y); }
+  key(cx, cz) { return cx + ',' + cz; }
+  localIndex(lx, y, lz) { return lx + CHUNK * (lz + CHUNK * y); }
 
-  get(x, y, z) {
-    if (x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ) return AIR;
-    return this.data[this.idx(x, y, z)];
+  heightAt(x, z) {
+    let h = 0, amp = 1, freq = 0.012, sum = 0;
+    for (let o = 0; o < 4; o++) { h += this.noise(x * freq, z * freq) * amp; sum += amp; amp *= 0.5; freq *= 2; }
+    return Math.floor(SEA_LEVEL + 2 + (h / sum) * 16);
   }
 
-  set(x, y, z, id) {
-    if (x < 0 || y < 0 || z < 0 || x >= WX || y >= WY || z >= WZ) return;
-    this.data[this.idx(x, y, z)] = id;
+  // ---------- données de chunk ----------
+  ensureChunk(cx, cz) {
+    const k = this.key(cx, cz);
+    let arr = this.chunks.get(k);
+    if (arr) return arr;
+    arr = new Uint8Array(WY * CHUNK * CHUNK);
+    this.genChunk(cx, cz, arr);
+    const ed = this.edits.get(k);
+    if (ed) for (const [li, id] of ed) arr[li] = id;
+    this.chunks.set(k, arr);
+    return arr;
   }
 
-  generate() {
-    const noise = makeNoise2D(2024);
-    const rng = mulberry32(777);
-    const heightAt = (x, z) => {
-      let h = 0, amp = 1, freq = 0.012, sum = 0;
-      for (let o = 0; o < 4; o++) { h += noise(x * freq, z * freq) * amp; sum += amp; amp *= 0.5; freq *= 2; }
-      // Amplitude 16, moyenne ~+2 au-dessus de la mer : collines, lacs et plages.
-      return Math.floor(SEA_LEVEL + 2 + (h / sum) * 16);
-    };
-
-    for (let x = 0; x < WX; x++) for (let z = 0; z < WZ; z++) {
-      const h = heightAt(x, z);
-      for (let y = 0; y <= h; y++) {
+  genChunk(cx, cz, arr) {
+    const baseX = cx * CHUNK, baseZ = cz * CHUNK;
+    for (let lx = 0; lx < CHUNK; lx++) for (let lz = 0; lz < CHUNK; lz++) {
+      const x = baseX + lx, z = baseZ + lz;
+      const h = this.heightAt(x, z);
+      for (let y = 0; y <= h && y < WY; y++) {
         let id;
-        if (y === 0) id = 12;            // bedrock
-        else if (y < h - 3) id = 3;      // pierre
-        else if (y < h) id = 2;          // terre
-        else id = 1;                     // herbe
-        if (id === 3 && rng() < 0.04) id = rng() < 0.6 ? 13 : 14; // minerais
-        this.set(x, y, z, id);
+        if (y === 0) id = 12;
+        else if (y < h - 3) id = 3;
+        else if (y < h) id = 2;
+        else id = 1;
+        if (id === 3) { const r = hash2(x * 31 + 7, z * 17 + 3) % 100; if (r < 4) id = r < 2.4 ? 13 : 14; }
+        arr[this.localIndex(lx, y, lz)] = id;
       }
-      // Plage de sable uniquement sur les colonnes sous le niveau de l'eau
-      if (h < SEA_LEVEL) {
-        for (let y = Math.max(1, h - 2); y <= h; y++) this.set(x, y, z, 4);
-      }
-      // Eau jusqu'au niveau de la mer
-      for (let y = h + 1; y <= SEA_LEVEL; y++) this.set(x, y, z, 7);
+      if (h < SEA_LEVEL) for (let y = Math.max(1, h - 2); y <= h; y++) arr[this.localIndex(lx, y, lz)] = 4;
+      for (let y = h + 1; y <= SEA_LEVEL && y < WY; y++) arr[this.localIndex(lx, y, lz)] = 7;
     }
-
-    // Arbres
-    for (let x = 3; x < WX - 3; x++) for (let z = 3; z < WZ - 3; z++) {
-      if (rng() < 0.018) {
-        const h = heightAt(x, z);
-        if (this.get(x, h, z) === 1 && h > SEA_LEVEL + 2) this.placeTree(x, h + 1, z, rng);
+    // Arbres : on scanne le voisinage 3x3 pour que les feuilles débordent correctement
+    for (let bx = baseX - 2; bx <= baseX + CHUNK + 1; bx++) {
+      for (let bz = baseZ - 2; bz <= baseZ + CHUNK + 1; bz++) {
+        const hh = this.heightAt(bx, bz);
+        if (hh <= SEA_LEVEL + 2) continue;
+        if (hash2(bx, bz) % 1000 >= 18) continue; // ~1.8% de colonnes
+        const th = 4 + (hash2(bx + 99, bz + 7) % 3);
+        const top = hh + 1 + th;
+        for (let i = 0; i < th; i++) this.stamp(arr, bx, hh + 1 + i, bz, 5);
+        for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 1; dy++) {
+          if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 4) continue;
+          this.stamp(arr, bx + dx, top + dy, bz + dz, 6);
+        }
       }
-    }
-  }
-
-  placeTree(x, y, z, rng) {
-    const th = 4 + Math.floor(rng() * 3);
-    for (let i = 0; i < th; i++) this.set(x, y + i, z, 5);
-    const top = y + th;
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -2; dy <= 1; dy++) {
-      if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) > 4) continue;
-      const xx = x + dx, yy = top + dy, zz = z + dz;
-      if (this.get(xx, yy, zz) === AIR) this.set(xx, yy, zz, 6);
     }
   }
 
+  // Écrit uniquement si la cellule appartient à CE chunk et est vide.
+  stamp(arr, x, y, z, id) {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
+    if (lx < 0 || lx >= CHUNK || lz < 0 || lz >= CHUNK) return;
+    if (y < 0 || y >= WY) return;
+    const li = this.localIndex(lx, y, lz);
+    if (arr[li] === AIR) arr[li] = id;
+  }
+
+  // ---------- lecture / écriture ----------
+  get(wx, wy, wz) {
+    if (wy < 0 || wy >= WY) return AIR;
+    const cx = Math.floor(wx / CHUNK), cz = Math.floor(wz / CHUNK);
+    const arr = this.ensureChunk(cx, cz);
+    const lx = wx - cx * CHUNK, lz = wz - cz * CHUNK;
+    return arr[this.localIndex(lx, wy, lz)];
+  }
+
+  set(wx, wy, wz, id) {
+    if (wy < 0 || wy >= WY) return;
+    const cx = Math.floor(wx / CHUNK), cz = Math.floor(wz / CHUNK);
+    const arr = this.ensureChunk(cx, cz);
+    const lx = wx - cx * CHUNK, lz = wz - cz * CHUNK;
+    const li = this.localIndex(lx, wy, lz);
+    if (arr[li] === id) return;
+    arr[li] = id;
+    const k = this.key(cx, cz);
+    let ed = this.edits.get(k);
+    if (!ed) { ed = new Map(); this.edits.set(k, ed); }
+    ed.set(li, id);
+    this.saveEdits();
+    this.rebuildAround(wx, wy, wz);
+  }
+
+  groundHeight(x, z) {
+    for (let y = WY - 1; y >= 0; y--) if (isSolid(this.get(x, y, z))) return y;
+    return 0;
+  }
+
+  // ---------- maillage ----------
   buildMaterials(atlas) {
     this.opaqueMaterial = new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5 });
     this.transMaterial = new THREE.MeshLambertMaterial({ map: atlas, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
   }
 
-  buildAll(scene) {
-    for (let cx = 0; cx < CHUNKS_X; cx++) for (let cz = 0; cz < CHUNKS_Z; cz++) this.buildChunk(scene, cx, cz);
-  }
-
-  buildChunk(scene, cx, cz) {
+  buildChunkMesh(cx, cz) {
     const opaque = { pos: [], norm: [], uv: [], idx: [] };
     const trans = { pos: [], norm: [], uv: [], idx: [] };
-
-    for (let x = 0; x < CHUNK; x++) for (let y = 0; y < WY; y++) for (let z = 0; z < CHUNK; z++) {
-      const wx = cx * CHUNK + x, wz = cz * CHUNK + z;
-      const id = this.get(wx, y, wz);
+    const baseX = cx * CHUNK, baseZ = cz * CHUNK;
+    for (let lx = 0; lx < CHUNK; lx++) for (let ly = 0; ly < WY; ly++) for (let lz = 0; lz < CHUNK; lz++) {
+      const wx = baseX + lx, wy = ly, wz = baseZ + lz;
+      const id = this.get(wx, wy, wz);
       if (id === AIR) continue;
       const b = BLOCKS[id];
-
       for (const key in FACES) {
         const f = FACES[key];
-        const nid = this.get(wx + f.dir[0], y + f.dir[1], wz + f.dir[2]);
+        const nid = this.get(wx + f.dir[0], wy + f.dir[1], wz + f.dir[2]);
         const nOpaque = nid === AIR ? false : (BLOCKS[nid] ? BLOCKS[nid].opaque : true);
-        // On dessine la face si le voisin est de l'air, ou si l'opacité diffère.
         if (!(nid === AIR || b.opaque !== nOpaque)) continue;
-
         const tile = key === 'py' ? b.faces.top : key === 'ny' ? b.faces.bottom : b.faces.side;
         const t = tileUV(tile);
         const arr = b.opaque ? opaque : trans;
         const base = arr.pos.length / 3;
-
         for (let i = 0; i < 4; i++) {
           const c = f.corners[i];
-          arr.pos.push(wx + c[0], y + c[1], wz + c[2]);
+          arr.pos.push(wx + c[0], wy + c[1], wz + c[2]);
           arr.norm.push(f.normal[0], f.normal[1], f.normal[2]);
           const u = f.uv[i][0], v = f.uv[i][1];
           arr.uv.push(t.u0 + u * (t.u1 - t.u0), t.v0 + v * (t.v1 - t.v0));
@@ -133,19 +167,18 @@ export class World {
         arr.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
       }
     }
-
-    const key = cx + ',' + cz;
-    if (this.meshes.has(key)) {
-      const m = this.meshes.get(key);
-      if (m.opaque) { scene.remove(m.opaque); m.opaque.geometry.dispose(); }
-      if (m.trans) { scene.remove(m.trans); m.trans.geometry.dispose(); }
+    const k = this.key(cx, cz);
+    const old = this.meshes.get(k);
+    if (old) {
+      if (old.opaque) { this.scene.remove(old.opaque); old.opaque.geometry.dispose(); }
+      if (old.trans) { this.scene.remove(old.trans); old.trans.geometry.dispose(); }
     }
     const meshes = {};
     if (opaque.pos.length) meshes.opaque = new THREE.Mesh(this.makeGeom(opaque), this.opaqueMaterial);
     if (trans.pos.length) meshes.trans = new THREE.Mesh(this.makeGeom(trans), this.transMaterial);
-    if (meshes.opaque) scene.add(meshes.opaque);
-    if (meshes.trans) scene.add(meshes.trans);
-    this.meshes.set(key, meshes);
+    if (meshes.opaque) this.scene.add(meshes.opaque);
+    if (meshes.trans) this.scene.add(meshes.trans);
+    this.meshes.set(k, meshes);
   }
 
   makeGeom(a) {
@@ -158,20 +191,71 @@ export class World {
     return g;
   }
 
-  rebuildAround(scene, x, y, z) {
+  rebuildAround(x, y, z) {
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
-    this.buildChunk(scene, cx, cz);
-    if (x % CHUNK === 0 && cx > 0) this.buildChunk(scene, cx - 1, cz);
-    if (x % CHUNK === CHUNK - 1 && cx < CHUNKS_X - 1) this.buildChunk(scene, cx + 1, cz);
-    if (z % CHUNK === 0 && cz > 0) this.buildChunk(scene, cx, cz - 1);
-    if (z % CHUNK === CHUNK - 1 && cz < CHUNKS_Z - 1) this.buildChunk(scene, cx, cz + 1);
+    this.buildChunkMesh(cx, cz);
+    if (x % CHUNK === 0) this.buildChunkMesh(cx - 1, cz);
+    if (x % CHUNK === CHUNK - 1) this.buildChunkMesh(cx + 1, cz);
+    if (z % CHUNK === 0) this.buildChunkMesh(cx, cz - 1);
+    if (z % CHUNK === CHUNK - 1) this.buildChunkMesh(cx, cz + 1);
   }
 
-  groundHeight(x, z) {
-    for (let y = WY - 1; y >= 0; y--) if (isSolid(this.get(x, y, z))) return y;
-    return 0;
+  // ---------- streaming autour du joueur ----------
+  stream(playerPos) {
+    const pcx = Math.floor(playerPos.x / CHUNK), pcz = Math.floor(playerPos.z / CHUNK);
+    const R = RENDER_RADIUS;
+    for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
+      const cx = pcx + dx, cz = pcz + dz;
+      this.ensureChunk(cx, cz);
+      const k = this.key(cx, cz);
+      if (!this.meshes.has(k)) this.buildChunkMesh(cx, cz);
+    }
+    // Décharger les chunks trop lointains (les données se régénèrent, les edits persistent)
+    for (const k of [...this.meshes.keys()]) {
+      const [cx, cz] = k.split(',').map(Number);
+      if (Math.abs(cx - pcx) > R + 1 || Math.abs(cz - pcz) > R + 1) {
+        const m = this.meshes.get(k);
+        if (m.opaque) { this.scene.remove(m.opaque); m.opaque.geometry.dispose(); }
+        if (m.trans) { this.scene.remove(m.trans); m.trans.geometry.dispose(); }
+        this.meshes.delete(k);
+        this.chunks.delete(k);
+      }
+    }
+  }
+
+  // ---------- sauvegarde (localStorage) ----------
+  loadEdits() {
+    try {
+      const raw = localStorage.getItem('minicraft_edits');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      for (const k in data) {
+        const ed = new Map();
+        for (const li in data[k]) ed.set(Number(li), data[k][li]);
+        this.edits.set(k, ed);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  saveEdits() {
+    if (this._saveT) return;
+    this._saveT = setTimeout(() => {
+      this._saveT = null;
+      const obj = {};
+      for (const [k, ed] of this.edits) {
+        if (!ed.size) continue;
+        const m = {};
+        for (const [li, id] of ed) m[li] = id;
+        obj[k] = m;
+      }
+      try { localStorage.setItem('minicraft_edits', JSON.stringify(obj)); } catch (e) { /* ignore */ }
+    }, 600);
+  }
+
+  clearSave() {
+    this.edits.clear();
+    try { localStorage.removeItem('minicraft_edits'); } catch (e) { /* ignore */ }
   }
 }
 
-// Réutilisé par game.js pour générer l'atlas une seule fois.
 export function createAtlas() { return buildTextureAtlas(); }

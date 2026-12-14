@@ -1,16 +1,17 @@
 import * as THREE from '../vendor/three.module.js';
 
 // Atlas de textures généré procéduralement (aucun fichier externe requis).
-// 16 tuiles de 16x16 px, organisées en grille 4x4.
+// 16x16 px par tuile, grille 5x5 (25 tuiles max).
 
 export const TILE = 16;
-export const TILES_PER_ROW = 4;
+export const TILES_PER_ROW = 5;
 export const ATLAS_SIZE = TILE * TILES_PER_ROW;
 
 export const TILES = {
   GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, SAND: 4,
   WOOD_TOP: 5, WOOD_SIDE: 6, LEAVES: 7, PLANKS: 8, GLASS: 9,
   BRICK: 10, COBBLE: 11, WATER: 12, COAL_ORE: 13, IRON_ORE: 14, BEDROCK: 15,
+  TORCH: 16, WOOL: 17, SNOW: 18, TNT: 19,
 };
 
 const clamp = v => (v < 0 ? 0 : v > 255 ? 255 : v);
@@ -29,7 +30,6 @@ export function buildTextureAtlas() {
     return { ox: col * TILE, oy: row * TILE };
   };
 
-  // Remplissage uni + bruit
   const fill = (index, r, g, b, varr, alpha) => {
     alpha = alpha === undefined ? 255 : alpha;
     const { ox, oy } = tileOrigin(index);
@@ -44,7 +44,7 @@ export function buildTextureAtlas() {
   fill(TILES.GRASS_TOP, 70, 140, 45, 30);
   // Terre
   fill(TILES.DIRT, 125, 85, 55, 22);
-  // Herbe (côté) = terre + bande verte en haut
+  // Herbe (côté)
   fill(TILES.GRASS_SIDE, 125, 85, 55, 22);
   {
     const { ox, oy } = tileOrigin(TILES.GRASS_SIDE);
@@ -77,7 +77,7 @@ export function buildTextureAtlas() {
       ctx.fillRect(ox + i, oy + j, 1, 1);
     }
   }
-  // Bois (côté) : écorce verticale
+  // Bois (côté)
   {
     const { ox, oy } = tileOrigin(TILES.WOOD_SIDE);
     for (let i = 0; i < TILE; i++) {
@@ -89,7 +89,7 @@ export function buildTextureAtlas() {
       }
     }
   }
-  // Feuilles : vert avec trous (transparence gérée par alphaTest)
+  // Feuilles
   {
     const { ox, oy } = tileOrigin(TILES.LEAVES);
     for (let i = 0; i < TILE; i++) for (let j = 0; j < TILE; j++) {
@@ -113,7 +113,7 @@ export function buildTextureAtlas() {
       ctx.fillRect(ox + i, oy + j, 1, 1);
     }
   }
-  // Verre : transparent avec bordure
+  // Verre
   {
     const { ox, oy } = tileOrigin(TILES.GLASS);
     ctx.clearRect(ox, oy, TILE, TILE);
@@ -164,6 +164,45 @@ export function buildTextureAtlas() {
   // Bedrock
   fill(TILES.BEDROCK, 55, 55, 58, 30);
 
+  // --- Nouveaux blocs ---
+  // Torche
+  {
+    const { ox, oy } = tileOrigin(TILES.TORCH);
+    for (let j = 6; j < 16; j++) for (let i = 6; i < 10; i++) {
+      const n = (rnd() - 0.5) * 20;
+      ctx.fillStyle = `rgb(${clamp(110 + n) | 0},${clamp(75 + n) | 0},${clamp(40 + n) | 0})`;
+      ctx.fillRect(ox + i, oy + j, 1, 1);
+    }
+    for (let j = 0; j < 9; j++) for (let i = 4; i < 12; i++) {
+      const dx = i - 8, dy = j - 4;
+      const d = Math.sqrt(dx * dx + (dy * 1.2) * (dy * 1.2));
+      if (d < 5) {
+        const f = d < 2.5 ? [255, 240, 130] : [230, 130, 30];
+        const n = (rnd() - 0.5) * 30;
+        ctx.fillStyle = `rgb(${clamp(f[0] + n) | 0},${clamp(f[1] + n) | 0},${clamp(f[2] + n) | 0})`;
+        ctx.fillRect(ox + i, oy + j, 1, 1);
+      }
+    }
+  }
+  // Laine
+  fill(TILES.WOOL, 232, 232, 236, 12);
+  // Neige
+  fill(TILES.SNOW, 240, 246, 255, 10);
+  // TNT
+  {
+    const { ox, oy } = tileOrigin(TILES.TNT);
+    for (let i = 0; i < TILE; i++) for (let j = 0; j < TILE; j++) {
+      const n = (rnd() - 0.5) * 16;
+      ctx.fillStyle = `rgb(${clamp(195 + n) | 0},${clamp(45 + n) | 0},${clamp(40 + n) | 0})`;
+      ctx.fillRect(ox + i, oy + j, 1, 1);
+    }
+    for (let i = 0; i < TILE; i++) for (let j = 6; j < 10; j++) {
+      ctx.fillStyle = 'rgb(40,40,45)'; ctx.fillRect(ox + i, oy + j, 1, 1);
+    }
+    ctx.fillStyle = '#fff'; ctx.font = '5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('TNT', ox + 8, oy + 9);
+  }
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
@@ -172,12 +211,11 @@ export function buildTextureAtlas() {
   return tex;
 }
 
-// Retourne les coordonnées UV (dans l'atlas) d'une tuile.
 export function tileUV(index) {
   const col = index % TILES_PER_ROW, row = Math.floor(index / TILES_PER_ROW);
   const u0 = col / TILES_PER_ROW;
-  const v1 = 1 - row / TILES_PER_ROW;            // haut de la tuile
+  const v1 = 1 - row / TILES_PER_ROW;
   const u1 = (col + 1) / TILES_PER_ROW;
-  const v0 = 1 - (row + 1) / TILES_PER_ROW;      // bas de la tuile
+  const v0 = 1 - (row + 1) / TILES_PER_ROW;
   return { u0, v0, u1, v1 };
 }

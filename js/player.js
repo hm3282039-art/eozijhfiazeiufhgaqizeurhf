@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three.module.js';
 import { isSolid } from './blocks.js';
-import { WX, WZ, SEA_LEVEL } from './world.js';
+import { SEA_LEVEL } from './world.js';
 
 // Contrôle du joueur : déplacement à la première personne, gravité et collisions voxel.
 export class Player {
   constructor(camera, world) {
     this.camera = camera;
     this.world = world;
-    this.pos = new THREE.Vector3(Math.floor(WX / 2), 50, Math.floor(WZ / 2));
+    this.pos = new THREE.Vector3(64, 50, 64);
     this.vel = new THREE.Vector3();
     this.yaw = 0;
     this.pitch = 0;
@@ -27,10 +27,9 @@ export class Player {
     const cx = Math.floor(this.pos.x), cz = Math.floor(this.pos.z);
     let sx = cx, sz = cz;
     outer:
-    for (let r = 0; r < Math.max(WX, WZ); r++) {
+    for (let r = 0; r < 200; r++) {
       for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
         const x = cx + dx, z = cz + dz;
-        if (x < 0 || z < 0 || x >= WX || z >= WZ) continue;
         const g = this.world.groundHeight(x, z);
         if (g > SEA_LEVEL + 2 && this.world.get(x, g, z) === 1) {
           sx = x; sz = z; this.pos.set(x, g + 1, z); break outer;

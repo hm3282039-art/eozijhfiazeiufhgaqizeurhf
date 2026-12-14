@@ -19,21 +19,34 @@
   <div id="overlay">
     <div class="panel">
       <h1>MiniCraft 3D</h1>
-      <p>Un monde voxel généré procéduralement — clique pour jouer</p>
+      <p>Un monde voxel généré procéduralement et infini — clique pour jouer</p>
       <ul>
-        <li><b>ZQSD / WASD</b> — se déplacer</li>
-        <li><b>Espace</b> — sauter</li>
+        <li><b>ZQSD / WASD</b> — se déplacer · <b>Espace</b> — sauter</li>
         <li><b>Souris</b> — regarder (glisser le clic si le verrouillage est bloqué)</li>
-        <li><b>Clic gauche</b> — casser un bloc</li>
-        <li><b>Clic droit</b> — placer un bloc</li>
-        <li><b>1-9, 0</b> ou molette — choisir un bloc</li>
+        <li><b>Clic gauche</b> — casser · <b>Clic droit</b> — poser</li>
+        <li><b>1-9, 0</b> ou molette — choisir un bloc · <b>E</b> — craft</li>
+        <li><b>K</b> — réinitialiser le monde (Supprimer la sauvegarde)</li>
       </ul>
     </div>
   </div>
+
   <div id="crosshair">+</div>
+
   <div id="hotbar"></div>
+
+  <div id="craft">
+    <h2>Atelier (craft)</h2>
+    <div class="recipes"></div>
+    <p class="craft-hint">Clique sur une recette pour la fabriquer.</p>
+    <button class="reset" onclick="location.reload()">Recharger</button>
+  </div>
+
   <div id="hint">Astuce : le verrouillage de la souris est bloqué ici — maintiens le <b>clic gauche</b> pour regarder autour de toi, un clic simple casse/pose un bloc.</div>
+
+  <div id="flash"></div>
+
   <div id="hud"><span id="fps">– FPS</span> · <span id="pos"></span></div>
+
   <script type="module" src="js/game.js"></script>
 </body>
 </html>

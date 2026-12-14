@@ -21,6 +21,10 @@ export const BLOCKS = [
   { name: 'Bedrock',    solid: true,  opaque: true,  faces: { top: 15, bottom: 15, side: 15 } },
   { name: 'Charbon',    solid: true,  opaque: true,  faces: { top: 13, bottom: 13, side: 13 } },
   { name: 'Fer',        solid: true,  opaque: true,  faces: { top: 14, bottom: 14, side: 14 } },
+  { name: 'Torche',     solid: false, opaque: false, faces: { top: 16, bottom: 16, side: 16 } },
+  { name: 'Laine',      solid: true,  opaque: true,  faces: { top: 17, bottom: 17, side: 17 } },
+  { name: 'Neige',      solid: true,  opaque: true,  faces: { top: 18, bottom: 18, side: 18 } },
+  { name: 'TNT',        solid: true,  opaque: true,  faces: { top: 19, bottom: 19, side: 19 } },
 ];
 
 // Couleur de preview pour la hotbar (HTML).
@@ -28,6 +32,7 @@ export const BLOCK_COLORS = {
   1: '#4a8c2c', 2: '#7d5537', 3: '#7d7d80', 4: '#dccd96', 5: '#78552d',
   6: '#2f7823', 7: '#325ac8', 8: '#aa8250', 9: '#bfe1eb', 10: '#a5372d',
   11: '#8c8c8f', 12: '#37373a', 13: '#4a4a4d', 14: '#beaa78',
+  15: '#ffcc55', 16: '#eeeeee', 17: '#f5f9ff', 18: '#cc2222',
 };
 
 export function isSolid(id) { return id !== AIR && BLOCKS[id].solid; }

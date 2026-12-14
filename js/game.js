@@ -1,23 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
-import { World, createAtlas, WX, WZ } from './world.js';
+import { World, createAtlas, CHUNK, SEA_LEVEL } from './world.js';
 import { Player } from './player.js';
 import { isSolid, BLOCKS, BLOCK_COLORS, AIR } from './blocks.js';
 
-// ----- Vérification WebGL (message clair si non supporté) -----
-(function checkWebGL() {
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
-    if (!gl) throw new Error('no webgl');
-  } catch (e) {
-    const ov = document.getElementById('overlay');
-    if (ov) ov.innerHTML = '<div class="panel"><h1>WebGL indisponible</h1><p>Ce navigateur ne semble pas prendre en charge WebGL, requis pour le jeu 3D.</p></div>';
-    throw new Error('WebGL indisponible');
-  }
-})();
-
-
-// ----- Renderer / scène -----
+// ============================================================
+// Renderer / scène
+// ============================================================
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -26,26 +14,29 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const sky = new THREE.Color(0x88bbff);
 scene.background = sky;
-scene.fog = new THREE.Fog(sky, 55, 150);
+scene.fog = new THREE.Fog(sky, 45, 85);
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 
-// ----- Lumières -----
-scene.add(new THREE.HemisphereLight(0xffffff, 0x556633, 0.95));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x556633, 0.9);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 0.85);
 sun.position.set(40, 80, 20);
 scene.add(sun);
 
-// ----- Monde -----
+// ============================================================
+// Monde
+// ============================================================
 const atlas = createAtlas();
 const world = new World();
+world.scene = scene;
 world.buildMaterials(atlas);
-world.buildAll(scene);
-
 const player = new Player(camera, world);
-player.updateCamera(); // positionne la caméra au point d'apparition avant le 1er clic
+player.updateCamera();
 
-// ----- Surbrillance du bloc visé -----
+// ============================================================
+// Surbrillance du bloc visé
+// ============================================================
 const edges = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)),
   new THREE.LineBasicMaterial({ color: 0x000000 })
@@ -53,23 +44,158 @@ const edges = new THREE.LineSegments(
 edges.visible = false;
 scene.add(edges);
 
-// ----- Hotbar -----
-const HOTBAR = [1, 3, 2, 5, 8, 10, 11, 4, 9, 6]; // herbe, pierre, terre, bois, planches, brique, pierre brute, sable, verre, feuilles
+// ============================================================
+// Sons (WebAudio, générés à la volée, aucun fichier)
+// ============================================================
+const Sound = (function () {
+  let ctx = null;
+  function ensure() {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol) {
+    const c = ensure(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(c.destination);
+    const t = c.currentTime;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur);
+  }
+  function noise(dur, vol) {
+    const c = ensure(); if (!c) return;
+    const n = (c.sampleRate * dur) | 0;
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = c.createBufferSource(); s.buffer = buf;
+    const g = c.createGain(); g.gain.value = vol;
+    s.connect(g); g.connect(c.destination); s.start();
+  }
+  return {
+    init() { ensure(); },
+    break() { noise(0.18, 0.22); },
+    place() { tone(220, 0.1, 'square', 0.14); },
+    step() { tone(90, 0.06, 'sine', 0.06); },
+    craft() { tone(520, 0.12, 'triangle', 0.12); },
+  };
+})();
+
+// ============================================================
+// Inventaire + hotbar + craft
+// ============================================================
+const HOTBAR = [1, 3, 2, 5, 8, 10, 11, 4, 9, 6, 15, 16, 17, 18, 7, 13];
 let selectedIndex = 0;
+const inventory = new Map();
+for (const id of HOTBAR) inventory.set(id, id === 7 ? 0 : 64); // l'eau n'est pas plaçable
+
+const RECIPES = [
+  { in: [[5, 1]], out: [8, 4], label: '1 Bois → 4 Planches' },
+  { in: [[4, 4]], out: [9, 1], label: '4 Sable → 1 Verre' },
+  { in: [[3, 4]], out: [10, 4], label: '4 Pierre → 4 Brique' },
+  { in: [[1, 2]], out: [16, 1], label: '2 Herbe → 1 Laine' },
+];
+
 const hotbarEl = document.getElementById('hotbar');
 HOTBAR.forEach((id, i) => {
   const d = document.createElement('div');
   d.className = 'slot' + (i === 0 ? ' selected' : '');
   d.style.background = BLOCK_COLORS[id];
-  d.innerHTML = `<span class="num">${i < 9 ? i + 1 : 0}</span>`;
+  d.innerHTML = `<span class="num">${i < 9 ? i + 1 : 0}</span><span class="count"></span>`;
   d.title = BLOCKS[id].name;
   hotbarEl.appendChild(d);
 });
 function updateHotbar() {
-  [...hotbarEl.children].forEach((el, i) => el.classList.toggle('selected', i === selectedIndex));
+  [...hotbarEl.children].forEach((el, i) => {
+    el.classList.toggle('selected', i === selectedIndex);
+    const id = HOTBAR[i];
+    const c = el.querySelector('.count');
+    if (c) c.textContent = inventory.get(id) || 0;
+  });
+}
+updateHotbar();
+
+// Panneau de craft
+const craftEl = document.getElementById('craft');
+RECIPES.forEach((r, idx) => {
+  const b = document.createElement('button');
+  b.className = 'recipe';
+  b.textContent = r.label;
+  b.addEventListener('click', () => doCraft(idx));
+  craftEl.querySelector('.recipes').appendChild(b);
+});
+function updateCraft() {
+  [...craftEl.querySelectorAll('.recipe')].forEach((b, idx) => {
+    const r = RECIPES[idx];
+    const ok = r.in.every(([id, n]) => (inventory.get(id) || 0) >= n);
+    b.classList.toggle('disabled', !ok);
+  });
+}
+function doCraft(idx) {
+  const r = RECIPES[idx];
+  if (!r.in.every(([id, n]) => (inventory.get(id) || 0) >= n)) return;
+  r.in.forEach(([id, n]) => inventory.set(id, (inventory.get(id) || 0) - n));
+  r.out.forEach(([id, n]) => inventory.set(id, (inventory.get(id) || 0) + n));
+  updateHotbar(); updateCraft(); Sound.craft();
 }
 
-// ----- Raycast voxel (algorithme DDA) -----
+// ============================================================
+// Particules (cassure de bloc)
+// ============================================================
+const particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+const particleMats = {};
+function particleMat(id) {
+  if (!particleMats[id]) particleMats[id] = new THREE.MeshLambertMaterial({ color: new THREE.Color(BLOCK_COLORS[id] || '#888') });
+  return particleMats[id];
+}
+const particles = [];
+function spawnParticles(x, y, z, id) {
+  if (particles.length > 200) return;
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(particleGeo, particleMat(id));
+    m.position.set(x + 0.5 + (Math.random() - 0.5) * 0.6, y + 0.5 + (Math.random() - 0.5) * 0.6, z + 0.5 + (Math.random() - 0.5) * 0.6);
+    scene.add(m);
+    particles.push({ mesh: m, vel: new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 3 + 1, (Math.random() - 0.5) * 3), life: 0.5 });
+  }
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.vel.y -= 12 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    const s = Math.max(0.01, p.life * 2);
+    p.mesh.scale.set(s, s, s);
+    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+  }
+}
+
+// ============================================================
+// Cycle jour / nuit
+// ============================================================
+const DAY_LENGTH = 120; // secondes
+let dayTime = 0.3;
+const cDay = new THREE.Color(0x88bbff), cNight = new THREE.Color(0x0a0e1a), cDusk = new THREE.Color(0xff8a4c);
+const tmp = new THREE.Color();
+function updateLighting() {
+  const ang = dayTime * Math.PI * 2;
+  const sy = Math.sin(ang);              // -1 (minuit) .. 1 (midi)
+  const day = Math.max(0, sy);
+  // ciel : nuit -> aube/crépuscule -> jour
+  tmp.copy(cNight).lerp(cDusk, Math.max(0, 1 - Math.abs(sy) * 3));
+  if (sy > 0) tmp.lerp(cDay, Math.min(1, sy * 1.6));
+  scene.background.copy(tmp);
+  scene.fog.color.copy(tmp);
+  sun.intensity = 0.12 + day * 0.85;
+  sun.position.set(Math.cos(ang) * 60, sy * 80 + 10, 20);
+  hemi.intensity = 0.22 + day * 0.7;
+}
+
+// ============================================================
+// Raycast voxel (DDA)
+// ============================================================
 function raycast() {
   const origin = player.camera.position.clone();
   const d = new THREE.Vector3();
@@ -83,19 +209,15 @@ function raycast() {
   let tMY = d.y !== 0 ? ((stepY > 0 ? (y + 1 - origin.y) : (origin.y - y)) * tDY) : 1e9;
   let tMZ = d.z !== 0 ? ((stepZ > 0 ? (z + 1 - origin.z) : (origin.z - z)) * tDZ) : 1e9;
   let normal = [0, 0, 0];
-  const max = 6;
-  let t = 0;
+  const max = 6; let t = 0;
   while (t <= max) {
-    if (isSolid(world.get(x, y, z))) {
-      return { x, y, z, normal, place: [x + normal[0], y + normal[1], z + normal[2]] };
-    }
+    if (isSolid(world.get(x, y, z))) return { x, y, z, normal, place: [x + normal[0], y + normal[1], z + normal[2]] };
     if (tMX < tMY && tMX < tMZ) { x += stepX; t = tMX; tMX += tDX; normal = [-stepX, 0, 0]; }
     else if (tMY < tMZ) { y += stepY; t = tMY; tMY += tDY; normal = [0, -stepY, 0]; }
     else { z += stepZ; t = tMZ; tMZ += tDZ; normal = [0, 0, -stepZ]; }
   }
   return null;
 }
-
 function playerIntersects(bx, by, bz) {
   const w = player.width / 2;
   const px0 = player.pos.x - w, px1 = player.pos.x + w;
@@ -104,25 +226,55 @@ function playerIntersects(bx, by, bz) {
   return px1 > bx && px0 < bx + 1 && py1 > by && py0 < by + 1 && pz1 > bz && pz0 < bz + 1;
 }
 
-// ----- Entrées -----
+function breakBlock() {
+  const hit = raycast();
+  if (!hit) return;
+  const id = world.get(hit.x, hit.y, hit.z);
+  if (id === AIR) return;
+  spawnParticles(hit.x, hit.y, hit.z, id);
+  world.set(hit.x, hit.y, hit.z, AIR);
+  if (BLOCKS[id] && BLOCKS[id].solid) { inventory.set(id, (inventory.get(id) || 0) + 1); updateHotbar(); }
+  Sound.break();
+}
+function placeBlock() {
+  const hit = raycast();
+  if (!hit) return;
+  const [px, py, pz] = hit.place;
+  const id = HOTBAR[selectedIndex];
+  if (world.get(px, py, pz) !== AIR) return;
+  if (playerIntersects(px, py, pz)) return;
+  if ((inventory.get(id) || 0) <= 0) { flash('Plus de ' + BLOCKS[id].name); return; }
+  inventory.set(id, (inventory.get(id) || 0) - 1);
+  world.set(px, py, pz, id);
+  updateHotbar();
+  Sound.place();
+}
+function doAction(button) {
+  if (button === 0) breakBlock();
+  else if (button === 2) placeBlock();
+}
+
+// ============================================================
+// Entrées (souris : pointer lock OU glisser-souris)
+// ============================================================
 const overlay = document.getElementById('overlay');
 const hintEl = document.getElementById('hint');
-let started = false;
-let locked = false;
+let started = false, locked = false;
 const isLocked = () => document.pointerLockElement === renderer.domElement;
 
 function startGame() {
   started = true;
   overlay.style.display = 'none';
-  // Tente le pointer lock (souvent bloqué dans un iframe de prévisualisation) ;
-  // le jeu démarre quand même et on utilise le glisser-souris en repli.
-  try { renderer.domElement.requestPointerLock(); } catch (e) { /* ignoré */ }
+  Sound.init();
+  world.stream(player.pos);
+  try { renderer.domElement.requestPointerLock(); } catch (e) { /* iframe */ }
 }
 overlay.addEventListener('click', startGame);
 document.addEventListener('pointerlockchange', () => {
   locked = isLocked();
   if (hintEl) hintEl.style.display = (locked || !started) ? 'none' : 'block';
 });
+
 function applyLook(dx, dy) {
   player.yaw -= dx * 0.0025;
   player.pitch -= dy * 0.0025;
@@ -136,20 +288,6 @@ document.addEventListener('mousemove', (e) => {
   else if (dragging) { dragMoved += Math.abs(e.movementX) + Math.abs(e.movementY); applyLook(e.movementX, e.movementY); }
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-function doAction(button) {
-  const hit = raycast();
-  if (!hit) return;
-  if (button === 0) { // casser
-    world.set(hit.x, hit.y, hit.z, AIR);
-    world.rebuildAround(scene, hit.x, hit.y, hit.z);
-  } else if (button === 2) { // placer
-    const [px, py, pz] = hit.place;
-    if (world.get(px, py, pz) === AIR && !playerIntersects(px, py, pz)) {
-      world.set(px, py, pz, HOTBAR[selectedIndex]);
-      world.rebuildAround(scene, px, py, pz);
-    }
-  }
-}
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!started) { startGame(); return; }
   if (locked) doAction(e.button);
@@ -157,10 +295,11 @@ renderer.domElement.addEventListener('mousedown', (e) => {
 });
 window.addEventListener('mouseup', () => {
   if (!locked && dragging) {
-    if (dragMoved < DRAG_THRESHOLD) doAction(dragButton); // clic simple = action
-    dragging = false; // sinon c'était un glisser = regarder
+    if (dragMoved < DRAG_THRESHOLD) doAction(dragButton);
+    dragging = false;
   }
 });
+
 window.addEventListener('keydown', (e) => {
   player.keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
@@ -170,6 +309,12 @@ window.addEventListener('keydown', (e) => {
     else if (n === 0) selectedIndex = 9;
     updateHotbar();
   }
+  if (e.code === 'KeyE') {
+    const open = craftEl.style.display !== 'block';
+    craftEl.style.display = open ? 'block' : 'none';
+    if (open) { updateCraft(); if (isLocked()) document.exitPointerLock(); }
+  }
+  if (e.code === 'KeyK') { world.clearSave(); location.reload(); }
 });
 window.addEventListener('keyup', (e) => { player.keys[e.code] = false; });
 window.addEventListener('wheel', (e) => {
@@ -178,35 +323,56 @@ window.addEventListener('wheel', (e) => {
   updateHotbar();
 });
 
+// Petit message temporaire
+const flashEl = document.getElementById('flash');
+let flashT = 0;
+function flash(msg) { if (flashEl) { flashEl.textContent = msg; flashEl.style.opacity = 1; flashT = 1.5; } }
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ----- Boucle -----
+// ============================================================
+// Boucle
+// ============================================================
 const fpsEl = document.getElementById('fps');
 const posEl = document.getElementById('pos');
+const clockEl = null; // (l'heure est affichée dans le HUD)
 let prev = performance.now();
-let fpsTime = 0, fpsCount = 0;
+let fpsTime = 0, fpsCount = 0, stepTimer = 0;
 
 function loop(now) {
   const dt = Math.min((now - prev) / 1000, 0.05);
   prev = now;
 
-  if (started) player.update(dt);
+  if (started) {
+    player.update(dt);
+    world.stream(player.pos);
+    // bruit de pas
+    const sp = Math.hypot(player.vel.x, player.vel.z);
+    stepTimer -= dt;
+    if (player.onGround && sp > 0.5 && stepTimer <= 0) { Sound.step(); stepTimer = 0.35; }
+    dayTime = (dayTime + dt / DAY_LENGTH) % 1;
+    updateLighting();
+  }
+  updateParticles(dt);
 
   const hit = raycast();
   if (hit) { edges.visible = true; edges.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5); }
   else edges.visible = false;
 
+  if (flashT > 0) { flashT -= dt; if (flashT <= 0 && flashEl) flashEl.style.opacity = 0; }
+
   renderer.render(scene, camera);
 
   fpsCount++; fpsTime += dt;
-  if (fpsTime >= 0.5) {
+  if (fpsTime >= 0.25) {
     fpsEl.textContent = Math.round(fpsCount / fpsTime) + ' FPS';
-    fpsCount = 0; fpsTime = 0;
-    posEl.textContent = `x:${player.pos.x.toFixed(0)} y:${player.pos.y.toFixed(0)} z:${player.pos.z.toFixed(0)} · ${BLOCKS[HOTBAR[selectedIndex]].name}`;
+    fpsEl.textContent += ' · ' + (Math.round(dayTime * 24).toString().padStart(2, '0')) + 'h';
+    posEl.textContent = `x:${player.pos.x.toFixed(0)} y:${player.pos.y.toFixed(0)} z:${player.pos.z.toFixed(0)} · ${BLOCKS[HOTBAR[selectedIndex]].name} (${inventory.get(HOTBAR[selectedIndex]) || 0})`;
+    fpsTime = 0; fpsCount = 0;
   }
   requestAnimationFrame(loop);
 }

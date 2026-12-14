@@ -3,13 +3,13 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font
 canvas { display: block; }
 
 #overlay {
-  position: fixed; inset: 0; z-index: 10; cursor: pointer;
+  position: fixed; inset: 0; z-index: 40; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   background: rgba(10, 20, 40, 0.78); color: #fff;
 }
 #overlay .panel {
   background: rgba(0, 0, 0, 0.55); padding: 28px 36px; border-radius: 14px;
-  text-align: center; max-width: 440px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  text-align: center; max-width: 460px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
 #overlay h1 { font-size: 34px; margin-bottom: 8px; letter-spacing: 1px; }
 #overlay p { opacity: 0.85; margin-bottom: 14px; }
@@ -34,15 +34,38 @@ canvas { display: block; }
 }
 .slot.selected { border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); transform: translateY(-4px); }
 .slot .num { position: absolute; top: 1px; left: 4px; font-size: 10px; opacity: 0.85; }
+.slot .count { position: absolute; bottom: 1px; right: 4px; font-size: 10px; font-weight: 700; }
 
-#hud {
-  position: fixed; top: 10px; left: 12px; color: #fff; font-size: 13px;
-  text-shadow: 0 1px 2px #000; z-index: 5; opacity: 0.85;
+#craft {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8); color: #fff; padding: 22px 26px; border-radius: 12px;
+  z-index: 30; display: none; min-width: 280px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
 }
+#craft h2 { margin-bottom: 12px; font-size: 20px; }
+#craft .recipes { display: flex; flex-direction: column; gap: 8px; }
+.recipe {
+  background: #2a6df0; color: #fff; border: none; padding: 10px 12px; border-radius: 8px;
+  font-size: 14px; cursor: pointer; text-align: left;
+}
+.recipe:hover { background: #3a7dff; }
+.recipe.disabled { background: #555; cursor: not-allowed; opacity: 0.6; }
+.craft-hint { opacity: 0.7; font-size: 12px; margin: 12px 0; }
+.reset { background: #b04040; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
 
 #hint {
   position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
   color: #fff; font-size: 12px; background: rgba(0, 0, 0, 0.5);
   padding: 6px 12px; border-radius: 8px; z-index: 5; opacity: 0.9;
   max-width: 92vw; text-align: center; display: none;
+}
+
+#flash {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.7); color: #ffd; padding: 8px 16px; border-radius: 8px;
+  font-size: 14px; z-index: 6; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+
+#hud {
+  position: fixed; top: 10px; left: 12px; color: #fff; font-size: 13px;
+  text-shadow: 0 1px 2px #000; z-index: 5; opacity: 0.85;
 }
