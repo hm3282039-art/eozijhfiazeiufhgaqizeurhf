@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { World, createAtlas, WX, WZ, AIR } from './world.js';
+import { World, createAtlas, WX, WZ } from './world.js';
 import { Player } from './player.js';
-import { isSolid, BLOCKS, BLOCK_COLORS } from './blocks.js';
+import { isSolid, BLOCKS, BLOCK_COLORS, AIR } from './blocks.js';
 
 // ----- Vérification WebGL (message clair si non supporté) -----
 (function checkWebGL() {
