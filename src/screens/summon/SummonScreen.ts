@@ -17,13 +17,13 @@ import {
 const FEATURED: readonly HeroId[] = ['thera', 'nael', 'solenne'];
 const SPOTLIGHT: HeroId = 'thera';
 
-/** Bannières latérales inspirées de la ref : icône + label + stock */
+/** Bannières cathédrale : vitraux avec lore, pas générique */
 const LEFT_BANNERS = [
-  { id: 'premium', label: 'Premium Summon', icon: '💎', stock: '5', sub: 'Free until 4.5.17' },
-  { id: 'miracle', label: 'Miracle Summon', icon: '✦', stock: '89', sub: '' },
-  { id: 'prophecy', label: 'Prophecy Summon', icon: '🔮', stock: '3/3', sub: '' },
-  { id: 'sacred', label: 'Sacred Oath', icon: '⚡', stock: '150', sub: '' },
-  { id: 'friendship', label: 'Friendship Summon', icon: '💗', stock: '30', sub: '' },
+  { id: 'premium', label: 'Vœu du Soleil', icon: '☀️', stock: '∞', sub: 'Bannière principale · taux UP Lyra' },
+  { id: 'miracle', label: 'Chapelle d’Opale', icon: '◆', stock: '89', sub: 'Lyra + Théra taux ↑' },
+  { id: 'prophecy', label: 'Prophétie du Rift', icon: '🔮', stock: '3/3', sub: 'Garantie SSR' },
+  { id: 'sacred', label: 'Serment Sacré', icon: '⚖️', stock: '150', sub: 'Points fidélité' },
+  { id: 'friendship', label: 'Cœur du Soleil', icon: '💗', stock: '30', sub: 'Tirage amitié' },
 ] as const;
 
 function fmt(value: number): string {
@@ -146,18 +146,27 @@ export class SummonScreen implements ScreenController {
 
   private renderCenter(shards: number): string {
     const spot = HERO_MAP[SPOTLIGHT];
+    const save = playerStore.snapshot;
+    const pitySSR = save.summonPity;
+    const pityUR = (save as any).summonPityUr ?? 0;
     return `
-      <div class="summon-cristal-stage">
+      <div class="summon-cristal-stage is-cathedral">
+        <div class="summon-arch" aria-hidden="true"></div>
         <div class="summon-beam" aria-hidden="true"></div>
         <div class="summon-crystal-wrap" aria-hidden="true">
           <div class="summon-crystal-glow"></div>
-          <div class="summon-crystal">💎</div>
+          <div class="summon-crystal">✦</div>
+          <div class="summon-light-rays" aria-hidden="true"></div>
           <div class="summon-pedestal">
             <span class="ped-step"></span><span class="ped-step is-mid"></span><span class="ped-step is-top"></span>
           </div>
         </div>
         <div class="summon-spotlight-mini" style="--h-accent:${spot.accent}">
-          <small>TAUX ↑</small><strong>${spot.name}</strong>
+          <small>TAUX ↑ CATHÉDRALE</small><strong>${spot.name} — Veilleuse d’Opale</strong>
+        </div>
+        <div class="summon-pity-bar" title="Garantie : SSR sous ${SUMMON_PITY_SSR}, UR sous ${SUMMON_PITY_UR}">
+          <span class="pity-segment is-ssr" style="--p:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"><small>SSR ${pitySSR}/${SUMMON_PITY_SSR}</small><i style="width:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"></i></span>
+          <span class="pity-segment is-ur" style="--p:${Math.min(100, (pityUR/SUMMON_PITY_UR)*100)}%"><small>UR ${pityUR}/${SUMMON_PITY_UR}</small><i style="width:${Math.min(100, (pityUR/SUMMON_PITY_UR)*100)}%"></i></span>
         </div>
       </div>
       <div class="summon-pull-row">

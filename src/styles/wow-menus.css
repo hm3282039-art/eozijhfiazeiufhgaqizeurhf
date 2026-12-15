@@ -23,11 +23,34 @@
   --lux-shadow: 0 18px 42px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.06);
 }
 
-/* Global reset polish */
+/* Global */
 *{ scrollbar-width:thin; scrollbar-color: rgba(245,197,66,0.24) transparent; }
 ::-webkit-scrollbar{ width:8px; height:8px; }
 ::-webkit-scrollbar-thumb{ background: rgba(245,197,66,0.22); border-radius:999px; }
 ::selection{ background: rgba(245,197,66,0.34); color:#1a1104; }
+/* Breadcrumb campagne */
+.campaign-breadcrumb{ display:flex; align-items:center; gap:8px; padding:8px 22px; font-family:'Silkscreen',monospace; font-size:0.62rem; letter-spacing:0.06em; color: rgba(255,246,220,0.52); z-index:6; position:relative; }
+.campaign-breadcrumb span.is-current{ color:#ffe8a0; }
+.campaign-breadcrumb span[aria-hidden]{ opacity:0.42; }
+.cwp-thumb{ width:48px; height:32px; border-radius:8px; background-size:cover; background-position:center; border:1px solid rgba(255,255,255,0.10); flex-shrink:0; }
+.cwp-progress{ font-family:'Silkscreen',monospace; font-size:0.58rem; color: rgba(255,232,160,0.58); margin-top:2px; }
+.map-progress-hint{ font-size:0.60rem; color: rgba(255,246,220,0.42); margin-top:4px; font-family:'Silkscreen',monospace; }
+.dossier-meta-hint{ font-family:'Silkscreen',monospace; font-size:0.58rem; color: rgba(255,246,220,0.42); margin-top:3px; }
+/* Filtres héros */
+.heroes-filters{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 4px; }
+.hero-filter{ height:28px; padding:0 10px; border-radius:999px; font-family:'Silkscreen',monospace; font-size:0.62rem; font-weight:700; letter-spacing:0.06em; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); color: rgba(232,224,246,0.62); cursor:pointer; transition: all 160ms; }
+.hero-filter.is-active{ background: rgba(245,197,66,0.14); border-color: rgba(245,197,66,0.28); color:#ffe8a0; }
+.hero-filter:hover{ background: rgba(255,255,255,0.10); color:#fff; }
+.heroes-roster-foot{ font-family:'Silkscreen',monospace; font-size:0.58rem; color: rgba(255,246,220,0.36); padding:6px 4px; line-height:1.4; }
+/* Cathédrale pity */
+.summon-arch{ position:absolute; top:0; left:50%; transform:translateX(-50%); width:520px; height:520px; pointer-events:none; opacity:0.14; background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(245,197,66,0.18), transparent 72%), linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.02) 100%); border:2px solid rgba(245,197,66,0.12); border-bottom:0; border-radius: 260px 260px 0 0; }
+.summon-light-rays{ position:absolute; top:18%; left:50%; transform:translateX(-50%); width:320px; height:200px; pointer-events:none; opacity:0.18; background: conic-gradient(from 0deg at 50% 0%, transparent 20%, rgba(255,255,255,0.08) 22%, transparent 24%, rgba(245,197,66,0.06) 26%, transparent 28%); }
+.summon-pity-bar{ display:flex; gap:10px; width:100%; max-width:440px; margin-top:6px; }
+.pity-segment{ flex:1; display:flex; flex-direction:column; gap:4px; padding:8px 10px; border-radius:10px; background: rgba(12,10,28,0.72); border:1px solid rgba(255,255,255,0.06); }
+.pity-segment small{ font-family:'Silkscreen',monospace; font-size:0.62rem; letter-spacing:0.06em; color: rgba(232,224,246,0.62); }
+.pity-segment i{ display:block; height:4px; border-radius:999px; background: rgba(255,255,255,0.08); position:relative; overflow:hidden; }
+.pity-segment i::after{ content:""; position:absolute; inset:0; width:var(--p); background: linear-gradient(90deg, var(--pity-color, #f5c542), #fff6dc); border-radius:999px; }
+.pity-segment.is-ssr{ --pity-color: #f5c542; } .pity-segment.is-ur{ --pity-color: #ff8fb0; }
 .screen-shell{ position:relative; overflow:hidden; background: var(--lux-bg); }
 .screen-shell::before{ content:none; }
 .screen-ambient-canvas{ opacity:0.72; }

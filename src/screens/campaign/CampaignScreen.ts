@@ -147,19 +147,23 @@ export class CampaignScreen implements ScreenController {
         </div>
       </header>
 
+      <nav class="campaign-breadcrumb" aria-label="Fil d'Ariane">
+        <span>Monde</span><span aria-hidden="true">›</span><span data-role="bc-chapter">Chapitre I</span><span aria-hidden="true">›</span><span data-role="bc-stage" class="is-current">Stage 1-1</span>
+      </nav>
+
       <main class="campaign-layout">
-        <!-- Single large Monde portal replacing the former chapter rail -->
-        <button type="button" class="campaign-world-portal" data-role="world-toggle" title="Ouvrir la carte du Monde et choisir un chapitre">
+        <button type="button" class="campaign-world-portal" data-role="world-toggle" title="Choisir un chapitre — voir tout le monde">
+          <span class="cwp-thumb" data-role="cwp-thumb" aria-hidden="true"></span>
           <span class="cwp-icon" aria-hidden="true">✦</span>
           <span class="cwp-copy">
             <small data-role="world-kicker">CARTE DU MONDE</small>
             <strong data-role="world-label">MONDE</strong>
+            <span class="cwp-progress" data-role="cwp-progress">0/30 chapitres</span>
           </span>
           <span class="cwp-chapter" data-role="world-chapter"></span>
           <span class="cwp-arrow" aria-hidden="true">›</span>
         </button>
 
-        <!-- 10-Stage Constellation Map -->
         <section class="campaign-map-panel">
           <div class="map-chapter-top">
             <div class="map-chapter-header">
@@ -173,13 +177,13 @@ export class CampaignScreen implements ScreenController {
                 <div class="map-progress-fill" data-role="ch-progress-fill" style="width:0%"></div>
               </div>
               <div data-role="star-chests"></div>
+              <small class="map-progress-hint">3★ par stage = coffre chapitre</small>
             </div>
           </div>
 
           <div class="constellation-stage" data-role="constellation"></div>
         </section>
 
-        <!-- Selected Stage Dossier -->
         <aside class="stage-dossier rpg-panel" data-role="dossier"></aside>
       </main>
 
@@ -421,12 +425,24 @@ export class CampaignScreen implements ScreenController {
     if (shardEl) shardEl.textContent = save.astralShards.toLocaleString('fr-FR');
     const powerEl = el.querySelector('[data-role="squad-power"]');
     if (powerEl) powerEl.textContent = playerStore.getSquadPower().toLocaleString('fr-FR');
+    // Breadcrumb
+    const bcCh = el.querySelector('[data-role="bc-chapter"]');
+    if (bcCh) bcCh.textContent = `Chapitre ${ch.roman} · ${ch.name}`;
+    const bcSt = el.querySelector('[data-role="bc-stage"]');
+    if (bcSt && this.stage) bcSt.textContent = this.stage.code;
+    const thumb = el.querySelector<HTMLElement>('[data-role="cwp-thumb"]');
+    if (thumb) thumb.style.backgroundImage = `url('${ch.arenaImage}')`;
+    const cwpProg = el.querySelector('[data-role="cwp-progress"]');
+    if (cwpProg) {
+      const unlockedCount = CHAPTERS.filter(c => playerStore.isChapterUnlocked(c.id)).length;
+      cwpProg.textContent = `${unlockedCount}/${CHAPTERS.length} chapitres`;
+    }
     const worldBtn = el.querySelector<HTMLButtonElement>('[data-role="world-toggle"]');
     if (worldBtn) {
       const kicker = worldBtn.querySelector('[data-role="world-kicker"]');
       const label = worldBtn.querySelector('[data-role="world-label"]');
       const chapter = worldBtn.querySelector('[data-role="world-chapter"]');
-      if (kicker) kicker.textContent = inWorld ? 'RETOUR À L’ÉTAPE SÉLECTIONNÉE' : 'CARTE DU MONDE';
+      if (kicker) kicker.textContent = inWorld ? 'RETOUR AUX ÉTAPES' : 'CARTE DU MONDE';
       if (label) label.textContent = inWorld ? '‹ ÉTAPES' : 'MONDE';
       if (chapter) chapter.textContent = `CHAPITRE ${ch.roman} · ${ch.name}`;
       worldBtn.classList.toggle('is-active', inWorld);
@@ -718,7 +734,7 @@ export class CampaignScreen implements ScreenController {
         <p class="dossier-summary">${st.summary}</p>
 
         <div class="dossier-section">
-          <div class="dossier-kicker">ADVERSAIRES${waveLabel}</div>
+          <div class="dossier-kicker">👹 ADVERSAIRES${waveLabel} — ${Array.from(counts.values()).reduce((a,v)=>a+v.qty,0)} ennemis</div>
           <div class="dossier-enemies">
             ${Array.from(counts.values())
               .map(
@@ -733,17 +749,20 @@ export class CampaignScreen implements ScreenController {
         </div>
 
         <div class="dossier-meta-grid">
-          <div class="dossier-meta-box">
-            <span class="dossier-kicker">PUISSANCE REC.</span>
+          <div class="dossier-meta-box ${powerOk ? 'is-ok' : 'is-warn'}">
+            <span class="dossier-kicker">⚔️ PUISSANCE REC.</span>
             <span class="dossier-meta-val ${powerOk ? 'is-good' : 'is-warn'}">${st.recommendedPower.toLocaleString('fr-FR')}</span>
+            <small class="dossier-meta-hint">${powerOk ? '✓ Escouade prête' : '⚠ Renforce tes héros'}</small>
           </div>
           <div class="dossier-meta-box">
-            <span class="dossier-kicker">OR</span>
+            <span class="dossier-kicker">💰 OR</span>
             <span class="dossier-meta-val is-gold">${st.rewardGold}${!cleared ? ` <em>+${st.firstClearBonus}</em>` : ''}</span>
+            <small class="dossier-meta-hint">${!cleared ? 'Bonus 1ʳᵉ victoire' : 'Farm'}</small>
           </div>
           <div class="dossier-meta-box is-shards">
-            <span class="dossier-kicker">ÉCLATS ASTRAUX</span>
+            <span class="dossier-kicker">✦ ÉCLATS</span>
             <span class="dossier-meta-val is-shard">${st.rewardShards}${!cleared ? ` <em>+${st.firstClearShards}</em>` : ''} ✦</span>
+            <small class="dossier-meta-hint">${!cleared ? 'Bonus 1ʳᵉ victoire' : 'Farm'}</small>
           </div>
         </div>
 

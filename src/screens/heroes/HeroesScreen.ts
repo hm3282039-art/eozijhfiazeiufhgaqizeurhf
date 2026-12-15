@@ -189,10 +189,16 @@ export class HeroesScreen implements ScreenController {
       </header>
 
       <main class="heroes-layout" data-role="heroes-main">
-        <!-- Left Roster Rail -->
         <aside class="heroes-roster" aria-label="Escouade">
-          <div class="heroes-roster-head">ESCOUADE ACTIVE · 5/5</div>
+          <div class="heroes-roster-head">ESCOUADE ACTIVE · <span data-role="squad-count">5/5</span></div>
+          <div class="heroes-filters" role="toolbar" aria-label="Filtres">
+            <button type="button" class="hero-filter is-active" data-filter="all">TOUS</button>
+            <button type="button" class="hero-filter is-light" data-filter="light">☀️ LUMIÈRE</button>
+            <button type="button" class="hero-filter is-dark" data-filter="dark">🌙 OMBRE</button>
+            <button type="button" class="hero-filter is-rift" data-filter="rift">◆ FAILLE</button>
+          </div>
           <div class="heroes-roster-list" data-role="roster"></div>
+          <div class="heroes-roster-foot">8 héros · SSR 5 · UR 2 · SR 1 · Astuce : clique l’icône ⚡ pour déployer</div>
         </aside>
 
         <!-- Center Artwork Showcase -->
