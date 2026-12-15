@@ -22,7 +22,7 @@ export const RARITY_META: Record<EquipmentRarity, any> = {
 export const EQUIPMENT_MAP: Record<string, EquipmentDefinition> = {};
 export const STARTER_GEAR_BY_HERO: Record<HeroId, Record<EquipmentSlot,string>> = {
   sera:{weapon:'',helm:'',armor:'',relic:''},velian:{weapon:'',helm:'',armor:'',relic:''},elya:{weapon:'',helm:'',armor:'',relic:''},
-  kael:{weapon:'',helm:'',armor:'',relic:''},solenne:{weapon:'',helm:'',armor:'',relic:''},nael:{weapon:'',helm:'',armor:'',relic:''},thera:{weapon:'',helm:'',armor:'',relic:''},
+  kael:{weapon:'',helm:'',armor:'',relic:''},solenne:{weapon:'',helm:'',armor:'',relic:''},nael:{weapon:'',helm:'',armor:'',relic:''},thera:{weapon:'',helm:'',armor:'',relic:''},lyra:{weapon:'',helm:'',armor:'',relic:''},
 };
 export const STARTER_BONUS_IDS: readonly string[] = [];
 export function clampGearLevel(n:number):number{return 0;}
@@ -35,5 +35,5 @@ export const CHEST_RATES: Record<ChestKind, ReadonlyArray<[EquipmentRarity,numbe
 export function rollChestEquipment(_k:ChestKind):EquipmentDefinition{return null as any;}
 export function getStageDropChancePct(_b:boolean,_e?:boolean):number{return 0;}
 export function rollStageBonusDrop(_c:number,_b:boolean,_e?:boolean):EquipmentDefinition|null{return null;}
-export function buildStarterInventory():{inventory:OwnedEquipment[]; equipped:Record<HeroId,Record<EquipmentSlot,string|null>>}{return {inventory:[],equipped:{sera:{weapon:null,helm:null,armor:null,relic:null},velian:{weapon:null,helm:null,armor:null,relic:null},elya:{weapon:null,helm:null,armor:null,relic:null},kael:{weapon:null,helm:null,armor:null,relic:null},solenne:{weapon:null,helm:null,armor:null,relic:null},nael:{weapon:null,helm:null,armor:null,relic:null},thera:{weapon:null,helm:null,armor:null,relic:null}} as any};}
+export function buildStarterInventory():{inventory:OwnedEquipment[]; equipped:Record<HeroId,Record<EquipmentSlot,string|null>>}{return {inventory:[],equipped:{sera:{weapon:null,helm:null,armor:null,relic:null},velian:{weapon:null,helm:null,armor:null,relic:null},elya:{weapon:null,helm:null,armor:null,relic:null},kael:{weapon:null,helm:null,armor:null,relic:null},solenne:{weapon:null,helm:null,armor:null,relic:null},nael:{weapon:null,helm:null,armor:null,relic:null},thera:{weapon:null,helm:null,armor:null,relic:null},lyra:{weapon:null,helm:null,armor:null,relic:null}} as any};}
 export function formatRealmLabel(r?:Realm):string{return r==='light'?'Lumière':r==='dark'?'Obscurité':r==='rift'?'Brèche':'Universel';}

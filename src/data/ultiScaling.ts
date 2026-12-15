@@ -209,6 +209,26 @@ export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatL
     ];
   }
 
+  if (heroId === 'lyra') {
+    return [
+      {
+        label: 'Soin prismatique',
+        current: `${Math.round(cur.healPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.healPct * 100)}%` : undefined,
+      },
+      {
+        label: 'Bouclier d\'opale',
+        current: `${Math.round(cur.shieldPct * 100)}% PV`,
+        next: nxt ? `${Math.round(nxt.shieldPct * 100)}%` : undefined,
+      },
+      {
+        label: 'Renvoi lumineux',
+        current: `30% dégâts`,
+        next: nxt ? `30%` : undefined,
+      },
+    ];
+  }
+
   return [
     {
       label: 'Soin global',

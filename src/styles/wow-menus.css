@@ -1,0 +1,232 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   WOW MENUS — Refonte globale pour effet "WOUAAW" + lisibilité maximale
+   Objectif : chaque menu doit être beau ET immédiatement compréhensible
+   Applique glass premium, hiérarchie claire, micro-interactions, coachmarks
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── TOKENS WOW ─────────────────────────────────────────────────────────── */
+:root {
+  --wow-gold: #ffd86e;
+  --wow-gold-soft: rgba(255,216,110,0.18);
+  --wow-gold-glow: 0 0 20px rgba(255,216,110,0.45);
+  --wow-panel: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.015) 18%, rgba(8,7,20,0.55) 100%);
+  --wow-panel-solid: linear-gradient(180deg, rgba(20,16,35,0.96), rgba(8,7,20,0.98));
+  --wow-border: rgba(255,215,120,0.22);
+  --wow-border-strong: rgba(255,215,120,0.42);
+  --wow-shadow: 0 20px 48px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.08);
+  --wow-radius: 18px;
+  --wow-radius-sm: 12px;
+  --wow-ease: cubic-bezier(0.22,1,0.36,1);
+}
+
+/* ── GLOBAL ─────────────────────────────────────────────────────────────── */
+* { scrollbar-width: thin; scrollbar-color: rgba(255,215,90,0.28) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(255,215,90,0.28); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.screen-shell { position: relative; overflow: hidden; }
+.screen-shell::before {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 42% 38% at 18% 12%, rgba(120,90,220,0.06), transparent 70%),
+    radial-gradient(ellipse 38% 32% at 88% 88%, rgba(255,180,80,0.05), transparent 70%);
+}
+
+/* ── TOPBAR — plus lisible ────────────────────────────────────────────── */
+.rpg-topbar {
+  position: sticky; top:0; z-index: 30;
+  backdrop-filter: blur(14px) saturate(1.2);
+  background: linear-gradient(180deg, rgba(10,8,22,0.92), rgba(10,8,22,0.78));
+  border-bottom: 1px solid rgba(255,215,120,0.14);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+.rpg-topbar-title h1 { letter-spacing:0.12em; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+.rpg-back-btn { transition: transform 160ms var(--wow-ease), border-color 160ms; }
+.rpg-back-btn:hover { transform: translateX(-2px); border-color: var(--wow-border-strong); }
+
+/* Pills or/shards — plus clairs */
+.rpg-gold-pill, .rpg-shard-pill, .rpg-blitz-pill {
+  border-radius: 999px; padding: 6px 14px;
+  background: rgba(10,8,22,0.72); border:1.5px solid rgba(255,255,255,0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  font-weight: 800;
+}
+.rpg-gold-pill { border-color: rgba(255,215,90,0.28); color:#ffe8a0; }
+.rpg-shard-pill { border-color: rgba(168,134,255,0.28); color:#d6c8ff; }
+
+/* ── PANELS — verre premium unifié ────────────────────────────────────── */
+.rpg-panel, .campaign-map-panel, .stage-dossier, .summon-card, .summon-center, .summon-left, .summon-right,
+.prep-panel, .heroes-roster-panel, .hero-inspect-panel {
+  background: var(--wow-panel), var(--wow-panel-solid) !important;
+  border: 1.5px solid var(--wow-border) !important;
+  border-top: 1px solid rgba(255,255,255,0.14) !important;
+  border-radius: var(--wow-radius) !important;
+  box-shadow: var(--wow-shadow) !important;
+  backdrop-filter: blur(10px);
+  position: relative; overflow: hidden;
+}
+.rpg-panel::before, .campaign-map-panel::before, .stage-dossier::before {
+  content:""; position:absolute; inset:0 0 auto 0; height:1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
+  pointer-events:none;
+}
+
+/* ── BOUTONS — 3D + shine ──────────────────────────────────────────────── */
+.rpg-cta-btn, .dossier-launch, .summon-pull, .prep-start-btn, .rpg-ghost-btn {
+  position:relative; overflow:hidden;
+  border-radius: 14px; font-weight: 900; letter-spacing:0.06em;
+  transition: transform 160ms var(--wow-ease), box-shadow 160ms, filter 160ms, border-color 160ms;
+  will-change: transform;
+}
+.rpg-cta-btn::after, .dossier-launch::after, .summon-pull::after {
+  content:""; position:absolute; inset:0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+  background-size:250% 100%; background-position:-120% 0; opacity:0; transition: opacity 200ms;
+}
+.rpg-cta-btn:hover::after, .dossier-launch:hover::after, .summon-pull:hover::after { opacity:1; animation: wowShine 0.9s ease; }
+@keyframes wowShine { to { background-position:220% 0; } }
+.rpg-cta-btn:hover, .dossier-launch:hover, .summon-pull:hover { transform: translateY(-2px); }
+.rpg-cta-btn:active, .dossier-launch:active, .summon-pull:active { transform: translateY(0) scale(0.98); }
+
+.rpg-cta-btn.is-affordable, .dossier-launch, .prep-start-btn {
+  background: linear-gradient(180deg, #ffe8a0 0%, #f5c542 52%, #d99a1a 100%) !important;
+  color:#1a1104 !important; border:1px solid rgba(255,255,255,0.42) !important;
+  box-shadow: 0 10px 28px rgba(245,170,20,0.32), inset 0 1px 0 rgba(255,255,255,0.55) !important;
+}
+.rpg-cta-btn:disabled { opacity:0.42; filter:grayscale(0.5); cursor:not-allowed; transform:none !important; }
+
+/* Ghost buttons — plus nets */
+.rpg-ghost-btn {
+  border:1.5px solid rgba(255,255,255,0.12) !important;
+  background: rgba(255,255,255,0.04) !important; color: rgba(228,224,246,0.88) !important;
+  backdrop-filter: blur(6px);
+}
+.rpg-ghost-btn:hover { border-color: rgba(255,215,90,0.32) !important; background: rgba(255,215,90,0.08) !important; color:#fff !important; }
+
+/* ── HUB — plus accueillant ────────────────────────────────────────────── */
+.hub-stage { position:relative; }
+.hub-stage::after {
+  content:"Choisis ton chemin • La Cité t’attend"; position:absolute; bottom:22%; left:50%; transform:translateX(-50%);
+  padding:8px 16px; border-radius:999px;
+  background: rgba(10,8,22,0.72); border:1px solid rgba(255,255,255,0.10); backdrop-filter: blur(8px);
+  color: rgba(228,224,246,0.78); font-family:'Silkscreen', monospace; font-size:0.62rem; letter-spacing:0.08em;
+  pointer-events:none; z-index:5; animation: hubHintFloat 3.2s ease-in-out infinite;
+}
+@keyframes hubHintFloat { 0%,100%{ transform:translateX(-50%) translateY(0)} 50%{ transform:translateX(-50%) translateY(-4px)} }
+.hub-actions { gap:22px !important; }
+.hub-btn {
+  border-radius: 20px !important; overflow:hidden;
+  border:1.5px solid rgba(255,215,120,0.18) !important;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.08) !important;
+  transition: transform 260ms var(--wow-ease), box-shadow 260ms, border-color 260ms !important;
+}
+.hub-btn:hover { transform: translateY(-4px) scale(1.02); border-color: var(--wow-gold) !important; box-shadow: 0 22px 48px rgba(0,0,0,0.5), 0 0 24px rgba(255,216,110,0.22) !important; }
+.hub-btn-title { font-size: clamp(1.6rem, 3vw, 2.4rem) !important; letter-spacing:0.08em !important; text-shadow: 0 4px 18px rgba(0,0,0,0.7) !important; }
+.hub-btn-kicker { opacity:0.9 !important; letter-spacing:0.16em !important; }
+
+/* ── HEROES — grille + filtres ─────────────────────────────────────────── */
+.heroes-roster-panel { padding:18px !important; }
+.heroes-topbar-filters {
+  display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;
+}
+.filter-chip {
+  padding:6px 14px; border-radius:999px; font-family:'Silkscreen', monospace; font-size:0.64rem; font-weight:700; letter-spacing:0.06em;
+  background: rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.10); color: rgba(228,224,246,0.78); cursor:pointer;
+  transition: all 160ms;
+}
+.filter-chip.is-active, .filter-chip:hover { background: rgba(255,215,90,0.12); border-color: var(--wow-gold); color:#ffe28a; }
+.roster-card {
+  border-radius: 16px !important; overflow:hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(8,7,20,0.82)) !important;
+  border:1.5px solid rgba(255,255,255,0.08) !important;
+  transition: transform 200ms var(--wow-ease), border-color 200ms, box-shadow 200ms !important;
+}
+.roster-card:hover { transform: translateY(-4px); border-color: rgba(255,215,90,0.32) !important; box-shadow: 0 12px 28px rgba(0,0,0,0.32) !important; }
+.roster-card.is-selected { border-color: var(--wow-gold) !important; box-shadow: 0 0 20px rgba(255,216,110,0.32) !important; transform: translateY(-2px) scale(1.02); }
+.roster-card.is-new::after { content:"NOUVEAU"; position:absolute; top:8px; right:8px; padding:3px 8px; border-radius:999px; background:#2eff8a; color:#0a1a12; font-family:'Silkscreen',monospace; font-size:0.52rem; font-weight:900; }
+
+/* Inspect panel */
+.hero-inspect-panel { padding:20px !important; }
+.hero-portrait-wrap { border-radius: 18px; overflow:hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.42); border:1.5px solid rgba(255,255,255,0.08); }
+.hero-name { font-family:'Cinzel', serif; font-size:1.6rem; font-weight:800; letter-spacing:0.06em; color:#fff8dc; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+.hero-title { color: var(--wow-gold) !important; letter-spacing:0.10em !important; }
+.hero-stats-grid { display:grid; grid-template-columns: repeat(2,1fr); gap:10px; }
+.stat-box { padding:12px; border-radius:12px; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); }
+.stat-box b { color:#ffe8a0; font-size:1.1rem; }
+.stat-box small { color: rgba(228,224,246,0.62); font-family:'Silkscreen',monospace; font-size:0.58rem; }
+
+/* Tabs */
+.hero-tabs { display:flex; gap:6px; padding:4px; border-radius:999px; background: rgba(10,8,22,0.62); border:1px solid rgba(255,255,255,0.06); }
+.hero-tab { flex:1; padding:8px 14px; border-radius:999px; font-family:'Cinzel',serif; font-size:0.72rem; font-weight:800; letter-spacing:0.06em; color: rgba(228,224,246,0.62); background:transparent; border:0; cursor:pointer; transition: all 160ms; }
+.hero-tab.is-active { background: var(--wow-gold); color:#1a1104; box-shadow: 0 4px 12px rgba(255,216,110,0.32); }
+.hero-tab:hover:not(.is-active) { color:#fff; background: rgba(255,255,255,0.06); }
+
+/* ── SUMMON — plus clair ───────────────────────────────────────────────── */
+.summon-ref-layout { gap:18px !important; }
+.summon-banner { border-radius: 14px !important; }
+.summon-banner.is-selected { box-shadow: 0 8px 20px rgba(0,0,0,0.32), 0 0 16px rgba(255,216,110,0.18) !important; }
+.summon-pull-row { gap:12px !important; }
+.summon-pity-line { font-size:0.66rem !important; padding:6px 12px !important; }
+.summon-rates-legend {
+  display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:10px 0;
+}
+.rate-pill { padding:4px 10px; border-radius:999px; font-family:'Silkscreen',monospace; font-size:0.60rem; font-weight:800; border:1.5px solid currentColor; background: rgba(255,255,255,0.04); }
+
+/* ── BATTLE HUD — lisible ──────────────────────────────────────────────── */
+.battle-hud { backdrop-filter: blur(12px); background: linear-gradient(180deg, rgba(10,8,22,0.88), rgba(10,8,22,0.72)); border-top:1px solid rgba(255,255,255,0.08); }
+.battle-hud .hp-bar { height:8px; border-radius:999px; background: rgba(255,255,255,0.08); overflow:hidden; }
+.battle-hud .hp-fill { background: linear-gradient(90deg, #2eff8a, #7df2c8); box-shadow: 0 0 10px rgba(46,255,138,0.42); }
+.battle-hud .energy-bar { height:4px; border-radius:999px; background: rgba(255,215,90,0.14); }
+
+/* ── PREPARATION — formation ───────────────────────────────────────────── */
+.prep-squad-grid { gap:14px !important; }
+.prep-hero-card { border-radius:16px !important; border:1.5px solid rgba(255,255,255,0.08) !important; transition: all 200ms !important; }
+.prep-hero-card:hover { transform: translateY(-3px); border-color: rgba(255,215,90,0.28) !important; }
+.prep-hero-card.is-leader { border-color: var(--wow-gold) !important; box-shadow: 0 0 16px rgba(255,216,110,0.22) !important; }
+
+/* ── TOOLTIPS ───────────────────────────────────────────────────────────── */
+[data-tooltip] { position:relative; cursor:help; }
+[data-tooltip]::after {
+  content: attr(data-tooltip); position:absolute; bottom: calc(100% + 8px); left:50%; transform:translateX(-50%) translateY(4px);
+  padding:8px 12px; border-radius:10px; white-space:nowrap; pointer-events:none; opacity:0;
+  background: rgba(10,8,22,0.96); border:1px solid rgba(255,215,120,0.22); color:#ffe8a0; font-size:0.72rem; font-weight:700;
+  box-shadow: 0 8px20px rgba(0,0,0,0.42); transition: all 160ms; z-index:100;
+}
+[data-tooltip]:hover::after { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ── COACHMARKS (tuto) ─────────────────────────────────────────────────── */
+.coachmark {
+  position:absolute; z-index:50; padding:12px 16px; border-radius:14px;
+  background: linear-gradient(180deg, #1a1104, #0f0a1a); border:1.5px solid var(--wow-gold); color:#ffe8a0;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.52), 0 0 20px rgba(255,216,110,0.22);
+  font-size:0.82rem; line-height:1.5; max-width:280px; animation: coachPop 400ms var(--wow-ease);
+}
+.coachmark b { color:#fff; }
+.coachmark .coach-arrow {
+  position:absolute; width:12px; height:12px; background:#1a1104; border:1px solid var(--wow-gold); transform:rotate(45deg);
+}
+@keyframes coachPop { from{ opacity:0; transform:translateY(8px) scale(0.96)} to{ opacity:1; transform:translateY(0) scale(1)} }
+
+/* ── BADGES & ANIMATIONS ───────────────────────────────────────────────── */
+@keyframes pulseGold { 0%,100%{ box-shadow: 0 0 0 0 rgba(255,216,110,0.0)} 50%{ box-shadow: 0 0 0 6px rgba(255,216,110,0.14)} }
+.is-pulse { animation: pulseGold 2.2s ease-in-out infinite; }
+@keyframes floatGentle { 0%,100%{ transform:translateY(0)} 50%{ transform:translateY(-3px)} }
+.float { animation: floatGentle 3.5s ease-in-out infinite; }
+
+/* ── EMPTY STATES ───────────────────────────────────────────────────────── */
+.empty-state {
+  padding:32px 20px; text-align:center; border-radius:16px;
+  background: rgba(255,255,255,0.02); border:1.5px dashed rgba(255,255,255,0.08);
+  color: rgba(228,224,246,0.72);
+}
+.empty-state b { color:#ffe8a0; }
+.empty-state p { margin:8px 0 0; font-size:0.82rem; line-height:1.5; }
+
+/* ── LYRA SPOTLIGHT ─────────────────────────────────────────────────────── */
+.roster-card[data-hero-id="lyra"], .roster-card[data-heroId="lyra"] { border-color: #ffb7e5 !important; box-shadow: 0 0 16px rgba(255,183,229,0.32) !important; position:relative; }
+.roster-card[data-hero-id="lyra"]::before, .roster-card[data-heroId="lyra"]::before {
+  content:"✦ NOUVELLE • PRISME D'OPALE"; position:absolute; top:-1px; left:-1px; right:-1px; padding:5px; text-align:center; z-index:3;
+  background: linear-gradient(90deg, #ffb7e5, #a0f0ff); color:#1a1104; font-family:'Silkscreen',monospace; font-size:0.54rem; font-weight:900; letter-spacing:0.08em; border-radius:12px 12px 0 0;
+}
+.roster-card[data-hero-id="lyra"] .roster-thumb, .roster-card[data-heroId="lyra"] .roster-thumb { margin-top:10px; }

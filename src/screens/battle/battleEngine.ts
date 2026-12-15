@@ -175,6 +175,7 @@ export class BattleEngine {
     solenne: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     nael: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     thera: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    lyra: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)

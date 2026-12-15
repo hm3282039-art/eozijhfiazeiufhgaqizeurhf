@@ -134,6 +134,13 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '125% ATK + Soin + Hâte d’équipe',
   },
+  lyra: {
+    heroId: 'lyra',
+    name: 'ÉCLAT PRISMATIQUE',
+    color: '#ffb7e5',
+    everyHits: 4,
+    summary: '140% ATK + Purification + Bouclier',
+  },
 };
 
 /** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */

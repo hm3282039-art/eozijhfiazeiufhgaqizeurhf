@@ -10,6 +10,7 @@ import './styles/enhancements.css';
 import './styles/preparation.css';
 import './styles/summon.css';
 import './styles/summon-ref.css';
+import './styles/wow-menus.css';
 
 import { AppRouter } from './core/router';
 import { playerStore } from './core/store';

@@ -108,6 +108,7 @@ export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   solenne: 'ur',
   nael: 'ssr',
   thera: 'ssr',
+  lyra: 'ssr',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
@@ -119,6 +120,7 @@ export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
   solenne: true,
   nael: true,
   thera: true,
+  lyra: true,
 };
 
 export interface RarityPromotionRule {
@@ -364,6 +366,14 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Le chant de Théra restaure 2 % des PV maximaux de toute l’escouade toutes les 8 secondes.',
     accent: '#77e8ff',
   },
+  lyra: {
+    id: 'prism_guard',
+    name: 'Gardienne du Prisme',
+    icon: '🔮',
+    shortDesc: 'Purifie 1 affaiblissement / 12s',
+    desc: 'Toutes les 12s, Lyra purifie l’affaiblissement le plus récent de l’allié le plus blessé et lui rend 8% de ses PV.',
+    accent: '#ffb7e5',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -386,6 +396,7 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   solenne: { critDmgPct: 160, lifestealPct: 4, tenacityPct: 16, energyGainPct: 108, armorPenPct: 9 },
   nael: { critDmgPct: 182, lifestealPct: 7, tenacityPct: 12, energyGainPct: 104, armorPenPct: 15 },
   thera: { critDmgPct: 156, lifestealPct: 2, tenacityPct: 18, energyGainPct: 116, armorPenPct: 7 },
+  lyra: { critDmgPct: 162, lifestealPct: 3, tenacityPct: 14, energyGainPct: 114, armorPenPct: 8 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -422,6 +433,7 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
   solenne: [{ id: 'solenne_a' as HeroSpecId, heroId: 'solenne', branch: 'A', name: 'A', icon: 'A', tag: 'A', color: '#fff', summary: '', combatEffect: '' }, { id: 'solenne_b' as HeroSpecId, heroId: 'solenne', branch: 'B', name: 'B', icon: 'B', tag: 'B', color: '#fff', summary: '', combatEffect: '' }],
   nael: [{ id: 'nael_a' as HeroSpecId, heroId: 'nael', branch: 'A', name: 'A', icon: 'A', tag: 'A', color: '#fff', summary: '', combatEffect: '' }, { id: 'nael_b' as HeroSpecId, heroId: 'nael', branch: 'B', name: 'B', icon: 'B', tag: 'B', color: '#fff', summary: '', combatEffect: '' }],
   thera: [{ id: 'thera_a' as HeroSpecId, heroId: 'thera', branch: 'A', name: 'A', icon: 'A', tag: 'A', color: '#fff', summary: '', combatEffect: '' }, { id: 'thera_b' as HeroSpecId, heroId: 'thera', branch: 'B', name: 'B', icon: 'B', tag: 'B', color: '#fff', summary: '', combatEffect: '' }],
+  lyra: [{ id: 'lyra_prism' as HeroSpecId, heroId: 'lyra', branch: 'A', name: 'Prisme Sacré', icon: '🔮', tag: 'Soin+', color: '#ffb7e5', summary: 'Renforce le bouclier prismatique de 40%', combatEffect: 'Bouclier +40%' }, { id: 'lyra_veil' as HeroSpecId, heroId: 'lyra', branch: 'B', name: 'Voile d\'Opale', icon: '✨', tag: 'VIT+', color: '#a0f0ff', summary: 'Vite +12% équipe après purification', combatEffect: 'VIT +12% 6s' }],
 };
 
 export function findSpecById(specId: HeroSpecId | null | undefined): HeroSpecDef | null {
@@ -451,7 +463,7 @@ export interface HeroSkinDef {
   atkBonusPct: number; // Tiny stylish +2% / +3% prestige bonus when unlocked
 }
 
-export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[] };
+export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[] };
 
 export function getHeroSkinDef(heroId: HeroId, skinId: ActiveSkinId | undefined): HeroSkinDef {
   const list = HERO_SKINS[heroId];

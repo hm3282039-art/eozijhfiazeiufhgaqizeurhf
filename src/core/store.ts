@@ -92,7 +92,7 @@ import { computeWorldStanding, type WorldStanding } from '../data/worldRankingDa
 import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from './featureFlags';
 
 const SAVE_KEY = 'cite_soleil_fendu_save_v1';
-const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera'];
+const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera', 'lyra'];
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'helm', 'armor', 'relic'];
 const DEFAULT_SQUAD_ORDER: FormationOrder = ['elya', 'sera', 'velian', 'kael', 'solenne']; // [back-left, back-right, mid, front-left, front-right]
 export const MAX_BLITZ_KEYS = 15;
@@ -119,6 +119,7 @@ function createDefaultSave(): PlayerSave {
       solenne: 1,
       nael: 1,
       thera: 1,
+      lyra: 1,
     },
     heroUltiLevels: {
       sera: 1,
@@ -128,6 +129,7 @@ function createDefaultSave(): PlayerSave {
       solenne: 1,
       nael: 1,
       thera: 1,
+      lyra: 1,
     },
     heroRarities: { ...HERO_BASE_RARITY },
     heroAwakenings: {
@@ -138,6 +140,7 @@ function createDefaultSave(): PlayerSave {
       solenne: 0,
       nael: 0,
       thera: 0,
+      lyra: 0,
     },
     heroSpecs: {
       sera: null,
@@ -147,6 +150,7 @@ function createDefaultSave(): PlayerSave {
       solenne: null,
       nael: null,
       thera: null,
+      lyra: null,
     },
     heroSkins: {
       sera: 'default',
@@ -156,6 +160,7 @@ function createDefaultSave(): PlayerSave {
       solenne: 'default',
       nael: 'default',
       thera: 'default',
+      lyra: 'default',
     },
     unlockedSkins: ['default'],
     activeSquad: ['sera', 'velian', 'elya'],
@@ -1133,6 +1138,7 @@ class PlayerStore {
             solenne: sanitizeHeroSlots(parsed.equipped?.solenne, uidSet),
             nael: sanitizeHeroSlots(parsed.equipped?.nael, uidSet),
             thera: sanitizeHeroSlots(parsed.equipped?.thera, uidSet),
+            lyra: sanitizeHeroSlots((parsed.equipped as any)?.lyra, uidSet),
           }
         : starter.equipped;
 
@@ -1211,6 +1217,7 @@ class PlayerStore {
         solenne: sanitizeRarity(parsed.heroRarities?.solenne, HERO_BASE_RARITY.solenne),
         nael: sanitizeRarity(parsed.heroRarities?.nael, HERO_BASE_RARITY.nael),
         thera: sanitizeRarity(parsed.heroRarities?.thera, HERO_BASE_RARITY.thera),
+        lyra: sanitizeRarity((parsed.heroRarities as any)?.lyra, HERO_BASE_RARITY.lyra),
       };
 
       const heroAwakenings: Record<HeroId, number> = {
@@ -1221,6 +1228,7 @@ class PlayerStore {
         solenne: clampAwakeningForRarity(parsed.heroAwakenings?.solenne ?? 0, heroRarities.solenne),
         nael: clampAwakeningForRarity(parsed.heroAwakenings?.nael ?? 0, heroRarities.nael),
         thera: clampAwakeningForRarity(parsed.heroAwakenings?.thera ?? 0, heroRarities.thera),
+        lyra: clampAwakeningForRarity((parsed.heroAwakenings as any)?.lyra ?? 0, heroRarities.lyra),
       };
 
       const sanitizeSpec = (hid: HeroId, raw: unknown): HeroSpecId | null => {
@@ -1316,6 +1324,7 @@ class PlayerStore {
           solenne: clampLevel(parsed.heroLevels?.solenne),
           nael: clampLevel(parsed.heroLevels?.nael),
           thera: clampLevel(parsed.heroLevels?.thera),
+          lyra: clampLevel((parsed.heroLevels as any)?.lyra),
         },
         heroUltiLevels: {
           sera: clampUltiLevel(parsed.heroUltiLevels?.sera ?? 1),
@@ -1325,11 +1334,13 @@ class PlayerStore {
           solenne: clampUltiLevel(parsed.heroUltiLevels?.solenne ?? 1),
           nael: clampUltiLevel(parsed.heroUltiLevels?.nael ?? 1),
           thera: clampUltiLevel(parsed.heroUltiLevels?.thera ?? 1),
+          lyra: clampUltiLevel((parsed.heroUltiLevels as any)?.lyra ?? 1),
         },
         heroRarities,
         heroAwakenings,
         heroSpecs: {
           sera: sanitizeSpec('sera', parsed.heroSpecs?.sera),
+          lyra: sanitizeSpec('lyra', (parsed.heroSpecs as any)?.lyra),
           velian: sanitizeSpec('velian', parsed.heroSpecs?.velian),
           elya: sanitizeSpec('elya', parsed.heroSpecs?.elya),
           kael: sanitizeSpec('kael', parsed.heroSpecs?.kael),
@@ -1345,6 +1356,7 @@ class PlayerStore {
           solenne: sanitizeSkin('solenne', parsed.heroSkins?.solenne),
           nael: sanitizeSkin('nael', parsed.heroSkins?.nael),
           thera: sanitizeSkin('thera', parsed.heroSkins?.thera),
+          lyra: sanitizeSkin('lyra', (parsed.heroSkins as any)?.lyra),
         },
         unlockedSkins: Array.from(unlockedSkinsSet),
         activeSquad,
