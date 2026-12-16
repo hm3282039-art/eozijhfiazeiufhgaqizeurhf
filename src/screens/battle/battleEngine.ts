@@ -620,52 +620,79 @@ export class BattleEngine {
     }
 
     if (id === 'sera') {
-      // ÉGIDE DU ZÉNITH — golden seraphic angel wings (`sera-ulti.png`) + sacred floor astrolabe + pillars!
-      hero.phaseDuration = isEx ? 0.94 : 0.82;
+      // ÉGIDE DU ZÉNITH — ARCHANGE : le seul dôme doré plein écran, ailes qui s'ouvrent, piliers qui percent le ciel
+      hero.phaseDuration = isEx ? 1.25 : 1.05;
       hero.x = hero.baseX + 0.06;
       hero.y = hero.baseY;
-      this.spawnDust(hero.x, hero.y, isEx ? 22 : 16);
+      hero.jumpY = -0.06;
+      this.pushHeroAfterimage(hero, 0.88);
+      this.spawnDust(hero.x, hero.y, isEx ? 28 : 18);
       sfx.playUltiShield();
-      this.addShake(isEx ? 0.68 : 0.52, isEx ? 22 : 18);
-      this.cameraZoom = isEx ? 1.18 : 1.13;
-      this.targetPanX = 0.05;
-      this.hitStopTimer = isEx ? 0.11 : 0.085;
-      this.screenFlash = isEx ? 0.92 : 0.72;
-      this.screenFlashColor = isEx ? '#fff4d4' : '#ffefb3';
-      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.22 : 0.16);
-      if (isEx) this.triggerBwImpact(hero.x + 0.12, hero.y - 0.18, 0.048);
-      this.pushDecal(isEx ? 'scorch_ex' : 'holy_ring', hero.x + 0.04, hero.y, isEx ? 220 : 185, 6.2);
-      this.weather.applyWindImpulse(hero.x, hero.y, 0.9, 0.45);
-
+      if (isEx) sfx.playUltiCutIn('light');
+      this.addShake(isEx ? 0.82 : 0.58, isEx ? 28 : 22);
+      this.cameraZoom = isEx ? 1.28 : 1.18;
+      this.targetPanX = 0.08;
+      this.skyDarken = isEx ? 0.22 : 0.12;
+      this.hitStopTimer = isEx ? 0.14 : 0.10;
+      this.screenFlash = isEx ? 1.05 : 0.82;
+      this.screenFlashColor = isEx ? '#fffbe6' : '#ffefb3';
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.22, isEx ? 0.28 : 0.18);
+      if (isEx) this.triggerBwImpact(hero.x + 0.10, hero.y - 0.22, 0.06);
+      this.pushDecal(isEx ? 'scorch_ex' : 'holy_ring', hero.x + 0.04, hero.y, isEx ? 260 : 210, 7.2);
+      this.weather.applyWindImpulse(hero.x, hero.y, 1.1, 0.55);
+      // Astrolabe sacré géant sous Séra
       this.effects.push({
         kind: 'astrolabe',
         x: hero.x + 0.02,
         y: hero.y,
-        radius: isEx ? 420 : 340,
-        color: isEx ? '#ff98c4' : '#f5c762',
+        radius: isEx ? 480 : 380,
+        color: '#ffdf6b',
         secondary: '#fff9de',
         timer: 0,
-        duration: 1.2,
+        duration: 1.45,
+      });
+      // Double anneau doré qui pulse
+      this.effects.push({
+        kind: 'ground_ring',
+        x: hero.x + 0.02,
+        y: hero.y,
+        radius: isEx ? 680 : 560,
+        color: '#ffd86b',
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.85,
       });
       this.effects.push({
         kind: 'ground_ring',
         x: hero.x + 0.02,
         y: hero.y,
-        radius: isEx ? 620 : 520,
-        color: isEx ? '#7ce8ff' : '#ffe68a',
-        secondary: '#ffffff',
-        timer: 0,
+        radius: isEx ? 520 : 420,
+        color: '#fff4b3',
+        secondary: '#ffd86b',
+        timer: 0.12,
         duration: 0.72,
       });
+      // Fissures sacrées dorées
       this.effects.push({
         kind: 'cracks',
         x: hero.x + 0.03,
         y: hero.y,
-        radius: isEx ? 220 : 170,
+        radius: isEx ? 260 : 200,
         color: '#ffdf78',
         secondary: '#ffffff',
         timer: 0,
-        duration: 0.9,
+        duration: 1.1,
+      });
+      // Aurore d'ailes d'archange derrière Séra
+      this.effects.push({
+        kind: 'aurora',
+        x: hero.x + 0.04,
+        y: hero.y - 0.18,
+        radius: isEx ? 360 : 280,
+        color: '#ffd86b',
+        secondary: '#fffbe6',
+        timer: 0,
+        duration: 1.35,
       });
 
       const specShieldMult = hero.specId === 'sera_bastion' ? 1.35 : 1; // #095 Rempart Sacré
@@ -700,12 +727,25 @@ export class BattleEngine {
         kind: 'dome',
         x: hero.x + 0.02,
         y: hero.y - 0.14,
-        radius: isEx ? 650 : 580,
-        color: '#f5c762',
-        secondary: isEx ? '#98f0ff' : '#fff9de',
+        radius: isEx ? 720 : 620,
+        color: '#ffd86b',
+        secondary: isEx ? '#fffbe6' : '#ffefb3',
         timer: 0,
-        duration: 0.82,
+        duration: 1.05,
       });
+      // Piliers de lumière sur chaque impact ennemi (unique Séra)
+      for (const e of aliveEnemies) {
+        this.effects.push({
+          kind: 'pillar',
+          x: e.x,
+          y: e.y - 0.18,
+          radius: isEx ? 48 : 36,
+          color: '#ffe8a6',
+          secondary: '#ffffff',
+          timer: 0.22,
+          duration: 0.65,
+        });
+      }
 
       const dmg = Math.round(hero.atk * atkMult * um.solarDmgMult * exMult);
       const burnTick = Math.max(12, Math.round(hero.atk * (isEx ? 0.42 : 0.28)));
@@ -754,12 +794,24 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.03, hero.y - 0.14, '#ffe48a', isEx ? 48 : 36, 'spark');
       this.burstParticles(hero.x + 0.01, hero.y - 0.18, isEx ? '#98f0ff' : '#ffefb8', isEx ? 26 : 18, 'feather');
     } else if (id === 'velian') {
-      // FAILLE ASTRALE — 7 dimensional cuts (9 in EX overcharge!)
+      // FAILLE ASTRALE — LE SEUL à faire des slashs noirs dimensionnels plein écran
       const totalCuts = isEx ? 9 : 7;
-      hero.phaseDuration = isEx ? 0.96 : 0.78;
+      hero.phaseDuration = isEx ? 1.45 : 1.15;
       this.skyDarken = isEx ? 0.96 : 0.92;
-      this.cameraZoom = isEx ? 1.32 : 1.18;
-      this.targetPanX = -0.07;
+      this.cameraZoom = isEx ? 1.42 : 1.32;
+      this.targetPanX = -0.10;
+      this.screenFlash = isEx ? 0.85 : 0.55;
+      this.screenFlashColor = '#0a0018';
+      this.addShake(isEx ? 0.95 : 0.72, isEx ? 36 : 24);
+      this.hitStopTimer = isEx ? 0.12 : 0.08;
+      this.triggerChromatic(hero.x, hero.y - 0.14, isEx ? 0.38 : 0.24);
+      if (isEx) this.triggerBwImpact(hero.x, hero.y - 0.14, 0.08);
+      hero.x = hero.baseX;
+      hero.jumpY = -0.04;
+      this.pushHeroAfterimage(hero, 0.92);
+      this.pushHeroAfterimage(hero, 0.78);
+      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.52, radius: isEx ? 420 : 340, color: '#1a002a', secondary: '#7a00ff', timer: 0, duration: 1.25 });
+      this.effects.push({ kind: 'ground_ring', x: 0.68, y: 0.82, radius: isEx ? 620 : 500, color: '#7a00ff', secondary: '#00d1ff', timer: 0.12, duration: 0.95 });
       const perHit = Math.round(hero.atk * atkMult * um.riftHitMult * (isEx ? 1.24 : 1));
       this.pendingSlashes = Array.from({ length: totalCuts }, (_, i) => ({
         delay: i * (isEx ? 0.078 : 0.088),
@@ -770,13 +822,18 @@ export class BattleEngine {
       }));
       this.pendingSlashes.forEach((s) => sfx.playUltiRiftSlash(s.delay));
     } else if (id === 'elya') {
-      // AUBE FRACTURÉE — levitates with spinning constellation mandala & descending aurora!
-      hero.phaseDuration = isEx ? 0.92 : 0.8;
+      // AUBE FRACTURÉE — LA SEULE aurore boréale qui descend du ciel + pétales qui soignent une par une
+      hero.phaseDuration = isEx ? 1.35 : 1.05;
+      hero.jumpY = -0.08;
+      this.pushHeroAfterimage(hero, 0.85);
       sfx.playUltiHeal();
-      this.cameraZoom = isEx ? 1.12 : 1.07;
-      this.targetPanX = -0.02;
-      this.screenFlash = isEx ? 0.58 : 0.42;
+      sfx.playUltiCutIn('rift');
+      this.cameraZoom = isEx ? 1.18 : 1.08;
+      this.targetPanX = -0.04;
+      this.skyDarken = isEx ? 0.18 : 0.10;
+      this.screenFlash = isEx ? 0.72 : 0.48;
       this.screenFlashColor = isEx ? '#e0fff6' : '#d2fff0';
+      this.addShake(isEx ? 0.28 : 0.18, isEx ? 14 : 10);
 
       this.effects.push({
         kind: 'astrolabe',
@@ -872,53 +929,66 @@ export class BattleEngine {
         }
       }
     } else if (id === 'kael') {
-      // KAEL — VENT DIVIN : TRAIT D'OURAGAN — Epic Seven style: le sniper du vent
-      // Identité unique: bond arrière + vortex + flèche ouragan aspirante qui revient en boomerang
-      hero.phaseDuration = isEx ? 1.18 : 0.98;
-      this.cameraZoom = isEx ? 1.30 : 1.18;
-      this.targetPanX = -0.07;
-      this.screenFlash = isEx ? 0.52 : 0.32;
-      this.screenFlashColor = isEx ? '#e8fff0' : '#c8ffe8';
-      this.addShake(isEx ? 0.42 : 0.28, isEx ? 18 : 12);
-      this.hitStopTimer = isEx ? 0.095 : 0.06;
+      // KAEL — VENT DIVIN : LE SEUL sniper qui bondit en arrière puis flèche ouragan transperçante
+      hero.phaseDuration = isEx ? 1.42 : 1.12;
+      hero.x = hero.baseX - 0.10;
+      hero.jumpY = -0.05;
+      this.pushHeroAfterimage(hero, 0.85);
+      this.cameraZoom = isEx ? 1.38 : 1.28;
+      this.targetPanX = -0.12;
+      this.screenFlash = isEx ? 0.65 : 0.42;
+      this.screenFlashColor = '#c8ffe8';
+      this.addShake(isEx ? 0.55 : 0.35, isEx ? 22 : 16);
+      this.hitStopTimer = isEx ? 0.10 : 0.06;
       this.skyDarken = isEx ? 0.28 : 0.14;
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.16);
-      if (isEx) sfx.playUltiRiftSlash(0.32);
-      // Vortex de vent sous Kael (pas astrolabe)
+      sfx.playUltiRiftSlash(0.12);
+      if (isEx) sfx.playUltiRiftSlash(0.26);
+      // Vortex de vent unique à Kael
       this.effects.push({
         kind: 'ground_ring',
         x: hero.x + 0.02,
         y: hero.y,
-        radius: isEx ? 340 : 260,
+        radius: isEx ? 420 : 320,
         color: '#7df2c8',
         secondary: '#ffffff',
         timer: 0,
-        duration: 1.05,
+        duration: 1.15,
       });
       this.effects.push({
         kind: 'cracks',
         x: hero.x + 0.02,
         y: hero.y,
-        radius: isEx ? 210 : 150,
+        radius: isEx ? 260 : 190,
         color: '#7df2c8',
         secondary: '#fff3b0',
         timer: 0,
-        duration: 1.0,
+        duration: 1.1,
       });
-      this.pushDecal('slash_void', hero.x + 0.02, hero.y, isEx ? 180 : 130, 5.5);
-      // Trajectoire ouragan: flèche principale
+      // Aurore de vent (unique Kael) qui souffle vers l'ennemi
       this.effects.push({
-        kind: 'light_arrow',
-        x: hero.x + 0.06,
-        y: hero.y - 0.18,
-        x2: 0.96,
-        y2: 0.52,
-        radius: isEx ? 200 : 150,
+        kind: 'aurora',
+        x: 0.55,
+        y: 0.78,
+        radius: isEx ? 420 : 320,
         color: '#7df2c8',
         secondary: '#e8fff0',
         timer: 0,
-        duration: 0.82,
+        duration: 1.25,
+      });
+      this.pushDecal('slash_void', hero.x + 0.02, hero.y, isEx ? 210 : 160, 5.5);
+      // Trajectoire ouragan: flèche principale ÉNORME
+      this.effects.push({
+        kind: 'light_arrow',
+        x: hero.x + 0.10,
+        y: hero.y - 0.18,
+        x2: 0.98,
+        y2: 0.50,
+        radius: isEx ? 240 : 180,
+        color: '#7df2c8',
+        secondary: '#e8fff0',
+        timer: 0,
+        duration: 0.72,
       });
       // Seconde flèche boomerang en EX (retour)
       if (isEx) {
@@ -997,41 +1067,55 @@ export class BattleEngine {
       this.burstParticles(0.72, 0.52, '#a8ffe0', isEx ? 20 : 12, 'petal');
       this.weather.applyWindImpulse(hero.x, hero.y, -0.85, 0.65);
     } else if (id === 'kaizer') {
-      // KAIZER — GOD'S VOLLEY : ROSA MAGNUS — Epic Seven volée divine football
-      // Identité unique: dribble pétales → volée rose bleue → dragon d'épines + explosion rosace
-      hero.phaseDuration = isEx ? 1.32 : 1.08;
-      this.cameraZoom = isEx ? 1.28 : 1.20;
-      this.targetPanX = 0.06;
-      this.screenFlash = isEx ? 0.94 : 0.70;
-      this.screenFlashColor = isEx ? '#ffd6ec' : '#d0e0ff';
-      this.addShake(isEx ? 1.02 : 0.72, isEx ? 38 : 26);
-      this.hitStopTimer = isEx ? 0.21 : 0.14;
-      this.triggerChromatic(hero.x + 0.12, hero.y - 0.16, isEx ? 0.38 : 0.24);
-      if (isEx) this.triggerBwImpact(hero.x + 0.14, hero.y - 0.16, 0.095);
+      // KAIZER — GOD'S VOLLEY : LE SEUL tir de foot qui explose en rosace d'épines
+      hero.phaseDuration = isEx ? 1.55 : 1.25;
+      hero.x = hero.baseX + 0.10;
+      hero.jumpY = -0.07;
+      this.pushHeroAfterimage(hero, 0.82);
+      this.cameraZoom = isEx ? 1.35 : 1.28;
+      this.targetPanX = 0.12;
+      this.skyDarken = isEx ? 0.18 : 0.10;
+      this.screenFlash = isEx ? 0.98 : 0.75;
+      this.screenFlashColor = '#ffd6ec';
+      this.addShake(isEx ? 1.15 : 0.85, isEx ? 42 : 32);
+      this.hitStopTimer = isEx ? 0.24 : 0.16;
+      this.triggerChromatic(hero.x + 0.12, hero.y - 0.16, isEx ? 0.42 : 0.28);
+      if (isEx) this.triggerBwImpact(hero.x + 0.14, hero.y - 0.16, 0.11);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.15);
-      if (isEx) sfx.playUltiRiftSlash(0.28);
-      // Pétales de rose bleue autour de Kaizer
+      sfx.playUltiRiftSlash(0.18);
+      if (isEx) sfx.playUltiRiftSlash(0.32);
+      // Pétales de rose bleue (unique Kaizer)
       this.effects.push({
         kind: 'heal_wave',
         x: hero.x + 0.04,
         y: hero.y - 0.08,
-        radius: isEx ? 220 : 160,
+        radius: isEx ? 260 : 190,
         color: '#3a8cff',
         secondary: '#ffb7e5',
         timer: 0,
-        duration: 0.72,
+        duration: 0.85,
       });
-      // Pilier Magnus invoqué (rose bleue)
+      // Pilier Magnus rosace (unique)
       this.effects.push({
         kind: 'pillar',
-        x: hero.x + 0.06,
-        y: hero.y - 0.08,
-        radius: isEx ? 78 : 58,
+        x: hero.x + 0.08,
+        y: hero.y - 0.10,
+        radius: isEx ? 92 : 68,
         color: '#3a8cff',
         secondary: '#ffb7e5',
         timer: 0,
-        duration: 0.88,
+        duration: 0.95,
+      });
+      // Aura rosace au sol
+      this.effects.push({
+        kind: 'astrolabe',
+        x: 0.72,
+        y: 0.82,
+        radius: isEx ? 380 : 300,
+        color: '#3a8cff',
+        secondary: '#ffb7e5',
+        timer: 0,
+        duration: 1.25,
       });
       // Ballon-rose dragon d'épines — ronces tranchantes (rift_cut thorn, pas light_arrow)
       const volleyCount = isEx ? 3 : 1;
@@ -1113,23 +1197,24 @@ export class BattleEngine {
       this.burstParticles(0.76, 0.62, '#3a8cff', isEx ? 40 : 24, 'shard');
       this.burstParticles(0.76, 0.62, '#ffd86b', isEx ? 22 : 12, 'spark');
     } else if (id === 'nael') {
-      // NAEL — RÉVEIL DU PHÉNIX : APOTHÉOSE IGNÉE — Epic Seven phénix ultime
-      // Signa exclusive: SEUL avec aurora (ailes), pluie de plumes rift_cut, X d'ailes, dôme de cendres
-      // Choreo cine 4 actes: cercle runique → éclosion du soleil → ailes d'aurore → pluie → X → apothéose
-      hero.phaseDuration = isEx ? 1.58 : 1.32;
-      this.cameraZoom = isEx ? 1.42 : 1.32;
-      this.targetPanX = 0.06;
-      this.skyDarken = isEx ? 0.68 : 0.52;
-      this.screenFlash = isEx ? 1.0 : 0.78;
-      this.screenFlashColor = isEx ? '#fff2c0' : '#ff8c4a';
-      this.addShake(isEx ? 0.92 : 0.68, isEx ? 36 : 26);
-      this.hitStopTimer = isEx ? 0.16 : 0.11;
-      this.triggerChromatic(hero.x + 0.02, hero.y - 0.18, isEx ? 0.32 : 0.22);
-      if (isEx) this.triggerBwImpact(hero.x + 0.04, hero.y - 0.18, 0.11);
+      // NAEL — RÉVEIL DU PHÉNIX : LE SEUL 4 ACTES CINÉMATIQUE ULTRA LONG
+      hero.phaseDuration = isEx ? 2.25 : 1.85;
+      hero.jumpY = -0.10;
+      this.pushHeroAfterimage(hero, 0.92);
+      this.pushHeroAfterimage(hero, 0.75);
+      this.cameraZoom = isEx ? 1.48 : 1.38;
+      this.targetPanX = 0.10;
+      this.skyDarken = isEx ? 0.72 : 0.58;
+      this.screenFlash = isEx ? 1.10 : 0.88;
+      this.screenFlashColor = '#ff7b2e';
+      this.addShake(isEx ? 1.10 : 0.85, isEx ? 42 : 32);
+      this.hitStopTimer = isEx ? 0.18 : 0.13;
+      this.triggerChromatic(hero.x + 0.02, hero.y - 0.18, isEx ? 0.36 : 0.26);
+      if (isEx) this.triggerBwImpact(hero.x + 0.04, hero.y - 0.18, 0.13);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.14);
-      sfx.playUltiRiftSlash(0.28);
-      if (isEx) sfx.playUltiRiftSlash(0.46);
+      sfx.playUltiRiftSlash(0.16);
+      sfx.playUltiRiftSlash(0.32);
+      if (isEx) sfx.playUltiRiftSlash(0.48);
       // ACTE 1 — Cercle runique igné sous Naél (sol qui s'embrase, épée plantée)
       this.effects.push({
         kind: 'cracks',
@@ -1323,23 +1408,27 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ff7a3c', isEx ? 42 : 28, 'spark');
       this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ffe8a0', isEx ? 32 : 18, 'feather');
     } else if (id === 'solenne') {
-      // ÉCLIPSE SOLAIRE — team heal/revive + spectral damage + Faille
-      hero.phaseDuration = isEx ? 0.98 : 0.84;
-      this.skyDarken = isEx ? 0.96 : 0.85;
-      this.cameraZoom = isEx ? 1.16 : 1.09;
-      this.targetPanX = 0;
-      this.screenFlash = isEx ? 0.62 : 0.4;
-      this.screenFlashColor = isEx ? '#ffd6e4' : '#ffc4d6';
+      // SOLENNE — ÉCLIPSE : LA SEULE lune noire qui obscurcit tout le ciel
+      hero.phaseDuration = isEx ? 1.45 : 1.18;
+      hero.jumpY = -0.07;
       sfx.playUltiHeal();
+      sfx.playUltiCutIn('dark');
+      this.skyDarken = isEx ? 0.88 : 0.72;
+      this.cameraZoom = isEx ? 1.25 : 1.15;
+      this.targetPanX = 0;
+      this.screenFlash = isEx ? 0.78 : 0.55;
+      this.screenFlashColor = '#ffd6e4';
+      this.addShake(isEx ? 0.42 : 0.28, isEx ? 16 : 12);
+      this.hitStopTimer = isEx ? 0.08 : 0.05;
       this.effects.push({
         kind: 'eclipse',
-        x: 0.61,
-        y: 0.39,
-        radius: isEx ? 360 : 290,
+        x: 0.58,
+        y: 0.30,
+        radius: isEx ? 420 : 340,
         color: '#ff79b0',
         secondary: '#b99aff',
         timer: 0,
-        duration: isEx ? 1.55 : 1.3,
+        duration: isEx ? 1.75 : 1.45,
       });
       this.effects.push({
         kind: 'dome',
@@ -1391,15 +1480,13 @@ export class BattleEngine {
       }
       this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff8fb0', isEx ? 40 : 26, 'feather');
     } else if (id === 'thera') {
-      // THÉRA — ABYSSEAU : RAZ-DE-MARÉE ORIGINEL — Epic Seven vague déferlante
-      // Identité unique: immense vague horizontale qui lave les alliés et écrase les ennemis (pas aurora)
-      hero.phaseDuration = isEx ? 1.18 : 0.96;
-      this.cameraZoom = isEx ? 1.20 : 1.12;
-      this.targetPanX = 0.04;
-      this.skyDarken = isEx ? 0.35 : 0.22;
+      // THÉRA — RAZ-DE-MARÉE : LA SEULE vague horizontale qui BALAIE tout l'écran de gauche à droite
+      hero.phaseDuration = isEx ? 1.72 : 1.38;
+      this.cameraZoom = isEx ? 1.30 : 1.20;
+      this.targetPanX = 0.14;
+      this.skyDarken = isEx ? 0.32 : 0.22;
       this.screenFlash = isEx ? 0.58 : 0.38;
-      this.screenFlashColor = isEx ? '#d6f7ff' : '#b8f4ff';
-      this.targetPanX = 0.035;
+      this.hitStopTimer = isEx ? 0.08 : 0.05;
       this.addShake(isEx ? 0.52 : 0.34, isEx ? 18 : 12);
       sfx.playUltiHeal();
       sfx.playUltiRiftSlash(0.18);
@@ -1487,38 +1574,50 @@ export class BattleEngine {
         }
       }
     } else if (id === 'lyra') {
-      // LYRA — PRISMATICA : KALÉIDOSCOPE INFINI — Epic Seven kaléidoscope
-      // Identité unique: prisme qui explose en 7 faisceaux arc-en-ciel, chaque couleur = bénédiction différente
-      hero.phaseDuration = isEx ? 1.14 : 0.96;
-      this.cameraZoom = isEx ? 1.22 : 1.12;
+      // LYRA — PRISMATICA : LA SEULE qui tire 7 arcs-en-ciel sur ses ALLIÉS + prisme géant disco
+      hero.phaseDuration = isEx ? 1.58 : 1.28;
+      hero.jumpY = -0.09;
+      this.pushHeroAfterimage(hero, 0.85);
+      this.cameraZoom = isEx ? 1.30 : 1.22;
       this.targetPanX = 0;
-      this.skyDarken = isEx ? 0.32 : 0.18;
-      this.screenFlash = isEx ? 0.72 : 0.48;
-      this.screenFlashColor = isEx ? '#fff0f8' : '#ffd6f0';
-      this.addShake(isEx ? 0.44 : 0.28, isEx ? 16 : 10);
-      this.triggerChromatic(hero.x + 0.06, hero.y - 0.12, isEx ? 0.2 : 0.12);
+      this.skyDarken = isEx ? 0.22 : 0.14;
+      this.screenFlash = isEx ? 0.85 : 0.62;
+      this.screenFlashColor = '#fff0f8';
+      this.addShake(isEx ? 0.48 : 0.32, isEx ? 18 : 12);
+      this.triggerChromatic(hero.x + 0.06, hero.y - 0.16, isEx ? 0.26 : 0.16);
       sfx.playUltiHeal();
-      sfx.playUltiRiftSlash(0.12);
-      // Prisme central suspendu
+      sfx.playUltiRiftSlash(0.10);
+      // Prisme disco géant (unique Lyra)
       this.effects.push({
         kind: 'eclipse',
         x: hero.x + 0.06,
-        y: hero.y - 0.22,
-        radius: isEx ? 320 : 240,
+        y: hero.y - 0.28,
+        radius: isEx ? 360 : 280,
         color: '#ffb7e5',
         secondary: '#7ce8ff',
         timer: 0,
-        duration: 1.18,
+        duration: 1.45,
       });
       this.effects.push({
         kind: 'astrolabe',
         x: hero.x + 0.06,
-        y: hero.y - 0.22,
-        radius: isEx ? 380 : 300,
+        y: hero.y - 0.28,
+        radius: isEx ? 420 : 340,
         color: '#ffb7e5',
         secondary: '#ffe28a',
         timer: 0,
-        duration: 1.22,
+        duration: 1.45,
+      });
+      // Aurore prismatique horizontale
+      this.effects.push({
+        kind: 'aurora',
+        x: 0.48,
+        y: 0.72,
+        radius: isEx ? 480 : 380,
+        color: '#ffb7e5',
+        secondary: '#7ce8ff',
+        timer: 0,
+        duration: 1.35,
       });
       // 7 faisceaux arc-en-ciel réfractés (rift_cut kaléidoscope, pas light_arrow)
       const rainbow = ['#ff6b9e', '#ff9a52', '#ffd86b', '#7df2c8', '#77e8ff', '#a48fff', '#ffb7e5'];
@@ -1600,22 +1699,22 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.22, '#ffb7e5', isEx ? 44 : 28, 'spark');
       this.burstParticles(hero.x + 0.06, hero.y - 0.22, '#7ce8ff', isEx ? 22 : 14, 'petal');
     } else if (id === 'novaria') {
-      // NOVARIA — EVENT HORIZON : OBLIVION STARLIGHT — Epic Seven orbital sniper
-      // Identité unique: 4 satellites orbitaux qui bombardent puis trou noir central
-      hero.phaseDuration = isEx ? 1.38 : 1.12;
-      this.cameraZoom = isEx ? 1.30 : 1.22;
-      this.targetPanX = 0.03;
-      this.skyDarken = isEx ? 0.62 : 0.45;
-      this.screenFlash = isEx ? 0.82 : 0.58;
-      this.screenFlashColor = isEx ? '#d9c6ff' : '#a48fff';
-      this.addShake(isEx ? 0.72 : 0.44, isEx ? 28 : 18);
-      this.hitStopTimer = isEx ? 0.16 : 0.095;
-      this.triggerChromatic(hero.x + 0.08, hero.y - 0.16, isEx ? 0.32 : 0.20);
-      if (isEx) this.triggerBwImpact(hero.x + 0.10, hero.y - 0.14, 0.075);
+      // NOVARIA — TROU NOIR : LA SEULE avec 4 satellites + implosion qui aspire le ciel
+      hero.phaseDuration = isEx ? 1.85 : 1.45;
+      hero.jumpY = -0.05;
+      this.cameraZoom = isEx ? 1.42 : 1.32;
+      this.targetPanX = 0.08;
+      this.skyDarken = isEx ? 0.78 : 0.62;
+      this.screenFlash = isEx ? 0.88 : 0.65;
+      this.screenFlashColor = '#220040';
+      this.addShake(isEx ? 0.92 : 0.62, isEx ? 36 : 24);
+      this.hitStopTimer = isEx ? 0.18 : 0.11;
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.16, isEx ? 0.38 : 0.24);
+      if (isEx) this.triggerBwImpact(hero.x + 0.10, hero.y - 0.14, 0.09);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.13);
-      sfx.playUltiRiftSlash(0.26);
-      if (isEx) sfx.playUltiRiftSlash(0.38);
+      sfx.playUltiRiftSlash(0.15);
+      sfx.playUltiRiftSlash(0.30);
+      if (isEx) sfx.playUltiRiftSlash(0.45);
       // 4 satellites en orbite (positions cardinales)
       const orbPos: [number, number][] = [
         [0.48, 0.22],
@@ -1722,27 +1821,29 @@ export class BattleEngine {
       this.burstParticles(0.68, 0.54, '#7bb4ff', isEx ? 36 : 20, 'spark');
       this.burstParticles(hero.x + 0.08, hero.y - 0.16, '#d9c6ff', isEx ? 28 : 16, 'petal');
     } else if (id === 'nolan') {
-      // NOLAN — FENDEUR COSMIQUE : FISSURE DIMENSIONNELLE — MLBB cosmic rift scythe
-      hero.phaseDuration = isEx ? 1.32 : 1.08;
-      this.cameraZoom = isEx ? 1.36 : 1.26;
-      this.targetPanX = 0.08;
-      this.skyDarken = isEx ? 0.62 : 0.45;
-      this.screenFlash = isEx ? 0.88 : 0.62;
-      this.screenFlashColor = isEx ? '#8af4ff' : '#00d1ff';
-      this.addShake(isEx ? 0.92 : 0.62, isEx ? 32 : 20);
-      this.hitStopTimer = isEx ? 0.13 : 0.085;
-      this.triggerChromatic(hero.x + 0.06, hero.y - 0.14, isEx ? 0.32 : 0.20);
-      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.14, 0.10);
+      // NOLAN — COSMOS : LE SEUL qui clone + fend la dimension en 5 lames qui traversent TOUT
+      hero.phaseDuration = isEx ? 1.78 : 1.42;
+      hero.jumpY = -0.06;
+      this.cameraZoom = isEx ? 1.48 : 1.36;
+      this.targetPanX = 0.14;
+      this.skyDarken = isEx ? 0.72 : 0.55;
+      this.screenFlash = isEx ? 0.92 : 0.68;
+      this.screenFlashColor = '#001a33';
+      this.addShake(isEx ? 1.05 : 0.78, isEx ? 38 : 28);
+      this.hitStopTimer = isEx ? 0.16 : 0.10;
+      this.triggerChromatic(hero.x + 0.06, hero.y - 0.14, isEx ? 0.38 : 0.26);
+      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.14, 0.12);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.12);
-      sfx.playUltiRiftSlash(0.24);
-      if (isEx) sfx.playUltiRiftSlash(0.36);
-      this.effects.push({ kind: 'aurora', x: hero.x + 0.05, y: hero.y - 0.18, radius: isEx ? 340 : 260, color: '#0a2a4a', secondary: '#00d1ff', timer: 0, duration: 1.18 });
-      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.05, y: hero.y, radius: isEx ? 520 : 400, color: '#00d1ff', secondary: '#ff4ecd', timer: 0, duration: 1.0 });
-      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.52, radius: isEx ? 380 : 300, color: '#1a0a3a', secondary: '#00d1ff', timer: 0.22, duration: 1.05 });
-      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.58, radius: isEx ? 620 : 480, color: '#00d1ff', secondary: '#ff4ecd', timer: 0.34, duration: 0.82 });
+      sfx.playUltiRiftSlash(0.14);
+      sfx.playUltiRiftSlash(0.28);
+      if (isEx) sfx.playUltiRiftSlash(0.42);
+      // Aurore cosmique qui déchire le ciel
+      this.effects.push({ kind: 'aurora', x: hero.x + 0.05, y: hero.y - 0.22, radius: isEx ? 420 : 320, color: '#0a0033', secondary: '#00d1ff', timer: 0, duration: 1.45 });
+      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.05, y: hero.y, radius: isEx ? 580 : 460, color: '#00d1ff', secondary: '#ff4ecd', timer: 0, duration: 1.15 });
+      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.52, radius: isEx ? 440 : 340, color: '#0a0033', secondary: '#ff4ecd', timer: 0.18, duration: 1.25 });
+      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.58, radius: isEx ? 680 : 540, color: '#ff4ecd', secondary: '#00d1ff', timer: 0.38, duration: 0.95 });
       for (let k = 0; k < 5; k++) {
-        this.effects.push({ kind: 'rift_cut', x: 0.52 + Math.cos(k * 0.85) * 0.09, y: 0.58 + Math.sin(k * 0.85) * 0.07, x2: 0.74 + k * 0.03, y2: 0.60, radius: isEx ? 20 : 16, color: k % 2 === 0 ? '#00d1ff' : '#ff4ecd', secondary: '#ffffff', timer: 0.08 + k * 0.08, duration: 0.52 });
+        this.effects.push({ kind: 'rift_cut', x: 0.48 + k * 0.08, y: 0.52 + Math.sin(k)*0.06, x2: 0.82 + k * 0.02, y2: 0.58 + Math.cos(k)*0.04, radius: isEx ? 24 : 18, color: k % 2 === 0 ? '#00d1ff' : '#ff4ecd', secondary: '#ffffff', timer: 0.08 + k * 0.09, duration: 0.62 });
         this.pushHeroAfterimage(hero, 0.90 - k * 0.08);
       }
       this.pushDecal('slash_void', 0.72, 0.82, isEx ? 260 : 200, 7.5);
@@ -1765,29 +1866,32 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#00d1ff', isEx ? 44 : 26, 'spark');
       this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#ff4ecd', isEx ? 32 : 18, 'shard');
     } else if (id === 'sinbad') {
-      // SINBAD — ROI DES SEPT MERS : COLÈRE DE BAAL — Djinn Equip lightning king
-      hero.phaseDuration = isEx ? 1.38 : 1.14;
-      this.cameraZoom = isEx ? 1.32 : 1.22;
-      this.targetPanX = 0.05;
-      this.skyDarken = isEx ? 0.65 : 0.48;
-      this.screenFlash = isEx ? 0.92 : 0.66;
-      this.screenFlashColor = isEx ? '#ffd86b' : '#2aa8ff';
-      this.addShake(isEx ? 1.02 : 0.68, isEx ? 34 : 22);
-      this.hitStopTimer = isEx ? 0.14 : 0.09;
-      this.triggerChromatic(hero.x + 0.06, hero.y - 0.16, isEx ? 0.30 : 0.19);
-      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.16, 0.11);
+      // SINBAD — BAAL : LE SEUL invocation DJINN + 7 éclairs qui tombent du ciel en même temps
+      hero.phaseDuration = isEx ? 1.95 : 1.55;
+      hero.jumpY = -0.07;
+      this.pushHeroAfterimage(hero, 0.88);
+      this.cameraZoom = isEx ? 1.45 : 1.32;
+      this.targetPanX = 0.08;
+      this.skyDarken = isEx ? 0.82 : 0.62;
+      this.screenFlash = isEx ? 1.05 : 0.78;
+      this.screenFlashColor = '#ffd86b';
+      this.addShake(isEx ? 1.18 : 0.85, isEx ? 40 : 32);
+      this.hitStopTimer = isEx ? 0.16 : 0.11;
+      this.triggerChromatic(hero.x + 0.06, hero.y - 0.16, isEx ? 0.36 : 0.24);
+      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.16, 0.13);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.13);
-      sfx.playUltiRiftSlash(0.25);
-      if (isEx) sfx.playUltiRiftSlash(0.37);
-      this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.20, radius: isEx ? 360 : 280, color: '#1a1a4a', secondary: '#ffd86b', timer: 0, duration: 1.20 });
-      this.effects.push({ kind: 'ground_ring', x: 0.58, y: 0.82, radius: isEx ? 680 : 520, color: '#2aa8ff', secondary: '#ffd86b', timer: 0, duration: 1.02 });
-      this.effects.push({ kind: 'pillar', x: 0.72, y: 0.18, radius: isEx ? 22 : 16, color: '#ffd86b', secondary: '#2aa8ff', timer: 0.08, duration: 0.62 });
-      this.effects.push({ kind: 'pillar', x: 0.64, y: 0.22, radius: isEx ? 18 : 12, color: '#2aa8ff', secondary: '#ffd86b', timer: 0.14, duration: 0.58 });
-      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.54, radius: isEx ? 420 : 320, color: '#0a0a3a', secondary: '#ffd86b', timer: 0.28, duration: 1.00 });
-      this.effects.push({ kind: 'boss_burst', x: 0.68, y: 0.54, radius: isEx ? 620 : 480, color: '#2aa8ff', secondary: '#ffd86b', timer: 0.32, duration: 0.88 });
-      for (let k = 0; k < 4; k++) {
-        this.effects.push({ kind: 'light_arrow', x: 0.62 + k * 0.06, y: 0.14, x2: 0.62 + k * 0.06, y2: 0.58, radius: isEx ? 18 : 13, color: '#ffd86b', secondary: '#ffffff', timer: 0.10 + k * 0.07, duration: 0.44 });
+      sfx.playUltiRiftSlash(0.14);
+      sfx.playUltiRiftSlash(0.28);
+      if (isEx) sfx.playUltiRiftSlash(0.42);
+      // Djinn aura tonnerre
+      this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.24, radius: isEx ? 420 : 340, color: '#0a0a1a', secondary: '#ffd86b', timer: 0, duration: 1.45 });
+      this.effects.push({ kind: 'ground_ring', x: 0.58, y: 0.82, radius: isEx ? 720 : 580, color: '#ffd86b', secondary: '#ffffff', timer: 0, duration: 1.15 });
+      this.effects.push({ kind: 'pillar', x: 0.72, y: 0.18, radius: isEx ? 32 : 22, color: '#ffd86b', secondary: '#ffffff', timer: 0.06, duration: 0.78 });
+      this.effects.push({ kind: 'pillar', x: 0.62, y: 0.22, radius: isEx ? 28 : 18, color: '#2aa8ff', secondary: '#ffd86b', timer: 0.12, duration: 0.72 });
+      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.54, radius: isEx ? 460 : 360, color: '#0a0a1a', secondary: '#ffd86b', timer: 0.22, duration: 1.15 });
+      this.effects.push({ kind: 'boss_burst', x: 0.68, y: 0.54, radius: isEx ? 680 : 540, color: '#ffd86b', secondary: '#ffffff', timer: 0.36, duration: 0.95 });
+      for (let k = 0; k < 7; k++) {
+        this.effects.push({ kind: 'pillar', x: 0.52 + k * 0.07, y: 0.14, radius: isEx ? 18 : 13, color: k % 2 === 0 ? '#ffd86b' : '#ffffff', secondary: '#2aa8ff', timer: 0.12 + k * 0.06, duration: 0.52 });
       }
       this.pushDecal('scorch_ex', 0.68, 0.82, isEx ? 270 : 210, 7.8);
       const sDmg = Math.round(hero.atk * atkMult * (isEx ? 3.95 : 3.20) * exMult);
@@ -1804,31 +1908,36 @@ export class BattleEngine {
       this.burstParticles(0.68, 0.54, '#ffd86b', isEx ? 48 : 28, 'spark');
       this.burstParticles(0.68, 0.54, '#2aa8ff', isEx ? 36 : 20, 'shard');
     } else if (id === 'guts') {
-      // GUTS — ÉPÉISTE NOIR : DRAGON SLAYER — Berserk Berserker armor
-      hero.phaseDuration = isEx ? 1.45 : 1.18;
-      this.cameraZoom = isEx ? 1.40 : 1.28;
-      this.targetPanX = 0.04;
-      this.skyDarken = isEx ? 0.72 : 0.55;
-      this.screenFlash = isEx ? 0.92 : 0.68;
-      this.screenFlashColor = isEx ? '#ff3a2a' : '#1a0a0a';
-      this.addShake(isEx ? 1.12 : 0.78, isEx ? 40 : 28);
-      this.hitStopTimer = isEx ? 0.16 : 0.11;
-      this.triggerChromatic(hero.x, hero.y - 0.14, isEx ? 0.36 : 0.24);
-      if (isEx) this.triggerBwImpact(hero.x, hero.y - 0.12, 0.13);
-      sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.11);
-      sfx.playUltiRiftSlash(0.22);
-      if (isEx) sfx.playUltiRiftSlash(0.33);
-      this.effects.push({ kind: 'cracks', x: hero.x + 0.04, y: hero.y + 0.02, radius: isEx ? 340 : 260, color: '#1a0a0a', secondary: '#e02020', timer: 0, duration: 1.10 });
-      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.04, y: hero.y, radius: isEx ? 560 : 420, color: '#e02020', secondary: '#ff6b30', timer: 0, duration: 1.02 });
-      this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.16, radius: isEx ? 320 : 240, color: '#1a0a0a', secondary: '#ff3a2a', timer: 0, duration: 1.15 });
-      for (let k = 0; k < 3; k++) {
-        this.effects.push({ kind: 'slash', x: 0.56 + k * 0.06, y: 0.58 + k * 0.04, angle: -0.6 + k * 0.38, radius: isEx ? 520 - k * 22 : 420 - k * 18, color: k === 1 ? '#ff6b30' : '#e02020', secondary: '#ffffff', timer: 0.08 + k * 0.10, duration: 0.52 });
-      }
-      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.60, radius: isEx ? 640 : 520, color: '#e02020', secondary: '#ff6b30', timer: 0.38, duration: 0.72 });
+      // GUTS — DRAGON SLAYER : LE SEUL qui charge puis TRANCHE l'écran en diagonale GÉANTE + sang noir
+      hero.phaseDuration = isEx ? 2.45 : 1.85;
+      hero.x = hero.baseX + 0.14;
+      hero.jumpY = -0.04;
       this.pushHeroAfterimage(hero, 0.92);
-      this.pushHeroAfterimage(hero, 0.82);
-      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 270 : 210, 7.6);
+      this.pushHeroAfterimage(hero, 0.78);
+      this.cameraZoom = isEx ? 1.48 : 1.36;
+      this.targetPanX = 0.16;
+      this.skyDarken = isEx ? 0.78 : 0.58;
+      this.screenFlash = isEx ? 1.05 : 0.82;
+      this.screenFlashColor = '#1a0a0a';
+      this.addShake(isEx ? 1.28 : 0.92, isEx ? 48 : 34);
+      this.hitStopTimer = isEx ? 0.20 : 0.14;
+      this.triggerChromatic(hero.x, hero.y - 0.14, isEx ? 0.42 : 0.30);
+      if (isEx) this.triggerBwImpact(hero.x, hero.y - 0.12, 0.16);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.14);
+      sfx.playUltiRiftSlash(0.28);
+      if (isEx) sfx.playUltiRiftSlash(0.42);
+      // Cape Berserker qui s'ouvre
+      this.effects.push({ kind: 'cracks', x: hero.x + 0.04, y: hero.y + 0.02, radius: isEx ? 400 : 300, color: '#1a0a0a', secondary: '#e02020', timer: 0, duration: 1.35 });
+      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.04, y: hero.y, radius: isEx ? 620 : 480, color: '#e02020', secondary: '#ff6b30', timer: 0, duration: 1.15 });
+      this.effects.push({ kind: 'dome', x: hero.x + 0.04, y: hero.y - 0.16, radius: isEx ? 420 : 320, color: '#1a0a0a', secondary: '#ff3a2a', timer: 0, duration: 1.35 });
+      // LA tranche GÉANTE unique à Guts
+      this.effects.push({ kind: 'slash', x: 0.52, y: 0.42, angle: -0.72, radius: isEx ? 720 : 580, color: '#e02020', secondary: '#ffffff', timer: 0.18, duration: 0.65 });
+      for (let k = 0; k < 2; k++) {
+        this.effects.push({ kind: 'slash', x: 0.58 + k * 0.08, y: 0.52 + k * 0.06, angle: -0.45 + k * 0.30, radius: isEx ? 520 - k * 30 : 420 - k * 20, color: '#ff6b30', secondary: '#ffffff', timer: 0.28 + k * 0.10, duration: 0.48 });
+      }
+      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.60, radius: isEx ? 720 : 580, color: '#e02020', secondary: '#ff6b30', timer: 0.42, duration: 0.85 });
+      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 300 : 230, 8.2);
       hero.x = 0.66; hero.y = 0.76;
       const gDmg = Math.round(hero.atk * atkMult * (isEx ? 4.20 : 3.40) * exMult);
       const bleedG = Math.max(20, Math.round(hero.atk * 0.52 * (isEx ? 1.6 : 1)));
