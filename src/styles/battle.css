@@ -361,44 +361,53 @@
 
 .ulti-card.is-ready {
   border-color: var(--u-accent);
-  transform: translateY(-5px);
+  transform: translateY(-6px);
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.76),
-    0 0 32px color-mix(in srgb, var(--u-accent) 62%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  animation: ulti-card-pulse 1.4s ease-in-out infinite alternate;
+    0 20px 44px rgba(0, 0, 0, 0.82),
+    0 0 38px color-mix(in srgb, var(--u-accent) 72%, transparent),
+    0 0 64px color-mix(in srgb, var(--u-accent) 38%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: ulti-card-pulse 1.1s ease-in-out infinite alternate;
 }
 
 .ulti-card.is-ready::after {
   opacity: 1;
-  animation: ulti-card-sweep 2.1s ease-in-out infinite;
+  animation: ulti-card-sweep 1.6s ease-in-out infinite;
 }
 
 @keyframes ulti-card-sweep {
   0% {
     left: -80%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
   }
   55%,
   100% {
     left: 140%;
+    opacity: 1;
   }
 }
 
 @keyframes ulti-card-pulse {
   from {
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7), 0 0 18px color-mix(in srgb, var(--u-accent) 42%, transparent);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.74), 0 0 22px color-mix(in srgb, var(--u-accent) 48%, transparent), 0 0 38px color-mix(in srgb, var(--u-accent) 18%, transparent);
+    transform: translateY(-6px) scale(1);
   }
   to {
-    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.78), 0 0 36px color-mix(in srgb, var(--u-accent) 78%, transparent);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.86), 0 0 44px color-mix(in srgb, var(--u-accent) 88%, transparent), 0 0 72px color-mix(in srgb, var(--u-accent) 42%, transparent);
+    transform: translateY(-6px) scale(1.02);
   }
 }
 
 .ulti-card.is-ready:hover {
-  transform: translateY(-8px) scale(1.02);
+  transform: translateY(-10px) scale(1.04);
+  filter: brightness(1.15);
 }
 
 .ulti-card.is-ready:active {
-  transform: translateY(-2px) scale(0.98);
+  transform: translateY(-3px) scale(0.96);
 }
 
 .ulti-card.is-ko {
@@ -617,12 +626,20 @@
 }
 
 .ulti-cutin.is-anim .cutin-band::after {
-  animation: cutin-impact-flash 320ms ease-out both;
+  animation: cutin-impact-flash 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes cutin-impact-flash {
   0% {
-    opacity: 0.72;
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.94;
+    background: #fff;
+    box-shadow: 0 0 60px #fff, 0 0 120px var(--ci-accent);
+  }
+  18% {
+    opacity: 0.45;
   }
   100% {
     opacity: 0;
@@ -630,49 +647,67 @@
 }
 
 .ulti-cutin.is-anim .cutin-band {
-  animation: cutin-band-sweep 920ms var(--ease-luxury) both;
+  animation: cutin-band-sweep 980ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes cutin-band-sweep {
   0% {
     opacity: 0;
-    transform: rotate(-3.5deg) scaleY(0.12);
+    transform: rotate(-4deg) scaleY(0.06) scaleX(1.08);
+    filter: brightness(1.8) blur(6px);
   }
-  18% {
+  12% {
     opacity: 1;
-    transform: rotate(-3.5deg) scaleY(1);
+    transform: rotate(-3.2deg) scaleY(1.06) scaleX(0.98);
+    filter: brightness(1.4) blur(0);
   }
-  82% {
+  16% {
+    transform: rotate(-3.5deg) scaleY(0.94) scaleX(1.02);
+  }
+  20% {
+    transform: rotate(-3.3deg) scaleY(1) scaleX(1);
+    filter: brightness(1) blur(0);
+  }
+  78% {
     opacity: 1;
-    transform: rotate(-3.5deg) scaleY(1);
+    transform: rotate(-3.5deg) scaleY(1) scaleX(1);
+  }
+  88% {
+    opacity: 0.9;
+    transform: rotate(-3.5deg) scaleY(1) scaleX(1);
+    filter: brightness(1.2);
   }
   100% {
     opacity: 0;
-    transform: rotate(-3.5deg) scaleY(0.2);
+    transform: rotate(-3.5deg) scaleY(0.14) scaleX(1.1);
+    filter: brightness(0.8) blur(4px);
   }
 }
 
 .cutin-speedlines {
   position: absolute;
   inset: 0;
-  opacity: 0.28;
+  opacity: 0.38;
   background: repeating-linear-gradient(
     0deg,
-    transparent 0 6px,
-    color-mix(in srgb, var(--ci-accent) 60%, #fff) 6px 10px,
-    transparent 10px 24px
+    transparent 0 5px,
+    color-mix(in srgb, var(--ci-accent) 75%, #fff) 5px 9px,
+    transparent 9px 18px
   );
-  animation: cutin-lines 0.35s steps(4) infinite;
+  animation: cutin-lines 0.28s steps(3) infinite;
+  filter: contrast(1.3) brightness(1.2);
 }
 
 @keyframes cutin-lines {
   from {
-    opacity: 0.22;
+    opacity: 0.32;
     background-position: 0 0;
+    transform: translateX(-2px);
   }
   to {
-    opacity: 0.34;
-    background-position: 0 24px;
+    opacity: 0.48;
+    background-position: 0 18px;
+    transform: translateX(2px);
   }
 }
 

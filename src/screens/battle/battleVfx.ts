@@ -1603,17 +1603,19 @@ function drawAerialEffects(
     const sy = ef.y * viewH;
 
     if (ef.kind === 'slash') {
-      const r = ef.radius * scale * (0.85 + p * 0.48);
+      const r = ef.radius * scale * (0.95 + p * 0.58);
       const ang = ef.angle ?? 0;
-      drawSoftBloom(ctx, sx, sy, r * 1.35, ef.color, alpha * 0.36);
+      drawSoftBloom(ctx, sx, sy, r * 1.55, ef.color, alpha * 0.48);
       ctx.fillStyle = ef.color;
-      ctx.globalAlpha = alpha * 0.95;
-      drawPixelArc(ctx, sx, sy, r, ang - 1.28, ang + 1.28, (1 - p) * 20 * scale, px);
-      ctx.fillStyle = '#ffffff';
       ctx.globalAlpha = alpha;
-      drawPixelArc(ctx, sx, sy, r * 1.04, ang - 0.96, ang + 0.96, (1 - p) * 8 * scale, px);
-      if (p < 0.38) {
-        drawPixelCross(ctx, sx + Math.cos(ang) * r * 0.5, sy + Math.sin(ang) * r * 0.5, (1 - p / 0.38) * 18 * scale, px);
+      drawPixelArc(ctx, sx, sy, r, ang - 1.32, ang + 1.32, (1 - p) * 24 * scale, px);
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = alpha * 1.05;
+      drawPixelArc(ctx, sx, sy, r * 1.06, ang - 1.02, ang + 1.02, (1 - p) * 10 * scale, px);
+      if (p < 0.42) {
+        drawPixelCross(ctx, sx + Math.cos(ang) * r * 0.5, sy + Math.sin(ang) * r * 0.5, (1 - p / 0.42) * 22 * scale, px);
+        ctx.globalAlpha = alpha * 0.65;
+        drawSoftBloom(ctx, sx + Math.cos(ang) * r * 0.55, sy + Math.sin(ang) * r * 0.55, 18 * scale, '#fff', alpha * 0.7);
       }
     } else if (ef.kind === 'rift_cut') {
       const x2 = (ef.x2 ?? ef.x + 0.25) * viewW;

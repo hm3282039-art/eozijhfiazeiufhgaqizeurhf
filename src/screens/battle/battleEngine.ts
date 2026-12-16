@@ -406,7 +406,7 @@ export class BattleEngine {
 
     if (wave.isBoss) {
       sfx.playBossWarn();
-      this.addShake(0.32, 6);
+      this.addShake(0.38, 9);
       if (this.stage.introDialogue && !this.showedBossDialogue && !this.skipDialogueAuto) {
         this.showedBossDialogue = true;
         this.dialogueQueue = this.stage.introDialogue;
@@ -620,14 +620,14 @@ export class BattleEngine {
       hero.phaseDuration = isEx ? 0.94 : 0.82;
       hero.x = hero.baseX + 0.06;
       hero.y = hero.baseY;
-      this.spawnDust(hero.x, hero.y, isEx ? 18 : 12);
+      this.spawnDust(hero.x, hero.y, isEx ? 22 : 16);
       sfx.playUltiShield();
-      this.addShake(isEx ? 0.56 : 0.46, isEx ? 15 : 12);
-      this.cameraZoom = isEx ? 1.075 : 1.05;
-      this.hitStopTimer = isEx ? 0.085 : 0.065;
-      this.screenFlash = isEx ? 0.78 : 0.58;
+      this.addShake(isEx ? 0.68 : 0.52, isEx ? 22 : 18);
+      this.cameraZoom = isEx ? 1.11 : 1.07;
+      this.hitStopTimer = isEx ? 0.11 : 0.085;
+      this.screenFlash = isEx ? 0.92 : 0.72;
       this.screenFlashColor = isEx ? '#fff4d4' : '#ffefb3';
-      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.16 : 0.12);
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.22 : 0.16);
       if (isEx) this.triggerBwImpact(hero.x + 0.12, hero.y - 0.18, 0.048);
       this.pushDecal(isEx ? 'scorch_ex' : 'holy_ring', hero.x + 0.04, hero.y, isEx ? 220 : 185, 6.2);
       this.weather.applyWindImpulse(hero.x, hero.y, 0.9, 0.45);
@@ -870,7 +870,7 @@ export class BattleEngine {
       this.cameraZoom = isEx ? 1.08 : 1.055;
       this.screenFlash = isEx ? 0.5 : 0.32;
       this.screenFlashColor = isEx ? '#d8fff0' : '#a8ffe0';
-      this.addShake(isEx ? 0.42 : 0.28, isEx ? 12 : 8);
+      this.addShake(isEx ? 0.52 : 0.34, isEx ? 16 : 12);
       sfx.playUltiRiftSlash(0);
       sfx.playUltiRiftSlash(0.12);
       sfx.playUltiRiftSlash(0.24);
@@ -911,7 +911,7 @@ export class BattleEngine {
       this.cameraZoom = isEx ? 1.09 : 1.06;
       this.screenFlash = isEx ? 0.64 : 0.4;
       this.screenFlashColor = isEx ? '#fff0bd' : '#ffb35c';
-      this.addShake(isEx ? 0.58 : 0.38, isEx ? 15 : 10);
+      this.addShake(isEx ? 0.68 : 0.44, isEx ? 20 : 14);
       sfx.playUltiRiftSlash(0);
       sfx.playUltiRiftSlash(0.14);
       this.effects.push({
@@ -1132,7 +1132,7 @@ export class BattleEngine {
       this.resonanceBannerTimer = 2.1;
       this.screenFlash = Math.max(this.screenFlash, 0.55);
       this.screenFlashColor = '#ffe9a8';
-      this.addShake(0.32, 10);
+      this.addShake(0.38, 14);
       this.triggerChromatic(0.62, 0.56, 0.14);
 
       this.effects.push({
@@ -1173,7 +1173,7 @@ export class BattleEngine {
       this.screenFlashColor = '#fff6dc';
       this.hitStopTimer = 0.11;
       this.cameraZoom = 1.11;
-      this.addShake(0.65, 18);
+      this.addShake(0.78, 22);
       this.triggerChromatic(0.68, 0.54, 0.22);
       this.triggerBwImpact(0.68, 0.56, 0.065);
       this.pushDecal('scorch_ex', 0.72, 0.8, 280, 7.5);
@@ -2142,7 +2142,7 @@ export class BattleEngine {
           timer: 0,
           duration: 0.4,
         });
-        this.addShake(0.16, 6);
+        this.addShake(0.20, 8);
         this.damageEnemy(target, dmg, isCrit, '#ffd966', isCrit, isCrit ? 'crit' : 'skill', true, 'sera');
         if (target.state !== 'dead') {
           applyOrRefreshStatus(
@@ -2540,7 +2540,7 @@ export class BattleEngine {
         e.lastSegmentIdx = newSegIdx;
         e.barBreakFlash = 0.36;
         sfx.playBossBarBreak();
-        this.addShake(0.18, 6.5);
+        this.addShake(0.22, 9);
         this.burstParticles(e.x, e.y - 0.24, '#ffe896', 14, 'spark');
       }
     }
@@ -2556,7 +2556,7 @@ export class BattleEngine {
         e.scaleY = 1.06;
       }
       sfx.playHit(isCrit);
-      if (isCrit) this.addShake(0.13, 4.8);
+      if (isCrit) this.addShake(0.18, 7.5);
       if (doHitStop) this.hitStopTimer = 0.04;
     }
 
@@ -2622,7 +2622,7 @@ export class BattleEngine {
         this.koFocusX = e.x;
         this.koFocusY = Math.max(0.28, e.y - 0.22);
         this.cameraZoom = 1.13;
-        this.addShake(0.75, 18);
+        this.addShake(0.88, 22);
         this.screenFlash = 0.85;
         this.screenFlashColor = '#fff6d8';
         this.triggerChromatic(e.x, e.y - 0.22, 0.18);
@@ -2672,7 +2672,7 @@ export class BattleEngine {
         e.jumpY = 0;
         if (!e.strikeHitDone) {
           e.strikeHitDone = true;
-          this.addShake(0.46, 15);
+          this.addShake(0.54, 19);
           this.cameraZoom = 1.075;
           this.screenFlash = 0.42;
           this.screenFlashColor = e.def.accent;
@@ -3053,7 +3053,7 @@ export class BattleEngine {
     const raw = e.atk * (0.9 + Math.random() * 0.2);
     if (e.def.isMelee) {
       if (e.def.isBoss) {
-        this.addShake(0.2, 7);
+        this.addShake(0.26, 10);
         this.effects.push({
           kind: 'ground_ring',
           x: target.x + 0.03,
@@ -3109,7 +3109,7 @@ export class BattleEngine {
     sfx.playBossImpact();
     this.hitStopTimer = 0.07;
     this.cameraZoom = 1.055;
-    this.addShake(0.52, 16);
+    this.addShake(0.62, 20);
     this.screenFlash = 0.54;
     this.screenFlashColor = e.def.realm === 'light' ? '#ffbc54' : '#b86cff';
     this.spawnDust(e.x - 0.08, e.y, 22);
