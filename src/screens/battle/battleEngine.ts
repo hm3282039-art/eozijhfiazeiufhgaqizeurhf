@@ -178,6 +178,7 @@ export class BattleEngine {
     lyra: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     kaizer: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     novaria: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    argus: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
@@ -1710,6 +1711,119 @@ export class BattleEngine {
       this.burstParticles(0.68, 0.54, '#a48fff', isEx ? 52 : 32, 'shard');
       this.burstParticles(0.68, 0.54, '#7bb4ff', isEx ? 36 : 20, 'spark');
       this.burstParticles(hero.x + 0.08, hero.y - 0.16, '#d9c6ff', isEx ? 28 : 16, 'petal');
+    } else if (id === 'argus') {
+      // ARGUS — ÉTERNEL MALÉFIQUE : JUGEMENT — Mobile Legends Eternal Evil
+      // Identité unique: métamorphose démoniaque, 6 fauchaisons, immortel, ailes abyssales
+      hero.phaseDuration = isEx ? 1.48 : 1.22;
+      this.cameraZoom = isEx ? 1.34 : 1.22;
+      this.skyDarken = isEx ? 0.68 : 0.52;
+      this.screenFlash = isEx ? 0.92 : 0.68;
+      this.screenFlashColor = isEx ? '#d6ffb8' : '#ff3a5a';
+      this.addShake(isEx ? 1.08 : 0.78, isEx ? 38 : 26);
+      this.hitStopTimer = isEx ? 0.14 : 0.09;
+      this.triggerChromatic(hero.x, hero.y - 0.16, isEx ? 0.34 : 0.22);
+      if (isEx) this.triggerBwImpact(hero.x, hero.y - 0.14, 0.12);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.11);
+      sfx.playUltiRiftSlash(0.22);
+      if (isEx) sfx.playUltiRiftSlash(0.34);
+      // Ailes abyssales — aurore démoniaque
+      this.effects.push({
+        kind: 'aurora',
+        x: hero.x + 0.04,
+        y: hero.y - 0.18,
+        radius: isEx ? 360 : 280,
+        color: '#1a0a2a',
+        secondary: '#7aff64',
+        timer: 0,
+        duration: 1.18,
+      });
+      this.effects.push({
+        kind: 'ground_ring',
+        x: hero.x + 0.04,
+        y: hero.y,
+        radius: isEx ? 560 : 420,
+        color: '#c81e4a',
+        secondary: '#7aff64',
+        timer: 0,
+        duration: 1.0,
+      });
+      this.effects.push({
+        kind: 'cracks',
+        x: hero.x + 0.04,
+        y: hero.y + 0.02,
+        radius: isEx ? 320 : 240,
+        color: '#c81e4a',
+        secondary: '#7aff64',
+        timer: 0,
+        duration: 1.08,
+      });
+      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 260 : 200, 7.5);
+      // 6 fauchaisons démoniaques
+      for (let k = 0; k < 6; k++) {
+        const isFinisher = k === 5;
+        this.effects.push({
+          kind: 'slash',
+          x: 0.58 + Math.cos(k * 0.9) * 0.08,
+          y: 0.62 + Math.sin(k * 0.9) * 0.06,
+          angle: -0.9 + k * 0.42,
+          radius: isFinisher ? (isEx ? 720 : 620) : isEx ? 520 - k * 18 : 420 - k * 15,
+          color: k % 2 === 0 ? '#c81e4a' : '#7aff64',
+          secondary: '#ffffff',
+          timer: 0.08 + k * 0.08,
+          duration: 0.52,
+        });
+        // Seconde lame croisée sur finisher
+        if (isFinisher) {
+          this.effects.push({
+            kind: 'rift_cut',
+            x: 0.62,
+            y: 0.58,
+            x2: 0.76,
+            y2: 0.62,
+            radius: isEx ? 24 : 20,
+            color: '#c81e4a',
+            secondary: '#7aff64',
+            timer: 0.08 + k * 0.08,
+            duration: 0.62,
+          });
+          this.effects.push({
+            kind: 'boss_burst',
+            x: 0.72,
+            y: 0.60,
+            radius: isEx ? 640 : 520,
+            color: '#c81e4a',
+            secondary: '#7aff64',
+            timer: 0.56,
+            duration: 0.72,
+          });
+        }
+        this.pushHeroAfterimage(hero, 0.92 - k * 0.08);
+      }
+      hero.x = 0.68;
+      hero.y = 0.76;
+      this.targetPanX = 0.042;
+      const aDmg = Math.round(hero.atk * atkMult * (isEx ? 3.8 : 3.05) * exMult);
+      const bleedTick = Math.max(18, Math.round(hero.atk * 0.44 * (isEx ? 1.5 : 1)));
+      for (const e of aliveEnemies) {
+        const isLow = e.hp / e.maxHp < 0.22;
+        this.damageEnemy(e, isLow ? Math.round(aDmg * 1.35) : aDmg, true, isLow ? '#7aff64' : '#c81e4a', false, isEx ? 'ex' : 'crit', true, 'argus');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 10 : 7, bleedTick);
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 6 : 4);
+          if (isLow) this.spawnPopup(e.x, e.y - 0.42, 'JUGEMENT !', '#c81e4a', 20, true, true, 'ÉXÉCUTION', 'ex');
+        }
+      }
+      // Argus devient immortel : gros bouclier + régénération
+      const argusShield = Math.round(hero.maxHp * (isEx ? 0.32 : 0.22) * exMult);
+      hero.shield = Math.min(Math.round(hero.maxHp * 1.5), hero.shield + argusShield);
+      this.spawnPopup(hero.x, hero.y - 0.24, `+${argusShield}`, '#7aff64', 18, true, false, 'IMMORTEL 5s', 'shield');
+      hero.atkBuffTimer = Math.max(hero.atkBuffTimer, isEx ? 8 : 5);
+      hero.atkBuffMult = Math.max(hero.atkBuffMult, isEx ? 1.45 : 1.32);
+      this.burstParticles(hero.x + 0.06, hero.y - 0.16, '#c81e4a', isEx ? 52 : 32, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.16, '#7aff64', isEx ? 36 : 22, 'feather');
+      this.burstParticles(0.72, 0.60, '#c81e4a', isEx ? 40 : 24, 'shard');
+      this.burstParticles(0.72, 0.60, '#7aff64', isEx ? 32 : 18, 'spark');
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)

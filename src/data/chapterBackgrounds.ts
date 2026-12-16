@@ -7,7 +7,7 @@ const CHAPTER_ART: Record<number, string> = {
   1: './assets/arenas/arena-solar.png?v=px3',
   2: './assets/arenas/arena-eclipse.png?v=px3',
   3: './assets/hub/citadel-split-sun-px.png?v=px3',
-  4: './assets/arenas/chapter-04.png?v=px16',
+  4: './assets/arenas/chapter-04.png?v=px17',
 };
 
 for (let chapter = 5; chapter <= 30; chapter += 1) {

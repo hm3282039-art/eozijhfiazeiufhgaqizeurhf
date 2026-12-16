@@ -111,6 +111,7 @@ export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   lyra: 'ssr',
   kaizer: 'ur',
   novaria: 'ur',
+  argus: 'ur',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
@@ -125,6 +126,7 @@ export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
   thera: true,
   lyra: true,
   novaria: true,
+  argus: true,
 };
 
 export interface RarityPromotionRule {
@@ -394,6 +396,14 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Novaria voit à travers les dimensions : +30% de portée, révèle les ennemis camouflés et +18% de dégâts critiques à distance max.',
     accent: '#a48fff',
   },
+  argus: {
+    id: 'eternal_legion',
+    name: 'Éternel Maléfique',
+    icon: '🩸',
+    shortDesc: 'Immunité mort 4s <25% PV · CD 60s',
+    desc: 'Quand Argus tombe sous 25% PV, il devient invulnérable à la mort pendant 4s (PV bloqués à 1) — 1 fois par combat.',
+    accent: '#c81e4a',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -419,6 +429,7 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   lyra: { critDmgPct: 162, lifestealPct: 3, tenacityPct: 14, energyGainPct: 114, armorPenPct: 8 },
   kaizer: { critDmgPct: 188, lifestealPct: 5, tenacityPct: 10, energyGainPct: 106, armorPenPct: 18 },
   novaria: { critDmgPct: 190, lifestealPct: 4, tenacityPct: 10, energyGainPct: 108, armorPenPct: 22 },
+  argus: { critDmgPct: 192, lifestealPct: 8, tenacityPct: 22, energyGainPct: 106, armorPenPct: 20 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -458,6 +469,7 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
   lyra: [{ id: 'lyra_prism' as HeroSpecId, heroId: 'lyra', branch: 'A', name: 'Prisme Sacré', icon: '🔮', tag: 'Soin+', color: '#ffb7e5', summary: 'Renforce le bouclier prismatique de 40%', combatEffect: 'Bouclier +40%' }, { id: 'lyra_veil' as HeroSpecId, heroId: 'lyra', branch: 'B', name: 'Voile d\'Opale', icon: '✨', tag: 'VIT+', color: '#a0f0ff', summary: 'Vite +12% équipe après purification', combatEffect: 'VIT +12% 6s' }],
   kaizer: [{ id: 'kaizer_rose' as HeroSpecId, heroId: 'kaizer', branch: 'A', name: 'Rose de la Couronne', icon: 'R', tag: 'CRIT', color: '#3a8cff', summary: 'Crit +18% et Kaiser Impact +25%', combatEffect: 'Crit/Magnus' }, { id: 'kaizer_magnus' as HeroSpecId, heroId: 'kaizer', branch: 'B', name: 'Magnus Bastard', icon: 'M', tag: 'PERFO', color: '#8b6cff', summary: 'Penetration +20% et saignement', combatEffect: 'Pen/Saignement' }],
   novaria: [{ id: 'novaria_stellar' as HeroSpecId, heroId: 'novaria', branch: 'A', name: 'Stellaire Absolue', icon: '✦', tag: 'SNIPER', color: '#a48fff', summary: 'Astral Recall +35% dégâts et double tir', combatEffect: 'Recall ×2' }, { id: 'novaria_void' as HeroSpecId, heroId: 'novaria', branch: 'B', name: 'Vide Astral', icon: '◉', tag: 'PERFO', color: '#7bb4ff', summary: 'Pénétration +28% et aveugle 5s', combatEffect: 'Pen/Aveugle' }],
+  argus: [{ id: 'argus_fallen' as HeroSpecId, heroId: 'argus', branch: 'A', name: 'Ange Déchu', icon: '🪽', tag: 'IMMORTEL', color: '#c81e4a', summary: 'Éternel Maléfique +2s immunité + bouclier 20% PV', combatEffect: 'Immortal+2s' }, { id: 'argus_eternal' as HeroSpecId, heroId: 'argus', branch: 'B', name: 'Légion Éternelle', icon: '🩸', tag: 'VOL VIE', color: '#8a102e', summary: 'Fauchaisons +18% dégâts + vol vie 15%', combatEffect: 'Dmg+Lifesteal' }],
 };
 
 export function findSpecById(specId: HeroSpecId | null | undefined): HeroSpecDef | null {
@@ -487,7 +499,7 @@ export interface HeroSkinDef {
   atkBonusPct: number; // Tiny stylish +2% / +3% prestige bonus when unlocked
 }
 
-export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[], kaizer:[], novaria:[] };
+export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[], kaizer:[], novaria:[], argus:[] };
 
 export function getHeroSkinDef(heroId: HeroId, skinId: ActiveSkinId | undefined): HeroSkinDef {
   const list = HERO_SKINS[heroId];

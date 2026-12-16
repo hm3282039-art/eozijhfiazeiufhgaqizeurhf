@@ -155,6 +155,13 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '185% ATK + Tir perçant + Faille',
   },
+  argus: {
+    heroId: 'argus',
+    name: 'FENDOIR MALÉFIQUE',
+    color: '#c81e4a',
+    everyHits: 4,
+    summary: '220% ATK + Saignement + Exécution',
+  },
 };
 
 /** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */

@@ -92,7 +92,7 @@ import { computeWorldStanding, type WorldStanding } from '../data/worldRankingDa
 import { FEATURE_FLAGS, MAX_SQUAD_SIZE } from './featureFlags';
 
 const SAVE_KEY = 'cite_soleil_fendu_save_v1';
-const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera', 'lyra', 'kaizer', 'novaria'];
+const HERO_IDS: readonly HeroId[] = ['sera', 'velian', 'elya', 'kael', 'solenne', 'nael', 'thera', 'lyra', 'kaizer', 'novaria', 'argus'];
 const SLOTS: readonly EquipmentSlot[] = ['weapon', 'helm', 'armor', 'relic'];
 const DEFAULT_SQUAD_ORDER: FormationOrder = ['elya', 'sera', 'velian', 'kael', 'solenne']; // [back-left, back-right, mid, front-left, front-right]
 export const MAX_BLITZ_KEYS = 15;
@@ -122,6 +122,7 @@ function createDefaultSave(): PlayerSave {
       lyra: 1,
       kaizer: 1,
       novaria: 1,
+      argus: 1,
     },
     heroUltiLevels: {
       sera: 1,
@@ -134,6 +135,7 @@ function createDefaultSave(): PlayerSave {
       lyra: 1,
       kaizer: 1,
       novaria: 1,
+      argus: 1,
     },
     heroRarities: { ...HERO_BASE_RARITY },
     heroAwakenings: {
@@ -147,6 +149,7 @@ function createDefaultSave(): PlayerSave {
       lyra: 0,
       kaizer: 0,
       novaria: 0,
+      argus: 0,
     },
     heroSpecs: {
       sera: null,
@@ -159,6 +162,7 @@ function createDefaultSave(): PlayerSave {
       lyra: null,
       kaizer: null,
       novaria: null,
+      argus: null,
     },
     heroSkins: {
       sera: 'default',
@@ -171,6 +175,7 @@ function createDefaultSave(): PlayerSave {
       lyra: 'default',
       kaizer: 'default',
       novaria: 'default',
+      argus: 'default',
     },
     unlockedSkins: ['default'],
     activeSquad: ['sera', 'velian', 'elya'],
@@ -1151,6 +1156,7 @@ class PlayerStore {
             lyra: sanitizeHeroSlots((parsed.equipped as any)?.lyra, uidSet),
             kaizer: sanitizeHeroSlots((parsed.equipped as any)?.kaizer, uidSet),
             novaria: sanitizeHeroSlots((parsed.equipped as any)?.novaria, uidSet),
+            argus: sanitizeHeroSlots((parsed.equipped as any)?.argus, uidSet),
           }
         : starter.equipped;
 
@@ -1232,6 +1238,7 @@ class PlayerStore {
         lyra: sanitizeRarity((parsed.heroRarities as any)?.lyra, HERO_BASE_RARITY.lyra),
         kaizer: sanitizeRarity((parsed.heroRarities as any)?.kaizer, HERO_BASE_RARITY.kaizer),
         novaria: sanitizeRarity((parsed.heroRarities as any)?.novaria, HERO_BASE_RARITY.novaria),
+        argus: sanitizeRarity((parsed.heroRarities as any)?.argus, HERO_BASE_RARITY.argus),
       };
 
       const heroAwakenings: Record<HeroId, number> = {
@@ -1245,6 +1252,7 @@ class PlayerStore {
         lyra: clampAwakeningForRarity((parsed.heroAwakenings as any)?.lyra ?? 0, heroRarities.lyra),
         kaizer: clampAwakeningForRarity((parsed.heroAwakenings as any)?.kaizer ?? 0, heroRarities.kaizer),
         novaria: clampAwakeningForRarity((parsed.heroAwakenings as any)?.novaria ?? 0, heroRarities.novaria),
+        argus: clampAwakeningForRarity((parsed.heroAwakenings as any)?.argus ?? 0, heroRarities.argus),
       };
 
       const sanitizeSpec = (hid: HeroId, raw: unknown): HeroSpecId | null => {
@@ -1343,6 +1351,7 @@ class PlayerStore {
           lyra: clampLevel((parsed.heroLevels as any)?.lyra),
           kaizer: clampLevel((parsed.heroLevels as any)?.kaizer),
           novaria: clampLevel((parsed.heroLevels as any)?.novaria),
+          argus: clampLevel((parsed.heroLevels as any)?.argus),
         },
         heroUltiLevels: {
           sera: clampUltiLevel(parsed.heroUltiLevels?.sera ?? 1),
@@ -1355,6 +1364,7 @@ class PlayerStore {
           lyra: clampUltiLevel((parsed.heroUltiLevels as any)?.lyra ?? 1),
           kaizer: clampUltiLevel((parsed.heroUltiLevels as any)?.kaizer ?? 1),
           novaria: clampUltiLevel((parsed.heroUltiLevels as any)?.novaria ?? 1),
+          argus: clampUltiLevel((parsed.heroUltiLevels as any)?.argus ?? 1),
         },
         heroRarities,
         heroAwakenings,
@@ -1369,6 +1379,7 @@ class PlayerStore {
           thera: sanitizeSpec('thera', parsed.heroSpecs?.thera),
           kaizer: sanitizeSpec('kaizer', (parsed.heroSpecs as any)?.kaizer),
           novaria: sanitizeSpec('novaria', (parsed.heroSpecs as any)?.novaria),
+          argus: sanitizeSpec('argus', (parsed.heroSpecs as any)?.argus),
         },
         heroSkins: {
           sera: sanitizeSkin('sera', parsed.heroSkins?.sera),
@@ -1381,6 +1392,7 @@ class PlayerStore {
           lyra: sanitizeSkin('lyra', (parsed.heroSkins as any)?.lyra),
           kaizer: sanitizeSkin('kaizer', (parsed.heroSkins as any)?.kaizer),
           novaria: sanitizeSkin('novaria', (parsed.heroSkins as any)?.novaria),
+          argus: sanitizeSkin('argus', (parsed.heroSkins as any)?.argus),
         },
         unlockedSkins: Array.from(unlockedSkinsSet),
         activeSquad,
