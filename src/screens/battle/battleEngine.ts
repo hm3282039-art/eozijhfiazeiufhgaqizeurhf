@@ -177,6 +177,7 @@ export class BattleEngine {
     thera: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     lyra: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     kaizer: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    novaria: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
@@ -1259,6 +1260,91 @@ export class BattleEngine {
         if (e.state !== 'dead') applyOrRefreshStatus(e.statuses, 'blind', isEx ? 5 : 3);
       }
       this.burstParticles(hero.x + 0.05, hero.y - 0.14, '#ffb7e5', isEx ? 38 : 26, 'petal');
+    } else if (id === 'novaria') {
+      // NOVARIA — ASTRAL RECALL : sniper astral qui perce toute la ligne
+      hero.phaseDuration = isEx ? 1.14 : 0.94;
+      this.cameraZoom = isEx ? 1.20 : 1.12;
+      this.screenFlash = isEx ? 0.72 : 0.52;
+      this.screenFlashColor = isEx ? '#d9c6ff' : '#a48fff';
+      this.addShake(isEx ? 0.56 : 0.38, isEx ? 20 : 14);
+      this.hitStopTimer = isEx ? 0.11 : 0.07;
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.16, isEx ? 0.26 : 0.16);
+      if (isEx) this.triggerBwImpact(hero.x + 0.10, hero.y - 0.14, 0.055);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.14);
+      if (isEx) sfx.playUltiRiftSlash(0.22);
+      // Sphère astrale au dessus de Novaria
+      this.effects.push({
+        kind: 'eclipse',
+        x: hero.x + 0.04,
+        y: hero.y - 0.18,
+        radius: isEx ? 280 : 210,
+        color: '#a48fff',
+        secondary: '#7bb4ff',
+        timer: 0,
+        duration: 1.15,
+      });
+      this.effects.push({
+        kind: 'astrolabe',
+        x: hero.x + 0.04,
+        y: hero.y - 0.14,
+        radius: isEx ? 320 : 250,
+        color: '#a48fff',
+        secondary: '#d9c6ff',
+        timer: 0,
+        duration: 1.05,
+      });
+      // Rayon perçant astral
+      this.effects.push({
+        kind: 'light_arrow',
+        x: hero.x + 0.10,
+        y: hero.y - 0.16,
+        x2: 0.96,
+        y2: 0.52,
+        radius: isEx ? 260 : 200,
+        color: '#a48fff',
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.84,
+      });
+      if (isEx) {
+        this.effects.push({
+          kind: 'light_arrow',
+          x: hero.x + 0.10,
+          y: hero.y - 0.10,
+          x2: 0.96,
+          y2: 0.62,
+          radius: 200,
+          color: '#7bb4ff',
+          secondary: '#d9c6ff',
+          timer: 0.12,
+          duration: 0.78,
+        });
+      }
+      for (const e of aliveEnemies) {
+        this.effects.push({
+          kind: 'ground_ring',
+          x: e.x,
+          y: e.y,
+          radius: isEx ? 160 : 120,
+          color: '#a48fff',
+          secondary: '#fff',
+          timer: 0.05,
+          duration: 0.62,
+        });
+      }
+      const nDmg = Math.round(hero.atk * atkMult * um.astralRecallMult * exMult);
+      const revealDur = um.astralRevealDur + (isEx ? 1.5 : 0);
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, nDmg, true, '#b9a6ff', false, isEx ? 'ex' : 'crit', true, 'novaria');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'blind', revealDur);
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 7 : 5);
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 8 : 5.5, Math.round(hero.atk * 0.32));
+        }
+      }
+      this.burstParticles(hero.x + 0.08, hero.y - 0.16, '#a48fff', isEx ? 44 : 28, 'spark');
+      this.burstParticles(0.72, 0.55, '#d9c6ff', isEx ? 24 : 16, 'petal');
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
@@ -2499,6 +2585,41 @@ export class BattleEngine {
           wounded.healFlash = 0.4;
           this.spawnPopup(wounded.x, wounded.y - 0.25, `+${heal}`, '#ff9fc2', 17, true, false, 'SOIN', 'heal');
         }
+        return;
+      }
+
+      if (h.def.id === 'novaria') {
+        // TIR ASTRAL: 185% ATK sniper perçant en ligne droite + Faille
+        const dmg2 = Math.round(h.atk * buff * variance * 1.85 * (isCrit ? 1.75 : 1));
+        sfx.playSlash();
+        this.effects.push({
+          kind: 'light_arrow',
+          x: h.x + 0.08,
+          y: h.y - 0.18,
+          x2: Math.min(1.08, target.x + (target.def.isBoss ? 0.22 : 0.16)),
+          y2: target.y - (target.def.isBoss ? 0.21 : 0.15),
+          radius: target.def.isBoss ? 150 : 110,
+          color: '#a48fff',
+          secondary: '#d9c6ff',
+          timer: 0,
+          duration: 0.42,
+        });
+        this.effects.push({
+          kind: 'astrolabe',
+          x: h.x + 0.03,
+          y: h.y - 0.08,
+          radius: 88,
+          color: '#a48fff',
+          secondary: '#7bb4ff',
+          timer: 0,
+          duration: 0.32,
+        });
+        this.damageEnemy(target, dmg2, isCrit, '#b9a6ff', isCrit, isCrit ? 'crit' : 'skill', true, 'novaria');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'rift', 5);
+          applyOrRefreshStatus(target.statuses, 'blind', 3.5);
+        }
+        this.burstParticles(target.x, target.y - 0.14, '#a48fff', 10, 'spark');
         return;
       }
 

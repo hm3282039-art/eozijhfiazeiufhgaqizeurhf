@@ -148,6 +148,13 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '210% ATK + Kaiser Impact + Saignement',
   },
+  novaria: {
+    heroId: 'novaria',
+    name: 'TIR ASTRAL',
+    color: '#a48fff',
+    everyHits: 4,
+    summary: '185% ATK + Tir perçant + Faille',
+  },
 };
 
 /** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */

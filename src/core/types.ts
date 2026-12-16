@@ -1,5 +1,5 @@
 export type Realm = 'light' | 'dark' | 'rift';
-export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne' | 'nael' | 'thera' | 'lyra' | 'kaizer';
+export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne' | 'nael' | 'thera' | 'lyra' | 'kaizer' | 'novaria';
 export type HeroRarity = 'r' | 'sr' | 'ssr' | 'ur' | 'mythic'; // #094 SR capped at 3 Red Stars (Awakening 8) · R < SR < SSR < UR < MYTHIQUE
 export type HeroSpecId =
   | 'sera_bastion'
@@ -19,7 +19,9 @@ export type HeroSpecId =
   | 'lyra_prism'
   | 'lyra_veil'
   | 'kaizer_rose'
-  | 'kaizer_magnus';
+  | 'kaizer_magnus'
+  | 'novaria_stellar'
+  | 'novaria_void';
 export type ActiveSkinId =
   | 'default'
   | 'sera_eclipse'
@@ -37,12 +39,13 @@ export type ActiveSkinId =
   | 'lyra_opal'
   | 'lyra_astral'
   | 'kaizer_bastard'
-  | 'kaizer_impact';
+  | 'kaizer_impact'
+  | 'novaria_star';
 export type FamiliarId = 'astrolabe' | 'phoenix' | 'raven';
 export type BattleSpeed = 1 | 2 | 3;
 export type GraphicsQuality = 'low' | 'high' | 'ultra';
 export type StatusEffectId = 'burn' | 'frost' | 'rift' | 'bleed' | 'blind' | 'bless' | 'stun';
-export type FormationOrder = [HeroId, HeroId, HeroId, HeroId, HeroId]; // 5 tactical slots: 2 back, 1 mid, 2 front
+export type FormationOrder = [HeroId, HeroId, HeroId, HeroId, HeroId]; // 5 tactical slots: 2 back, 1 mid, 2 front — 10 heroes in roster
 export type EnemyId =
   | 'sentinel'
   | 'halberdier'

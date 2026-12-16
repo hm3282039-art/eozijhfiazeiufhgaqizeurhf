@@ -55,6 +55,9 @@ export interface UltiMetrics {
   // Kaizer — Kaiser Impact (Blue Lock)
   kaiserImpactMult: number; // x ATK Magnus shot
   kaiserPenPct: number; // % defense ignored
+  // Novaria — Astral Recall
+  astralRecallMult: number; // x ATK per astral shot
+  astralRevealDur: number; // seconds blind/reveal
 }
 
 export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetrics {
@@ -95,6 +98,9 @@ export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetric
     // Kaizer — Kaiser Impact (trou la défense)
     kaiserImpactMult: 3.8 + rank * 0.48, // 380% → 812% ATK
     kaiserPenPct: 30 + rank * 2, // 30% → 48% pen
+    // Novaria — Astral Recall : sniper astral qui perce tout
+    astralRecallMult: 4.2 + rank * 0.55, // 420% → 915% ATK
+    astralRevealDur: 4.0 + rank * 0.25, // 4s → 6.25s
   };
 }
 
@@ -251,6 +257,26 @@ export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatL
         label: 'Renvoi lumineux',
         current: `30% dégâts`,
         next: nxt ? `30%` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'novaria') {
+    return [
+      {
+        label: 'Astral Recall',
+        current: `${Math.round(cur.astralRecallMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.astralRecallMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Révélation astrale',
+        current: `${cur.astralRevealDur.toFixed(1)} s`,
+        next: nxt ? `${nxt.astralRevealDur.toFixed(1)} s` : undefined,
+      },
+      {
+        label: 'Pénétration',
+        current: `${cur.kaiserPenPct}%`,
+        next: nxt ? `${nxt.kaiserPenPct}%` : undefined,
       },
     ];
   }
