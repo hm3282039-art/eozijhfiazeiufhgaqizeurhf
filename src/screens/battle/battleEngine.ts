@@ -865,84 +865,68 @@ export class BattleEngine {
         }
       }
     } else if (id === 'kael') {
-      // FLÈCHE DU ZÉNITH — ULTRA FOLLE : 4 slashes + faisceau perçant + dôme
-      hero.phaseDuration = isEx ? 1.18 : 0.98;
-      this.cameraZoom = isEx ? 1.18 : 1.12;
-      this.screenFlash = isEx ? 0.88 : 0.64;
-      this.screenFlashColor = isEx ? '#d8fff0' : '#a8ffe0';
-      this.addShake(isEx ? 0.78 : 0.52, isEx ? 28 : 20);
-      this.hitStopTimer = isEx ? 0.16 : 0.105;
-      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.28 : 0.19);
-      if (isEx) this.triggerBwImpact(hero.x + 0.12, hero.y - 0.18, 0.065);
+      // KAEL — FLÈCHE DU ZÉNITH : sniper ultime, une seule flèche perce TOUT l'écran
+      // Identité unique: trait lumineux horizontal ultra-rapide (light_arrow), pas de slash
+      hero.phaseDuration = isEx ? 1.12 : 0.92;
+      this.cameraZoom = isEx ? 1.16 : 1.10;
+      this.screenFlash = isEx ? 0.52 : 0.32;
+      this.screenFlashColor = isEx ? '#e8fff6' : '#b8fff0';
+      this.addShake(isEx ? 0.38 : 0.26, isEx ? 14 : 10);
+      this.hitStopTimer = isEx ? 0.09 : 0.055;
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.07);
-      sfx.playUltiRiftSlash(0.14);
-      sfx.playUltiRiftSlash(0.21);
-      sfx.playUltiRiftSlash(0.29);
+      if (isEx) sfx.playUltiRiftSlash(0.18);
+      // Astrolabe sigil at feet (kael's meridian compass)
       this.effects.push({
         kind: 'astrolabe',
-        x: hero.x + 0.05,
-        y: hero.y - 0.1,
-        radius: isEx ? 480 : 380,
+        x: hero.x + 0.02,
+        y: hero.y - 0.06,
+        radius: isEx ? 280 : 220,
         color: '#7df2c8',
         secondary: '#fff3b0',
         timer: 0,
-        duration: 1.15,
+        duration: 1.0,
       });
+      // THE arrow: piercing light bolt from hero through all enemies
       this.effects.push({
-        kind: 'slash',
-        x: 0.72,
-        y: 0.55,
-        angle: -0.18,
-        radius: isEx ? 920 : 760,
+        kind: 'light_arrow',
+        x: hero.x + 0.08,
+        y: hero.y - 0.16,
+        x2: 0.94,
+        y2: 0.48,
+        radius: isEx ? 220 : 160,
         color: '#a8ffe0',
         secondary: '#ffffff',
         timer: 0,
-        duration: 0.62,
+        duration: 0.78,
       });
-      this.effects.push({
-        kind: 'slash',
-        x: 0.68,
-        y: 0.62,
-        angle: -0.42,
-        radius: isEx ? 820 : 680,
-        color: '#7df2c8',
-        secondary: '#fff3b0',
-        timer: 0.08,
-        duration: 0.58,
-      });
-      this.effects.push({
-        kind: 'rift_cut',
-        x: hero.x + 0.12,
-        y: hero.y - 0.14,
-        x2: 0.92,
-        y2: 0.48,
-        radius: isEx ? 480 : 380,
-        color: '#7df2c8',
-        secondary: '#a8ffe0',
-        timer: 0,
-        duration: 0.72,
-      });
-      this.effects.push({
-        kind: 'ground_ring',
-        x: 0.72,
-        y: 0.8,
-        radius: isEx ? 720 : 600,
-        color: '#7df2c8',
-        secondary: '#fff3b0',
-        timer: 0,
-        duration: 0.82,
-      });
-      this.effects.push({
-        kind: 'dome',
-        x: 0.52,
-        y: 0.68,
-        radius: isEx ? 620 : 500,
-        color: '#7df2c8',
-        secondary: '#fff',
-        timer: 0.1,
-        duration: 0.88,
-      });
+      if (isEx) {
+        this.effects.push({
+          kind: 'light_arrow',
+          x: hero.x + 0.08,
+          y: hero.y - 0.12,
+          x2: 0.94,
+          y2: 0.52,
+          radius: 180,
+          color: '#7df2c8',
+          secondary: '#fff3b0',
+          timer: 0.08,
+          duration: 0.72,
+        });
+      }
+      // Impact rings where arrow hits
+      for (let i = 0; i < aliveEnemies.length; i++) {
+        const e = aliveEnemies[i];
+        this.effects.push({
+          kind: 'ground_ring',
+          x: e.x,
+          y: e.y,
+          radius: isEx ? 180 : 140,
+          color: '#7df2c8',
+          secondary: '#ffffff',
+          timer: i * 0.04,
+          duration: 0.62,
+        });
+      }
       const arrow = Math.round(hero.atk * atkMult * um.zenithArrowMult * exMult * 1.28);
       const bleedTick = Math.max(18, Math.round(hero.atk * um.zenithBleedPct * (isEx ? 1.45 : 1.15)));
       for (const e of aliveEnemies) {
@@ -952,87 +936,67 @@ export class BattleEngine {
           applyOrRefreshStatus(e.statuses, 'blind', isEx ? 6 : 4);
         }
       }
-      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 64 : 44, 'spark');
-      this.burstParticles(0.72, 0.55, '#fff3b0', isEx ? 42 : 28, 'petal');
-      this.burstParticles(0.62, 0.72, '#7df2c8', isEx ? 28 : 18, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 32 : 22, 'spark');
+      // Spark trail along arrow path
+      this.burstParticles(0.62, 0.52, '#fff3b0', isEx ? 22 : 14, 'spark');
     } else if (id === 'kaizer') {
-      // KAISER IMPACT — ULTRA FOLLE : tir Magnus courbe + explosion rose bleue
-      hero.phaseDuration = isEx ? 1.22 : 1.02;
-      this.cameraZoom = isEx ? 1.20 : 1.14;
-      this.screenFlash = isEx ? 0.94 : 0.72;
-      this.screenFlashColor = isEx ? '#8ab4ff' : '#a6d0ff';
-      this.addShake(isEx ? 0.88 : 0.62, isEx ? 32 : 24);
-      this.hitStopTimer = isEx ? 0.18 : 0.12;
-      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.32 : 0.22);
-      if (isEx) this.triggerBwImpact(hero.x + 0.12, hero.y - 0.18, 0.075);
+      // KAIZER — KAISER IMPACT : pas un trait, un seul coup dévastateur au sol
+      // Identité unique: explosion verticale pilier + fissures + burst (bastard rose bleue)
+      hero.phaseDuration = isEx ? 1.18 : 0.96;
+      this.cameraZoom = isEx ? 1.20 : 1.12;
+      this.screenFlash = isEx ? 0.88 : 0.62;
+      this.screenFlashColor = isEx ? '#d0b8ff' : '#8ab4ff';
+      this.addShake(isEx ? 0.92 : 0.62, isEx ? 34 : 22);
+      this.hitStopTimer = isEx ? 0.18 : 0.11;
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.34 : 0.20);
+      if (isEx) this.triggerBwImpact(hero.x + 0.12, hero.y - 0.18, 0.08);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.08);
-      sfx.playUltiRiftSlash(0.15);
-      sfx.playUltiRiftSlash(0.23);
+      sfx.playUltiRiftSlash(0.12);
+      // Pilier vertical sur Kaizer (Magnus invoc)
       this.effects.push({
-        kind: 'slash',
-        x: 0.72,
-        y: 0.58,
-        angle: 0.12,
-        radius: isEx ? 880 : 740,
+        kind: 'pillar',
+        x: hero.x + 0.04,
+        y: hero.y - 0.1,
+        radius: isEx ? 72 : 52,
         color: '#3a8cff',
         secondary: '#ffb7e5',
         timer: 0,
-        duration: 0.68,
+        duration: 0.78,
       });
+      // Sol qui explose sous les ennemis
       this.effects.push({
-        kind: 'slash',
+        kind: 'cracks',
         x: 0.68,
-        y: 0.66,
-        angle: -0.22,
-        radius: isEx ? 780 : 640,
-        color: '#8b6cff',
-        secondary: '#fff',
-        timer: 0.07,
-        duration: 0.62,
-      });
-      this.effects.push({
-        kind: 'rift_cut',
-        x: hero.x + 0.06,
-        y: hero.y - 0.12,
-        x2: 0.93,
-        y2: 0.58,
-        radius: isEx ? 520 : 420,
+        y: 0.82,
+        radius: isEx ? 340 : 240,
         color: '#3a8cff',
-        secondary: '#8b6cff',
+        secondary: '#ffb7e5',
         timer: 0,
-        duration: 0.74,
+        duration: 1.05,
       });
       this.effects.push({
         kind: 'ground_ring',
-        x: 0.74,
+        x: 0.68,
         y: 0.81,
-        radius: isEx ? 760 : 640,
+        radius: isEx ? 780 : 620,
         color: '#3a8cff',
-        secondary: '#fff',
+        secondary: '#ffffff',
         timer: 0,
-        duration: 0.84,
+        duration: 0.82,
       });
-      this.effects.push({
-        kind: 'astrolabe',
-        x: hero.x + 0.04,
-        y: hero.y - 0.14,
-        radius: isEx ? 320 : 260,
-        color: '#3a8cff',
-        secondary: '#ff8fb0',
-        timer: 0,
-        duration: 0.92,
-      });
-      this.effects.push({
-        kind: 'dome',
-        x: 0.54,
-        y: 0.70,
-        radius: isEx ? 580 : 480,
-        color: '#3a8cff',
-        secondary: '#ffb7e5',
-        timer: 0.12,
-        duration: 0.92,
-      });
+      // Triple burst concentrique (Rose Bleue de Bastard)
+      for (let b = 0; b < (isEx ? 3 : 2); b++) {
+        this.effects.push({
+          kind: 'boss_burst',
+          x: 0.68,
+          y: 0.62,
+          radius: isEx ? 520 - b * 110 : 420 - b * 110,
+          color: b === 0 ? '#3a8cff' : b === 1 ? '#8b6cff' : '#ffb7e5',
+          secondary: '#ffffff',
+          timer: b * 0.09,
+          duration: 0.62,
+        });
+      }
       const kDmg = Math.round(hero.atk * atkMult * 2.85 * exMult);
       const kBleed = Math.max(18, Math.round(hero.atk * 0.42 * (isEx ? 1.4 : 1)));
       for (const e of aliveEnemies) {
@@ -1233,6 +1197,68 @@ export class BattleEngine {
           }
         }
       }
+    } else if (id === 'lyra') {
+      // LYRA — PRISME D'OPALE : cristal géant arc-en-ciel qui purifie + soigne + bouclier prismatique
+      // Identité unique: prisme rotatif opale (pas aurora, pas slash)
+      hero.phaseDuration = isEx ? 0.98 : 0.84;
+      this.cameraZoom = isEx ? 1.09 : 1.055;
+      this.screenFlash = isEx ? 0.62 : 0.42;
+      this.screenFlashColor = isEx ? '#ffd6f0' : '#ffb7e5';
+      sfx.playUltiHeal();
+      this.effects.push({
+        kind: 'dome',
+        x: 0.48,
+        y: 0.62,
+        radius: isEx ? 580 : 460,
+        color: '#ffb7e5',
+        secondary: '#7ce8ff',
+        timer: 0,
+        duration: 1.15,
+      });
+      this.effects.push({
+        kind: 'astrolabe',
+        x: hero.x + 0.03,
+        y: hero.y - 0.08,
+        radius: isEx ? 340 : 260,
+        color: '#ffb7e5',
+        secondary: '#ffe28a',
+        timer: 0,
+        duration: 1.05,
+      });
+      this.effects.push({
+        kind: 'heal_wave',
+        x: hero.x + 0.03,
+        y: hero.y - 0.1,
+        radius: isEx ? 520 : 420,
+        color: '#ffb7e5',
+        secondary: '#fff5d6',
+        timer: 0.06,
+        duration: 0.95,
+      });
+      // Purification + soin massif
+      const lyraHeal = Math.round(600 + hero.atk * 0.65 * exMult);
+      const lyraShield = Math.round(hero.maxHp * (isEx ? 0.28 : 0.18));
+      for (const ally of this.heroes) {
+        if (!ally.alive) continue;
+        // Purge all debuffs
+        ally.statuses.length = 0;
+        const before = ally.hp;
+        ally.hp = Math.min(ally.maxHp, ally.hp + lyraHeal);
+        this.heroStatsMap.lyra.healing += Math.max(0, ally.hp - before);
+        ally.displayHp = Math.max(ally.displayHp, ally.hp);
+        this.spawnPopup(ally.x, ally.y - 0.26, `+${lyraHeal}`, '#ffb7e5', isEx ? 24 : 21, true, false, isEx ? 'PRISME EX' : 'PRISME', 'heal');
+        ally.shield = Math.min(Math.round(ally.maxHp * 1.4), ally.shield + lyraShield);
+        ally.healFlash = 0.65;
+        this.burstParticles(ally.x, ally.y - 0.12, '#ffb7e5', 16, 'petal');
+        this.burstParticles(ally.x, ally.y - 0.16, '#ffe28a', 10, 'spark');
+      }
+      // Damage + aveugle les ennemis (reflet prisme)
+      const lyraDmg = Math.round(hero.atk * atkMult * 1.6 * exMult);
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, lyraDmg, true, '#ffb7e5', false, isEx ? 'ex' : 'crit', true, 'lyra');
+        if (e.state !== 'dead') applyOrRefreshStatus(e.statuses, 'blind', isEx ? 5 : 3);
+      }
+      this.burstParticles(hero.x + 0.05, hero.y - 0.14, '#ffb7e5', isEx ? 38 : 26, 'petal');
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
