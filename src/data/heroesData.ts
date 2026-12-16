@@ -407,7 +407,7 @@ export const HERO_MAP: Record<HeroId, HeroDefinition> = {
   kael: HEROES[3],
   solenne: HEROES[4],
   nael: HEROES[5],
-  thera: HEROES[6],
-  lyra: HEROES[7],
+  lyra: HEROES[6],
+  thera: HEROES[7],
   kaizer: HEROES[8],
 };
