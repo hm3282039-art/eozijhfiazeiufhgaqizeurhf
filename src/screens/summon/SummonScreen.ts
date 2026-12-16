@@ -17,13 +17,9 @@ import {
 const FEATURED: readonly HeroId[] = ['thera', 'nael', 'solenne'];
 const SPOTLIGHT: HeroId = 'thera';
 
-/** Bannières cathédrale : vitraux avec lore, pas générique */
+/** Portail unique — fin des 5 bannières confuses */
 const LEFT_BANNERS = [
-  { id: 'premium', label: 'Vœu du Soleil', icon: '☀️', stock: '∞', sub: 'Bannière principale · taux UP Lyra' },
-  { id: 'miracle', label: 'Chapelle d’Opale', icon: '◆', stock: '89', sub: 'Lyra + Théra taux ↑' },
-  { id: 'prophecy', label: 'Prophétie du Rift', icon: '🔮', stock: '3/3', sub: 'Garantie SSR' },
-  { id: 'sacred', label: 'Serment Sacré', icon: '⚖️', stock: '150', sub: 'Points fidélité' },
-  { id: 'friendship', label: 'Cœur du Soleil', icon: '💗', stock: '30', sub: 'Tirage amitié' },
+  { id: 'solaire', label: 'Portail Solaire', sub: 'Invocation principale · Tous les héros · Pity SSR 30 / UR 50' },
 ] as const;
 
 function fmt(value: number): string {
@@ -68,7 +64,6 @@ export class SummonScreen implements ScreenController {
         <button type="button" class="rpg-back-btn" data-role="back"><span class="rpg-back-arrow">‹</span><span>CITÉ</span></button>
         <div class="rpg-topbar-title"><span class="rpg-title-rule"></span><h1>INVOCATION</h1><span class="rpg-title-rule"></span></div>
         <div class="rpg-topbar-right">
-          <div class="summon-hearts-pill"><span>❤</span><b data-role="hearts">30</b></div>
           <div class="rpg-shard-pill"><span class="rpg-shard-gem"></span><span class="rpg-pill-val" data-role="shards">0</span></div>
         </div>
       </header>
@@ -117,8 +112,6 @@ export class SummonScreen implements ScreenController {
     const unlocked = playerStore.getUnlockedHeroes();
     const shardEl = el.querySelector('[data-role="shards"]');
     if (shardEl) shardEl.textContent = fmt(save.astralShards);
-    const heartsEl = el.querySelector('[data-role="hearts"]');
-    if (heartsEl) heartsEl.textContent = '30';
 
     const left = el.querySelector<HTMLElement>('[data-role="left"]');
     if (left) left.innerHTML = this.renderLeft();
@@ -135,17 +128,14 @@ export class SummonScreen implements ScreenController {
 
   private renderLeft(): string {
     return LEFT_BANNERS.map(b => `
-      <button type="button" class="summon-banner ${this.selectedBanner === b.id ? 'is-selected' : ''} ${b.id === 'friendship' ? 'is-highlight' : ''}" data-banner="${b.id}">
-        <span class="sb-icon">${b.icon}</span>
+      <div class="summon-banner is-selected is-single" data-banner="${b.id}">
+        <span class="sb-mark" aria-hidden="true"></span>
         <span class="sb-copy"><strong>${b.label}</strong>${b.sub ? `<small>${b.sub}</small>` : ''}</span>
-        <span class="sb-stock">${b.stock}</span>
-        ${b.id === 'premium' ? '<span class="sb-notif"></span>' : ''}
-      </button>
-    `).join('') + `<button type="button" class="summon-details" data-pool-open>Taux et infos ›</button>`;
+      </div>
+    `).join('') + `<button type="button" class="summon-details" data-pool-open>Taux et infos</button>`;
   }
 
   private renderCenter(shards: number): string {
-    const spot = HERO_MAP[SPOTLIGHT];
     const save = playerStore.snapshot;
     const pitySSR = save.summonPity;
     const pityUR = (save as any).summonPityUr ?? 0;
@@ -155,14 +145,11 @@ export class SummonScreen implements ScreenController {
         <div class="summon-beam" aria-hidden="true"></div>
         <div class="summon-crystal-wrap" aria-hidden="true">
           <div class="summon-crystal-glow"></div>
-          <div class="summon-crystal">✦</div>
+          <div class="summon-crystal" aria-hidden="true"></div>
           <div class="summon-light-rays" aria-hidden="true"></div>
           <div class="summon-pedestal">
             <span class="ped-step"></span><span class="ped-step is-mid"></span><span class="ped-step is-top"></span>
           </div>
-        </div>
-        <div class="summon-spotlight-mini" style="--h-accent:${spot.accent}">
-          <small>TAUX ↑ CATHÉDRALE</small><strong>${spot.name} — Veilleuse d’Opale</strong>
         </div>
         <div class="summon-pity-bar" title="Garantie : SSR sous ${SUMMON_PITY_SSR}, UR sous ${SUMMON_PITY_UR}">
           <span class="pity-segment is-ssr" style="--p:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"><small>SSR ${pitySSR}/${SUMMON_PITY_SSR}</small><i style="width:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"></i></span>
@@ -171,25 +158,24 @@ export class SummonScreen implements ScreenController {
       </div>
       <div class="summon-pull-row">
         <button type="button" class="summon-pull is-single" data-summon="1" ${shards < SUMMON_COST_SHARDS_SINGLE ? 'disabled' : ''}>
-          <span class="sp-cost">✦ 10</span><span>1 Time</span>
+          <span class="sp-cost">10 Eclats</span><span>Invocation simple</span>
         </button>
         <button type="button" class="summon-pull is-ten" data-summon="10" ${shards < SUMMON_COST_SHARDS_TEN ? 'disabled' : ''}>
-          <span class="sp-cost">✦ 100</span><span>10 Times</span>
+          <span class="sp-cost">100 Eclats</span><span>Invocation x10</span>
         </button>
       </div>
-      <div class="summon-pity-line">SSR sous ${SUMMON_PITY_SSR} · UR sous ${SUMMON_PITY_UR}</div>
+      <div class="summon-pity-line">Garantie SSR sous ${SUMMON_PITY_SSR} tirages · UR sous ${SUMMON_PITY_UR}</div>
     `;
   }
 
   private renderRight(): string {
-    // Guide elfe — on réutilise Elya comme placeholder
     const guide = HERO_MAP['elya'];
     return `
       <div class="summon-guide-card">
         <img src="${guide.image}" alt="" draggable="false" />
-        <div class="summon-guide-bubble">Choisis ta bannière et invoque ✨</div>
+        <div class="summon-guide-bubble">Le Portail Solaire s’ouvre au-dessus de l’autel. Chaque invocation rapproche du pity.</div>
       </div>
-      <button type="button" class="summon-wishlist" data-wishlist>📜 Wishlist</button>
+      <button type="button" class="summon-wishlist" data-wishlist>Liste des héros disponibles</button>
     `;
   }
 
@@ -197,10 +183,10 @@ export class SummonScreen implements ScreenController {
     const cards = result.pulls.map((pull, i) => {
       const hero = HERO_MAP[pull.heroId];
       const rarity = summonRarityMeta(pull.rarity);
-      return `<article class="summon-result-card is-${pull.rarity}" style="--rar-color:${rarity.color};--h-accent:${hero.accent};animation-delay:${i * 45}ms"><span class="summon-result-rarity">${rarity.short}</span><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${pull.isNew ? '<em>✦ NOUVEAU</em>' : `<small>+${pull.duplicateShards} ✦</small>`}</article>`;
+      return `<article class="summon-result-card is-${pull.rarity}" style="--rar-color:${rarity.color};--h-accent:${hero.accent};animation-delay:${i * 45}ms"><span class="summon-result-rarity">${rarity.short}</span><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${pull.isNew ? '<em>Nouveau</em>' : `<small>+${pull.duplicateShards} Eclats</small>`}</article>`;
     }).join('');
     const newCount = result.newHeroes.length;
-    return `<section class="summon-results-panel"><header><span class="summon-kicker">✦ LE PORTAIL S’OUVRE</span><h2>${newCount > 0 ? `${newCount} NOUVEAU${newCount > 1 ? 'X' : ''} HÉROS` : 'INVOCATION TERMINÉE'}</h2></header><div class="summon-results-grid count-${result.pulls.length}">${cards}</div><button type="button" class="rpg-cta-btn is-affordable summon-results-close" data-results-close><span class="rpg-cta-main">CONTINUER</span></button></section>`;
+    return `<section class="summon-results-panel"><header><span class="summon-kicker">Portail solaire</span><h2>${newCount > 0 ? `${newCount} nouveau${newCount > 1 ? 'x' : ''} heros` : 'Invocation terminee'}</h2></header><div class="summon-results-grid count-${result.pulls.length}">${cards}</div><button type="button" class="rpg-cta-btn is-affordable summon-results-close" data-results-close><span class="rpg-cta-main">Continuer</span></button></section>`;
   }
 
   private renderPool(unlocked: readonly HeroId[]): string {
@@ -210,23 +196,23 @@ export class SummonScreen implements ScreenController {
         const hero = HERO_MAP[id];
         const entry = SUMMON_POOL.find((c) => c.rarity === rarity.id && c.heroId === id);
         const owned = unlocked.includes(id);
-        return `<article class="summon-pool-card${owned ? ' is-owned' : ''}" style="--h-accent:${hero.accent}"><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${entry?.rateUp ? '<em>TAUX ↑</em>' : owned ? '<span>✓</span>' : ''}</article>`;
+        return `<article class="summon-pool-card${owned ? ' is-owned' : ''}" style="--h-accent:${hero.accent}"><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${entry?.rateUp ? '<em>Taux augmenté</em>' : owned ? '<span>Obtenu</span>' : ''}</article>`;
       }).join('');
       return `<section class="summon-pool-group"><header style="--rar-color:${rarity.color}"><strong>${rarity.short}</strong><span>${rarity.rate}%</span></header><div class="summon-pool-list">${cards}</div></section>`;
     }).join('');
     const save = playerStore.snapshot;
-    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">✦ PORTAIL</span><h2>TAUX & HÉROS</h2></div><button type="button" class="rpg-back-btn" data-pool-close>✕ FERMER</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}.</p></section>`;
+    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">Portail solaire</span><h2>Taux et héros</h2></div><button type="button" class="rpg-back-btn" data-pool-close>Fermer</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}.</p></section>`;
   }
 
   private performSummon(count: 1 | 10): void {
     const res = playerStore.summonHeroes(count);
-    if (!res.ok) { sfx.playBack(); this.showToast('✦ Pas assez d’Éclats — gagne-en en Campagne !'); return; }
+    if (!res.ok) { sfx.playBack(); this.showToast('Pas assez d’Eclats — gagne-en en Campagne.'); return; }
     sfx.playChestClaim();
     this.lastResult = res.result;
     this.render();
     if (res.result.newHeroes.length > 0) {
       const names = res.result.newHeroes.map((id) => HERO_MAP[id].name);
-      this.showToast(`🌟 NOUVEAU : ${names.join(' & ')} !`);
+      this.showToast(`Nouveau heros : ${names.join(' et ')} !`);
     }
   }
 

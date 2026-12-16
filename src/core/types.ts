@@ -1,5 +1,5 @@
 export type Realm = 'light' | 'dark' | 'rift';
-export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne' | 'nael' | 'thera' | 'lyra';
+export type HeroId = 'sera' | 'velian' | 'elya' | 'kael' | 'solenne' | 'nael' | 'thera' | 'lyra' | 'kaizer';
 export type HeroRarity = 'r' | 'sr' | 'ssr' | 'ur' | 'mythic'; // #094 SR capped at 3 Red Stars (Awakening 8) · R < SR < SSR < UR < MYTHIQUE
 export type HeroSpecId =
   | 'sera_bastion'
@@ -17,7 +17,9 @@ export type HeroSpecId =
   | 'thera_tide'
   | 'thera_dawn'
   | 'lyra_prism'
-  | 'lyra_veil';
+  | 'lyra_veil'
+  | 'kaizer_rose'
+  | 'kaizer_magnus';
 export type ActiveSkinId =
   | 'default'
   | 'sera_eclipse'
@@ -33,7 +35,9 @@ export type ActiveSkinId =
   | 'nael_solar'
   | 'thera_lunar'
   | 'lyra_opal'
-  | 'lyra_astral';
+  | 'lyra_astral'
+  | 'kaizer_bastard'
+  | 'kaizer_impact';
 export type FamiliarId = 'astrolabe' | 'phoenix' | 'raven';
 export type BattleSpeed = 1 | 2 | 3;
 export type GraphicsQuality = 'low' | 'high' | 'ultra';

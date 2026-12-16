@@ -109,10 +109,12 @@ export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   nael: 'ssr',
   thera: 'ssr',
   lyra: 'ssr',
+  kaizer: 'ur',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
 export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
+  kaizer: true,
   sera: true,
   velian: true,
   elya: true,
@@ -374,6 +376,14 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Toutes les 12s, Lyra purifie l’affaiblissement le plus récent de l’allié le plus blessé et lui rend 8% de ses PV.',
     accent: '#ffb7e5',
   },
+  kaizer: {
+    id: 'kaiser_rosen',
+    name: 'Rose Impitoyable',
+    icon: '🥀',
+    shortDesc: 'CRIT +25% sur cible <50% PV',
+    desc: 'Kaizer inflige +25% de dégâts critiques contre les cibles sous 50% PV. Son Kaiser Impact ignore 30% de la défense.',
+    accent: '#3a8cff',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -397,6 +407,7 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   nael: { critDmgPct: 182, lifestealPct: 7, tenacityPct: 12, energyGainPct: 104, armorPenPct: 15 },
   thera: { critDmgPct: 156, lifestealPct: 2, tenacityPct: 18, energyGainPct: 116, armorPenPct: 7 },
   lyra: { critDmgPct: 162, lifestealPct: 3, tenacityPct: 14, energyGainPct: 114, armorPenPct: 8 },
+  kaizer: { critDmgPct: 188, lifestealPct: 5, tenacityPct: 10, energyGainPct: 106, armorPenPct: 18 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -434,6 +445,7 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
   nael: [{ id: 'nael_a' as HeroSpecId, heroId: 'nael', branch: 'A', name: 'A', icon: 'A', tag: 'A', color: '#fff', summary: '', combatEffect: '' }, { id: 'nael_b' as HeroSpecId, heroId: 'nael', branch: 'B', name: 'B', icon: 'B', tag: 'B', color: '#fff', summary: '', combatEffect: '' }],
   thera: [{ id: 'thera_a' as HeroSpecId, heroId: 'thera', branch: 'A', name: 'A', icon: 'A', tag: 'A', color: '#fff', summary: '', combatEffect: '' }, { id: 'thera_b' as HeroSpecId, heroId: 'thera', branch: 'B', name: 'B', icon: 'B', tag: 'B', color: '#fff', summary: '', combatEffect: '' }],
   lyra: [{ id: 'lyra_prism' as HeroSpecId, heroId: 'lyra', branch: 'A', name: 'Prisme Sacré', icon: '🔮', tag: 'Soin+', color: '#ffb7e5', summary: 'Renforce le bouclier prismatique de 40%', combatEffect: 'Bouclier +40%' }, { id: 'lyra_veil' as HeroSpecId, heroId: 'lyra', branch: 'B', name: 'Voile d\'Opale', icon: '✨', tag: 'VIT+', color: '#a0f0ff', summary: 'Vite +12% équipe après purification', combatEffect: 'VIT +12% 6s' }],
+  kaizer: [{ id: 'kaizer_rose' as HeroSpecId, heroId: 'kaizer', branch: 'A', name: 'Rose de la Couronne', icon: 'R', tag: 'CRIT', color: '#3a8cff', summary: 'Crit +18% et Kaiser Impact +25%', combatEffect: 'Crit/Magnus' }, { id: 'kaizer_magnus' as HeroSpecId, heroId: 'kaizer', branch: 'B', name: 'Magnus Bastard', icon: 'M', tag: 'PERFO', color: '#8b6cff', summary: 'Penetration +20% et saignement', combatEffect: 'Pen/Saignement' }],
 };
 
 export function findSpecById(specId: HeroSpecId | null | undefined): HeroSpecDef | null {
@@ -463,7 +475,7 @@ export interface HeroSkinDef {
   atkBonusPct: number; // Tiny stylish +2% / +3% prestige bonus when unlocked
 }
 
-export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[] };
+export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[], kaizer:[] };
 
 export function getHeroSkinDef(heroId: HeroId, skinId: ActiveSkinId | undefined): HeroSkinDef {
   const list = HERO_SKINS[heroId];

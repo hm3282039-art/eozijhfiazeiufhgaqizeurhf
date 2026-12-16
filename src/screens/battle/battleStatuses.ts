@@ -141,6 +141,13 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '140% ATK + Purification + Bouclier',
   },
+  kaizer: {
+    heroId: 'kaizer',
+    name: 'ROSEN IMPACT',
+    color: '#3a8cff',
+    everyHits: 4,
+    summary: '210% ATK + Kaiser Impact + Saignement',
+  },
 };
 
 /** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */

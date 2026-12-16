@@ -48,6 +48,7 @@ export const SUMMON_POOL: readonly SummonPoolEntry[] = [
   { heroId: 'solenne', rarity: 'ur', weight: 36 },
   { heroId: 'thera', rarity: 'ur', weight: 44, rateUp: true },
   { heroId: 'lyra', rarity: 'ssr', weight: 38 },
+  { heroId: 'kaizer', rarity: 'ur', weight: 42, rateUp: true },
 ];
 
 export function summonRarityMeta(id: HeroRarity): SummonRarityMeta {

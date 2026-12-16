@@ -52,6 +52,9 @@ export interface UltiMetrics {
   // Solenne — Éclipse Solaire
   eclipseHealPct: number; // 0..1 of ally maxHp heal
   eclipseDmgMult: number; // x ATK spectral damage
+  // Kaizer — Kaiser Impact (Blue Lock)
+  kaiserImpactMult: number; // x ATK Magnus shot
+  kaiserPenPct: number; // % defense ignored
 }
 
 export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetrics {
@@ -89,6 +92,9 @@ export function computeUltiMetrics(heroId: HeroId, rawLevel: number): UltiMetric
     // Solenne — Éclipse Solaire
     eclipseHealPct: 0.4 + rank * 0.045, // 40% → 80.5% PV
     eclipseDmgMult: 2.2 + rank * 0.3, // 220% → 490% ATK
+    // Kaizer — Kaiser Impact (trou la défense)
+    kaiserImpactMult: 3.8 + rank * 0.48, // 380% → 812% ATK
+    kaiserPenPct: 30 + rank * 2, // 30% → 48% pen
   };
 }
 
@@ -205,6 +211,26 @@ export function formatUltiStatLines(heroId: HeroId, rawLevel: number): UltiStatL
         label: 'Dégâts spectraux (zone)',
         current: `${Math.round(cur.eclipseDmgMult * 100)}% ATK`,
         next: nxt ? `${Math.round(nxt.eclipseDmgMult * 100)}%` : undefined,
+      },
+    ];
+  }
+
+  if (heroId === 'kaizer') {
+    return [
+      {
+        label: 'Kaiser Impact',
+        current: `${Math.round(cur.kaiserImpactMult * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.kaiserImpactMult * 100)}%` : undefined,
+      },
+      {
+        label: 'Pénétration défense',
+        current: `${cur.kaiserPenPct}%`,
+        next: nxt ? `${nxt.kaiserPenPct}%` : undefined,
+      },
+      {
+        label: 'Saignement (3 ticks)',
+        current: `${Math.round(cur.zenithBleedPct * 100)}% ATK`,
+        next: nxt ? `${Math.round(nxt.zenithBleedPct * 100)}%` : undefined,
       },
     ];
   }

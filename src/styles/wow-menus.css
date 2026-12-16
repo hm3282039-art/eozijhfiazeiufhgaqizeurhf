@@ -233,11 +233,10 @@
 
 /* NŒUDS ÎLES — 10 plateaux flottants ultra lisibles */
 .stage-path-node.isle-node{
-  position:absolute !important; left:var(--x) !important; top:var(--y) !important; transform: translate(-50%, -50%) !important;
-  width:168px; display:flex !important; flex-direction:column; align-items:center; gap:0;
-  padding:0; background: transparent !important; border:0 !important; box-shadow:none !important;
+  position:absolute; display:flex; flex-direction:column; align-items:center; gap:0;
+  width:168px; padding:0; background: transparent !important; border:0 !important; box-shadow:none !important;
   cursor:pointer; z-index:2; transition: all 180ms var(--e);
-  /* on utilise left/top inline déjà en %/px, pas besoin de vars mais on garde */
+  transform: translate(-50%, -50%);
 }
 .stage-path-node.isle-node:hover{ transform: translate(-50%, -50%) scale(1.04) !important; z-index:5; }
 .stage-path-node.isle-node.is-selected{ transform: translate(-50%, -50%) scale(1.08) !important; z-index:6; }
@@ -639,6 +638,7 @@
   box-shadow: 0 10px 24px rgba(0,0,0,0.28), 0 0 18px rgba(240,193,75,0.10) !important;
 }
 .summon-banner.is-selected::before{ background: #ffdf76; }
+.sb-mark{ width:14px; height:14px; border-radius:50%; background: #ffdf76; box-shadow: 0 0 10px rgba(240,193,75,0.55); flex-shrink:0; }
 .sb-icon{ width:52px !important; height:52px !important; border-radius:14px !important; font-size:1.35rem !important; background: rgba(255,255,255,0.06) !important; border:1px solid rgba(255,255,255,0.06) !important; display:grid; place-items:center; }
 .summon-banner.is-selected .sb-icon{ background: rgba(240,193,75,0.12) !important; border-color: rgba(240,193,75,0.22) !important; color:#ffdf76 !important; }
 .sb-copy{ display:flex; flex-direction:column; gap:3px; min-width:0; }
@@ -685,7 +685,8 @@
 .summon-light-rays{ position:absolute; top:16%; left:50%; transform:translateX(-50%); width:360px; height:220px; pointer-events:none; opacity:0.14; background: conic-gradient(from 0deg at 50% 0%, transparent 20%, rgba(255,255,255,0.08) 22%, transparent 24%, rgba(240,193,75,0.06) 26%, transparent 28%); }
 .summon-crystal-wrap{ position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; z-index:2; }
 .summon-crystal-glow{ position:absolute; top:42%; left:50%; transform:translate(-50%,-50%); width:260px; height:260px; border-radius:50%; background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(240,193,75,0.08) 24%, transparent 68%); filter: blur(12px); }
-.summon-crystal{ font-size:78px; line-height:1; filter: drop-shadow(0 16px 28px rgba(0,0,0,0.42)) drop-shadow(0 0 20px rgba(240,193,75,0.22)); animation: float 3.2s ease-in-out infinite; }
+.summon-crystal{ position:relative; width:72px; height:72px; border-radius:50%; background: radial-gradient(circle at 30% 28%, #fff8ea 0%, #ffdf76 32%, #f0c14b 58%, #7a5a00 100%); border:2px solid rgba(255,255,255,0.22); box-shadow: 0 0 22px rgba(240,193,75,0.42), 0 16px 28px rgba(0,0,0,0.42); animation: float 3.2s ease-in-out infinite; }
+.summon-crystal::after{ content:""; position:absolute; inset:10px; border-radius:50%; background: radial-gradient(circle at 35% 28%, rgba(255,255,255,0.85), transparent 55%); }
 @keyframes float{ 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-8px) } }
 .summon-pedestal{ display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:12px; }
 .ped-step{ height:10px; border-radius:4px; background: linear-gradient(90deg, #1c1632, #2e244a, #1c1632); border:1px solid rgba(240,193,75,0.10); }
