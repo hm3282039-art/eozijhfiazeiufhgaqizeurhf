@@ -156,7 +156,7 @@ export class HeroesScreen implements ScreenController {
     const showProfileTab =
       FEATURE_FLAGS.awakening || FEATURE_FLAGS.specializations || FEATURE_FLAGS.skins;
     el.innerHTML = `
-      <div class="heroes-sanctuary-bg" style="background-image:url('./assets/arenas/sanctuary-bg.png?v=px8')" aria-hidden="true"></div>
+      <div class="heroes-sanctuary-bg" style="background-image:url('./assets/arenas/sanctuary-bg.png?v=px9')" aria-hidden="true"></div>
       <div class="heroes-aura-wash" aria-hidden="true"></div>
       <canvas class="screen-ambient-canvas" data-role="ambient" aria-hidden="true"></canvas>
 
