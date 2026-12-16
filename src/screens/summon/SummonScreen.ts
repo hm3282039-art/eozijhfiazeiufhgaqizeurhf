@@ -127,55 +127,74 @@ export class SummonScreen implements ScreenController {
   }
 
   private renderLeft(): string {
-    return LEFT_BANNERS.map(b => `
-      <div class="summon-banner is-selected is-single" data-banner="${b.id}">
-        <span class="sb-mark" aria-hidden="true"></span>
-        <span class="sb-copy"><strong>${b.label}</strong>${b.sub ? `<small>${b.sub}</small>` : ''}</span>
+    // Rate-up visuels premium
+    const rates = SUMMON_RARITY_RATES.map(r => `<span class="sb-rate" style="--rar:${r.color}">${r.short} ${r.rate}%</span>`).join('');
+    const featuredIds: HeroId[] = ['thera','kaizer','nael'];
+    const thumbs = featuredIds.map(id => {
+      const h = HERO_MAP[id]; return `<span class="sb-thumb" style="--acc:${h.accent}"><img src="${h.image}" alt="${h.name}" /><em>${h.name}</em></span>`;
+    }).join('');
+    return `
+      <div class="summon-banner is-selected is-single is-premium" data-banner="solaire">
+        <span class="sb-portal-icon" aria-hidden="true">☀</span>
+        <span class="sb-copy"><strong>Portail Solaire</strong><small>Unique bannière · Tous les héros</small></span>
+        <span class="sb-pity-mini">Pity SSR ${SUMMON_PITY_SSR} · UR ${SUMMON_PITY_UR}</span>
       </div>
-    `).join('') + `<button type="button" class="summon-details" data-pool-open>Taux et infos</button>`;
+      <div class="summon-rates-row">${rates}</div>
+      <div class="summon-featured-row">${thumbs}</div>
+      <button type="button" class="summon-details is-premium" data-pool-open>✧ Taux détaillés & liste des héros</button>
+    `;
   }
 
   private renderCenter(shards: number): string {
     const save = playerStore.snapshot;
     const pitySSR = save.summonPity;
     const pityUR = (save as any).summonPityUr ?? 0;
+    const featuredLeft = HERO_MAP['thera'];
+    const featuredRight = HERO_MAP['kaizer'];
     return `
-      <div class="summon-cristal-stage is-cathedral">
+      <div class="summon-cristal-stage is-cathedral is-premium">
+        <div class="summon-portal-backdrop" aria-hidden="true"></div>
         <div class="summon-arch" aria-hidden="true"></div>
         <div class="summon-beam" aria-hidden="true"></div>
+        <div class="summon-hero-left" aria-hidden="true"><img src="${featuredLeft.image}" alt="" /><span>${featuredLeft.name}</span></div>
+        <div class="summon-hero-right" aria-hidden="true"><img src="${featuredRight.image}" alt="" /><span>${featuredRight.name}</span></div>
         <div class="summon-crystal-wrap" aria-hidden="true">
-          <div class="summon-crystal-glow"></div>
-          <div class="summon-crystal" aria-hidden="true"></div>
-          <div class="summon-light-rays" aria-hidden="true"></div>
-          <div class="summon-pedestal">
+          <div class="summon-crystal-glow is-big"></div>
+          <div class="summon-crystal is-premium" aria-hidden="true"><span class="crystal-rune">✦</span></div>
+          <div class="summon-light-rays is-strong" aria-hidden="true"></div>
+          <div class="summon-pedestal is-marble">
             <span class="ped-step"></span><span class="ped-step is-mid"></span><span class="ped-step is-top"></span>
           </div>
         </div>
-        <div class="summon-pity-bar" title="Garantie : SSR sous ${SUMMON_PITY_SSR}, UR sous ${SUMMON_PITY_UR}">
-          <span class="pity-segment is-ssr" style="--p:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"><small>SSR ${pitySSR}/${SUMMON_PITY_SSR}</small><i style="width:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"></i></span>
-          <span class="pity-segment is-ur" style="--p:${Math.min(100, (pityUR/SUMMON_PITY_UR)*100)}%"><small>UR ${pityUR}/${SUMMON_PITY_UR}</small><i style="width:${Math.min(100, (pityUR/SUMMON_PITY_UR)*100)}%"></i></span>
+        <div class="summon-pity-bar is-premium" title="Garantie : SSR sous ${SUMMON_PITY_SSR}, UR sous ${SUMMON_PITY_UR}">
+          <span class="pity-segment is-ssr" style="--p:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"><small>SSR ${pitySSR}/${SUMMON_PITY_SSR}</small><i></i></span>
+          <span class="pity-segment is-ur" style="--p:${Math.min(100, (pityUR/SUMMON_PITY_UR)*100)}%"><small>UR ${pityUR}/${SUMMON_PITY_UR}</small><i></i></span>
         </div>
       </div>
-      <div class="summon-pull-row">
-        <button type="button" class="summon-pull is-single" data-summon="1" ${shards < SUMMON_COST_SHARDS_SINGLE ? 'disabled' : ''}>
-          <span class="sp-cost">10 Eclats</span><span>Invocation simple</span>
+      <div class="summon-pull-row is-premium">
+        <button type="button" class="summon-pull is-single is-premium" data-summon="1" ${shards < SUMMON_COST_SHARDS_SINGLE ? 'disabled' : ''}>
+          <span class="sp-cost"><i>✦</i> 3 Éclats</span><span>Invocation ×1</span><small>Essai</small>
         </button>
-        <button type="button" class="summon-pull is-ten" data-summon="10" ${shards < SUMMON_COST_SHARDS_TEN ? 'disabled' : ''}>
-          <span class="sp-cost">100 Eclats</span><span>Invocation x10</span>
+        <button type="button" class="summon-pull is-ten is-premium is-featured" data-summon="10" ${shards < SUMMON_COST_SHARDS_TEN ? 'disabled' : ''}>
+          <span class="sp-cost"><i>✦</i> 25 Éclats</span><span>Invocation ×10</span><small>−16% · Recommandé</small>
         </button>
       </div>
-      <div class="summon-pity-line">Garantie SSR sous ${SUMMON_PITY_SSR} tirages · UR sous ${SUMMON_PITY_UR}</div>
+      <div class="summon-pity-line is-gold">✦ Garantie SSR sous ${SUMMON_PITY_SSR} · UR sous ${SUMMON_PITY_UR} · Taux UP Théra / Kaizer</div>
     `;
   }
 
   private renderRight(): string {
-    const guide = HERO_MAP['elya'];
+    const shards = playerStore.snapshot.astralShards;
+    const pity = playerStore.snapshot.summonPity;
+    const pityUr = (playerStore.snapshot as any).summonPityUr ?? 0;
     return `
-      <div class="summon-guide-card">
-        <img src="${guide.image}" alt="" draggable="false" />
-        <div class="summon-guide-bubble">Le Portail Solaire s’ouvre au-dessus de l’autel. Chaque invocation rapproche du pity.</div>
+      <div class="summon-guide-card is-premium">
+        <div class="sgc-head"><span class="sgc-kicker">Taux augmentés</span><strong>Théra · Kaizer</strong></div>
+        <div class="sgc-heroes"><span class="sgc-h" style="--acc:${HERO_MAP['thera'].accent}"><img src="${HERO_MAP['thera'].image}" alt="" /><b>Théra UR</b></span><span class="sgc-h" style="--acc:${HERO_MAP['kaizer'].accent}"><img src="${HERO_MAP['kaizer'].image}" alt="" /><b>Kaizer UR</b></span></div>
+        <div class="summon-guide-bubble is-dark">Le Portail Solaire brûle au-dessus de l’autel. SSR garanti avant ${SUMMON_PITY_SSR} tirages.</div>
+        <div class="sgc-pity"><span>SSR ${pity}/${SUMMON_PITY_SSR}</span><span>UR ${pityUr}/${SUMMON_PITY_UR}</span><span>Éclats ${shards}</span></div>
       </div>
-      <button type="button" class="summon-wishlist" data-wishlist>Liste des héros disponibles</button>
+      <button type="button" class="summon-wishlist is-premium" data-wishlist>✧ Voir les 9 héros du portail</button>
     `;
   }
 
