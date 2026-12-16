@@ -302,6 +302,43 @@
 .spn-disc, .spn-label, .spn-stars, .spn-num, .spn-pulse{ display:none; }
 .stage-path-node:not(.isle-node) .spn-disc{ display:grid; }
 
+/* STAGE LIST — simple colonne demandée (niveaux = liste) */
+.stage-list-viewport{ flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:8px 4px 8px 0; scrollbar-width:thin; }
+.stage-list-track{ display:flex; flex-direction:column; gap:8px; }
+.stage-list-row{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  padding:12px 14px; border-radius:14px; background: #0f1430; border:1.5px solid rgba(255,255,255,0.06);
+  cursor:pointer; transition: all 160ms var(--e); color:#fff8ea;
+}
+.stage-list-row:hover{ transform: translateX(4px); border-color: rgba(240,193,75,0.22); background:#161c36; }
+.stage-list-row.is-selected{ border-color:#ffdf76; background: linear-gradient(90deg, rgba(240,193,75,0.14), #1a2040); box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
+.stage-list-row.is-locked{ opacity:0.55; }
+.stage-list-row.is-boss{ border-color: rgba(255,90,122,0.18); background: linear-gradient(90deg, rgba(255,90,122,0.06), #0f1430); }
+.stage-list-row.is-boss.is-selected{ border-color:#ff5a7a; }
+.slr-num{ width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:#0a0f1a; border:1.5px solid rgba(240,193,75,0.18); color:#ffdf76; font-family:'Cinzel',serif; font-weight:900; font-size:0.82rem; flex-shrink:0; }
+.stage-list-row.is-cleared .slr-num{ background:#22d3a0; border-color:#22d3a0; color:#fff; }
+.stage-list-row.is-locked .slr-num{ background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); color: rgba(255,255,255,0.42); }
+.slr-main{ flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.slr-main small{ font-family:'Cinzel',serif; font-weight:800; font-size:0.58rem; letter-spacing:0.08em; color: rgba(255,223,118,0.72); }
+.slr-main strong{ font-family:'Cinzel',serif; font-weight:900; font-size:0.92rem; color:#fff8ea; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.slr-meta{ display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.slr-stars{ font-size:0.78rem; color:#ffdf76; letter-spacing:1px; }
+.stage-list-row.is-locked .slr-stars{ color: rgba(255,255,255,0.28); }
+.slr-arrow{ width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background: rgba(240,193,75,0.10); border:1px solid rgba(240,193,75,0.14); color:#ffdf76; font-size:1rem; transition: transform 160ms; }
+.stage-list-row:hover .slr-arrow{ transform: translateX(3px); }
+
+/* WORLD ÎLES — 30 chapitres en chemin sinueux avec isles */
+.world-path-viewport{ flex:1; min-height: 480px; max-height: 68vh; overflow-y:auto; overflow-x:hidden; padding-right:6px; scrollbar-width:thin; }
+.world-path-track{ position:relative; width:100%; min-height:100%; padding: 12px 0 32px; }
+.world-path-svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; display:block !important; }
+.world-path-glow{ fill:none; stroke: rgba(12,10,24,0.92); stroke-width:14; stroke-linecap:round; stroke-linejoin:round; opacity:0.92; }
+.world-path-line{ fill:none; stroke: #ffdf76; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; filter: drop-shadow(0 0 8px rgba(240,193,75,0.42)); }
+.world-path-dash{ fill:none; stroke: rgba(255,255,255,0.9); stroke-width:2; stroke-linecap:round; stroke-dasharray: 10 12; opacity:0.92; }
+.world-path-node{ position:absolute; display:flex; flex-direction:column; align-items:center; gap:0; width:168px; padding:0; background: transparent !important; border:0 !important; box-shadow:none !important; cursor:pointer; z-index:2; transition: all 180ms var(--e); transform: translate(-50%, -50%); }
+.world-path-node:hover{ transform: translate(-50%, -50%) scale(1.04); z-index:5; }
+.world-path-node.is-selected{ transform: translate(-50%, -50%) scale(1.08); z-index:6; }
+.world-path-node.is-locked .isle-disc{ filter: saturate(0.45) brightness(0.72); }
+
 /* VERROUILLÉ OVERLAY */
 .constellation-locked{
   height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:40px 24px;
@@ -435,7 +472,11 @@
 @media (max-width: 760px){ .heroes-layout{ grid-template-columns: 1fr !important; } .heroes-showcase, .heroes-inspector{ grid-column:1 !important; } }
 
 /* ROSTER — TAROT GRID 2 COLS */
-.heroes-roster{ display:flex; flex-direction:column; gap:12px; align-self:stretch; }
+.heroes-roster{ display:flex; flex-direction:column; gap:12px; align-self:stretch; overflow-y:auto; overflow-x:hidden; max-height: calc(100vh - 96px); scrollbar-width:thin; padding-right:4px; }
+/* FIX damier: force fond sombre uni derrière le sprite, écrase un éventuel checker fallback */
+.heroes-portrait-frame, .heroes-portrait-stage, .hero-main-sprite{ background: transparent !important; }
+.heroes-portrait-frame{ background: radial-gradient(ellipse 70% 50% at 50% 78%, rgba(240,193,75,0.08), transparent 68%), #0a0f1a !important; }
+.hero-main-sprite{ background: transparent !important; image-rendering: auto; }
 .heroes-roster-head{
   font-family:'Cinzel',serif; font-weight:900; font-size:0.66rem; letter-spacing:0.14em; color: rgba(255,223,118,0.62);
   display:flex; align-items:center; gap:10px; padding:0 4px;
@@ -526,7 +567,7 @@
   background: linear-gradient(180deg, #fff8ea, #fff1c7) !important;
   border:1.5px solid rgba(240,193,75,0.18) !important;
   box-shadow: 0 18px 40px rgba(0,0,0,0.38) !important;
-  display:flex; flex-direction:column; overflow:hidden; min-height:0;
+  display:flex; flex-direction:column; overflow-y:auto; overflow-x:hidden; min-height:0; max-height: calc(100vh - 96px);
 }
 .inspector-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .inspector-lv{ font-family:'Cinzel',serif; font-weight:900; font-size:1.28rem; color:#121322; }
@@ -761,6 +802,52 @@
 .summon-results-overlay, .summon-pool-overlay{ background: rgba(7,10,20,0.88) !important; backdrop-filter: blur(16px) !important; }
 .summon-results-overlay.is-hidden, .summon-pool-overlay.is-hidden{ display:none !important; }
 .summon-results-panel, .summon-pool-panel{ border-radius:22px !important; border:1.5px solid rgba(240,193,75,0.18) !important; background: #0f1430 !important; }
+
+/* === INVOCATION TIERED REVEAL — SR fin, SSR flash orb, UR explosion cathédrale === */
+.summon-reveal{ position:relative; height:92px; border-radius:16px; overflow:hidden; display:flex; align-items:center; justify-content:center; margin-bottom:14px; background: #0a0f1a; border:1px solid rgba(255,255,255,0.06); }
+.reveal-flash{ position:absolute; inset:0; opacity:0; }
+.reveal-ring{ position:absolute; width:120px; height:120px; border-radius:50%; border:2px solid; opacity:0; left:50%; top:50%; transform: translate(-50%,-50%) scale(0.7); }
+.reveal-ring.is-2{ width:88px; height:88px; }
+.reveal-orb{ position:absolute; left:50%; top:50%; transform: translate(-50%,-50%); width:36px; height:36px; border-radius:50%; opacity:0; }
+.reveal-rays{ position:absolute; inset:0; opacity:0; }
+.reveal-label{ position:relative; z-index:2; font-family:'Cinzel',serif; font-weight:900; font-size:0.82rem; letter-spacing:0.14em; color:#fff8ea; text-shadow: 0 2px 10px rgba(0,0,0,0.42); }
+.summon-reveal.is-r .reveal-flash{ background: radial-gradient(circle at 50% 50%, rgba(143,216,168,0.18), transparent 72%); animation: revFlashR 900ms ease-out both; }
+.summon-reveal.is-r .reveal-label{ color:#8fd8a8; }
+.summon-reveal.is-sr{ background: radial-gradient(ellipse 68% 82% at 50% 50%, rgba(196,166,255,0.14), #0a0f1a 72%); border-color: rgba(196,166,255,0.22); }
+.summon-reveal.is-sr .reveal-flash{ background: radial-gradient(circle, rgba(196,166,255,0.22), transparent 72%); animation: revFlashSR 1200ms ease-out both; }
+.summon-reveal.is-sr .reveal-ring{ border-color: rgba(196,166,255,0.52); animation: revRing 1400ms ease-out both; }
+.summon-reveal.is-sr .reveal-orb{ background: radial-gradient(circle at 30% 30%, #fff, #c4a6ff 55%, #6a42d4 100%); box-shadow: 0 0 18px rgba(196,166,255,0.62); animation: revOrbSR 1100ms ease-out 120ms both; }
+.summon-reveal.is-sr .reveal-label{ color:#c4a6ff; }
+.summon-reveal.is-ssr{ background: radial-gradient(ellipse 72% 88% at 50% 50%, rgba(255,214,110,0.18), #121322 74%); border-color: rgba(255,223,118,0.32); box-shadow: 0 0 24px rgba(240,193,75,0.18); }
+.summon-reveal.is-ssr .reveal-flash{ background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.9) 0%, rgba(255,223,118,0.62) 18%, transparent 68%); animation: revFlashSSR 1600ms ease-out both; }
+.summon-reveal.is-ssr .reveal-ring{ border-color: #ffdf76; box-shadow: 0 0 16px rgba(240,193,75,0.42); animation: revRing 1600ms ease-out 80ms both; }
+.summon-reveal.is-ssr .reveal-ring.is-2{ animation-delay: 180ms; }
+.summon-reveal.is-ssr .reveal-orb{ width:52px; height:52px; background: radial-gradient(circle at 28% 28%, #fff 0%, #ffdf76 38%, #f0c14b 62%, #7a5a00 100%); border:2px solid rgba(255,255,255,0.32); box-shadow: 0 0 22px rgba(240,193,75,0.62), 0 0 42px rgba(240,193,75,0.22); animation: revOrbSSR 1400ms ease-out 100ms both; }
+.summon-reveal.is-ssr .reveal-rays{ background: conic-gradient(from 0deg at 50% 50%, transparent 10%, rgba(255,223,118,0.10) 14%, transparent 18%, rgba(255,255,255,0.06) 22%, transparent 26%); animation: revRays 1800ms ease-out 220ms both; }
+.summon-reveal.is-ssr .reveal-label{ color:#ffdf76; text-shadow: 0 0 14px rgba(240,193,75,0.52); }
+.summon-reveal.is-ur{ background: radial-gradient(ellipse 78% 96% at 50% 40%, rgba(255,107,122,0.22), rgba(58,140,255,0.10) 42%, #0a0f1a 74%); border-color: rgba(255,123,156,0.42); box-shadow: 0 0 0 2px rgba(255,123,156,0.12), 0 0 32px rgba(255,123,156,0.22), 0 18px 40px rgba(0,0,0,0.42); animation: urShake 2200ms ease-out both; }
+.summon-reveal.is-ur .reveal-flash{ background: radial-gradient(circle at 50% 48%, #fff 0%, #ffdf76 14%, #ff7b9c 26%, #3a8cff 42%, transparent 72%); animation: revFlashUR 2200ms ease-out both; }
+.summon-reveal.is-ur .reveal-ring{ border-color: #fff8ea; box-shadow: 0 0 18px rgba(255,255,255,0.42), 0 0 28px rgba(255,123,156,0.32); animation: revRingUR 2000ms ease-out both; }
+.summon-reveal.is-ur .reveal-ring.is-2{ width:72px; height:72px; border-color:#ffdf76; animation-delay: 120ms; }
+.summon-reveal.is-ur .reveal-orb{ width:64px; height:64px; background: radial-gradient(circle at 30% 26%, #fff 0%, #ffdf76 22%, #ff7b9c 44%, #3a8cff 68%, #1a2a6a 100%); border:2px solid #fff8ea; box-shadow: 0 0 28px rgba(255,123,156,0.62), 0 0 52px rgba(58,140,255,0.32); animation: revOrbUR 1800ms ease-out 80ms both; }
+.summon-reveal.is-ur .reveal-rays{ background: conic-gradient(from 0deg at 50% 50%, transparent 8%, rgba(255,255,255,0.14) 10%, transparent 14%, rgba(255,223,118,0.12) 16%, transparent 20%, rgba(58,140,255,0.10) 24%, transparent 28%); animation: revRays 2200ms ease-out 140ms both; }
+.summon-reveal.is-ur .reveal-label{ color:#fff8ea; font-size:0.92rem; text-shadow: 0 0 18px rgba(255,123,156,0.72), 0 0 28px rgba(58,140,255,0.42); animation: urLabel 2200ms ease-out both; }
+@keyframes revFlashR{ 0%{opacity:0} 30%{opacity:1} 100%{opacity:0.52} }
+@keyframes revFlashSR{ 0%{opacity:0; transform:scale(0.8)} 22%{opacity:1; transform:scale(1)} 100%{opacity:0.55; transform:scale(1.02)} }
+@keyframes revFlashSSR{ 0%{opacity:0; transform:scale(0.6)} 18%{opacity:1; transform:scale(1.02)} 36%{opacity:0.92} 100%{opacity:0.62; transform:scale(1)} }
+@keyframes revFlashUR{ 0%{opacity:0; transform:scale(0.5)} 10%{opacity:1; transform:scale(1.08)} 22%{opacity:1; transform:scale(1)} 100%{opacity:0.68; transform:scale(1)} }
+@keyframes revRing{ 0%{opacity:0; transform:translate(-50%,-50%) scale(0.55)} 28%{opacity:1} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.55)} }
+@keyframes revRingUR{ 0%{opacity:0; transform:translate(-50%,-50%) scale(0.5)} 18%{opacity:1} 100%{opacity:0; transform:translate(-50%,-50%) scale(1.85)} }
+@keyframes revOrbSR{ 0%{opacity:0; transform:translate(-50%,-50%) scale(0.4)} 100%{opacity:1; transform:translate(-50%,-50%) scale(1)} }
+@keyframes revOrbSSR{ 0%{opacity:0; transform:translate(-50%,-50%) scale(0.5)} 18%{opacity:1; transform:translate(-50%,-50%) scale(1.08)} 100%{opacity:1; transform:translate(-50%,-50%) scale(1)} }
+@keyframes revOrbUR{ 0%{opacity:0; transform:translate(-50%,-50%) scale(0.42)} 14%{opacity:1; transform:translate(-50%,-50%) scale(1.12)} 28%{transform:translate(-50%,-50%) scale(0.98)} 100%{opacity:1; transform:translate(-50%,-50%) scale(1)} }
+@keyframes revRays{ 0%{opacity:0; transform: rotate(-6deg) scale(0.92)} 100%{opacity:1; transform: rotate(0) scale(1)} }
+@keyframes urShake{ 0%,100%{ transform: translateX(0)} 8%{ transform: translateX(-1px)} 12%{ transform: translateX(1px)} 16%{ transform: translateX(0)} }
+@keyframes urLabel{ 0%{ transform: scale(0.92); opacity:0} 18%{ transform: scale(1.06); opacity:1} 100%{ transform: scale(1); opacity:1} }
+.summon-results-panel.is-tier-ur .summon-result-card{ animation-name: cardInUR; }
+.summon-results-panel.is-tier-ssr .summon-result-card{ animation-name: cardInSSR; }
+@keyframes cardInUR{ from{ opacity:0; transform: translateY(18px) scale(0.92)} to{ opacity:1; transform: translateY(0) scale(1)} }
+@keyframes cardInSSR{ from{ opacity:0; transform: translateY(12px) scale(0.96)} to{ opacity:1; transform: translateY(0) scale(1)} }
 
 /* UTILS */
 .camp-toast, .prep-toast{ background: #121322 !important; border:1.5px solid rgba(240,193,75,0.22) !important; color:#ffdf76 !important; border-radius:14px !important; padding:12px 18px !important; font-family:'Inter',system-ui,sans-serif; font-weight:600; }

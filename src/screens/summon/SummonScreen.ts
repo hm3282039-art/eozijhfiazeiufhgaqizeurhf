@@ -179,14 +179,22 @@ export class SummonScreen implements ScreenController {
     `;
   }
 
+  private rarityRank(r: HeroRarity): number { return r === 'r' ? 0 : r === 'sr' ? 1 : r === 'ssr' ? 2 : 3; }
+  private bestRarity(result: SummonMultiResult): HeroRarity {
+    let best: HeroRarity = 'r';
+    for (const p of result.pulls) if (this.rarityRank(p.rarity) > this.rarityRank(best)) best = p.rarity;
+    return best;
+  }
   private renderResults(result: SummonMultiResult): string {
+    const best = this.bestRarity(result);
+    const tierLabel = best === 'ur' ? 'ÉVEIL CÉLESTE · UR' : best === 'ssr' ? 'ÉCLAT MYTHIQUE · SSR' : best === 'sr' ? 'VAillance · SR' : 'Écho · R';
     const cards = result.pulls.map((pull, i) => {
       const hero = HERO_MAP[pull.heroId];
       const rarity = summonRarityMeta(pull.rarity);
-      return `<article class="summon-result-card is-${pull.rarity}" style="--rar-color:${rarity.color};--h-accent:${hero.accent};animation-delay:${i * 45}ms"><span class="summon-result-rarity">${rarity.short}</span><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${pull.isNew ? '<em>Nouveau</em>' : `<small>+${pull.duplicateShards} Eclats</small>`}</article>`;
+      return `<article class="summon-result-card is-${pull.rarity}" style="--rar-color:${rarity.color};--h-accent:${hero.accent};animation-delay:${(i * 70) + (best==='ur'?320:best==='ssr'?220:90)}ms"><span class="summon-result-rarity">${rarity.short}</span><img src="${hero.image}" alt="${hero.name}" draggable="false" /><strong>${hero.name}</strong>${pull.isNew ? '<em>Nouveau</em>' : `<small>+${pull.duplicateShards} Eclats</small>`}</article>`;
     }).join('');
     const newCount = result.newHeroes.length;
-    return `<section class="summon-results-panel"><header><span class="summon-kicker">Portail solaire</span><h2>${newCount > 0 ? `${newCount} nouveau${newCount > 1 ? 'x' : ''} heros` : 'Invocation terminee'}</h2></header><div class="summon-results-grid count-${result.pulls.length}">${cards}</div><button type="button" class="rpg-cta-btn is-affordable summon-results-close" data-results-close><span class="rpg-cta-main">Continuer</span></button></section>`;
+    return `<section class="summon-results-panel is-tier-${best}"><div class="summon-reveal is-${best}" aria-hidden="true"><span class="reveal-flash"></span><span class="reveal-ring"></span><span class="reveal-ring is-2"></span><span class="reveal-orb"></span><span class="reveal-rays"></span><span class="reveal-label">${tierLabel}</span></div><header><span class="summon-kicker">Portail solaire · ${tierLabel}</span><h2>${newCount > 0 ? `${newCount} nouveau${newCount > 1 ? 'x' : ''} héros` : 'Invocation terminée'}</h2></header><div class="summon-results-grid count-${result.pulls.length}">${cards}</div><button type="button" class="rpg-cta-btn is-affordable summon-results-close" data-results-close><span class="rpg-cta-main">Continuer</span></button></section>`;
   }
 
   private renderPool(unlocked: readonly HeroId[]): string {
