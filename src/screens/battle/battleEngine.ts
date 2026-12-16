@@ -865,46 +865,137 @@ export class BattleEngine {
         }
       }
     } else if (id === 'kael') {
-      // FLÈCHE DU ZÉNITH — piercing light arrow hitting every enemy + bleed
-      hero.phaseDuration = isEx ? 0.96 : 0.82;
-      this.cameraZoom = isEx ? 1.08 : 1.055;
-      this.screenFlash = isEx ? 0.5 : 0.32;
+      // FLÈCHE DU ZÉNITH — version FOLLE : trait perçant géant + 3 sfx + onde
+      hero.phaseDuration = isEx ? 1.05 : 0.88;
+      this.cameraZoom = isEx ? 1.14 : 1.09;
+      this.screenFlash = isEx ? 0.68 : 0.48;
       this.screenFlashColor = isEx ? '#d8fff0' : '#a8ffe0';
-      this.addShake(isEx ? 0.52 : 0.34, isEx ? 16 : 12);
+      this.addShake(isEx ? 0.62 : 0.42, isEx ? 22 : 16);
+      this.hitStopTimer = isEx ? 0.12 : 0.08;
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.12);
-      sfx.playUltiRiftSlash(0.24);
+      sfx.playUltiRiftSlash(0.09);
+      sfx.playUltiRiftSlash(0.18);
+      sfx.playUltiRiftSlash(0.26);
       this.effects.push({
         kind: 'astrolabe',
         x: hero.x + 0.05,
         y: hero.y - 0.1,
-        radius: isEx ? 380 : 300,
+        radius: isEx ? 420 : 340,
         color: '#7df2c8',
         secondary: '#fff3b0',
         timer: 0,
-        duration: 0.95,
+        duration: 1.05,
       });
       this.effects.push({
         kind: 'slash',
         x: 0.72,
         y: 0.55,
         angle: -0.18,
-        radius: isEx ? 720 : 560,
+        radius: isEx ? 820 : 660,
         color: '#a8ffe0',
         secondary: '#ffffff',
         timer: 0,
-        duration: 0.5,
+        duration: 0.58,
       });
-      const arrow = Math.round(hero.atk * atkMult * um.zenithArrowMult * exMult);
-      const bleedTick = Math.max(14, Math.round(hero.atk * um.zenithBleedPct * (isEx ? 1.3 : 1)));
+      this.effects.push({
+        kind: 'rift_cut',
+        x: hero.x + 0.12,
+        y: hero.y - 0.14,
+        x2: 0.88,
+        y2: 0.52,
+        radius: isEx ? 420 : 340,
+        color: '#7df2c8',
+        secondary: '#a8ffe0',
+        timer: 0,
+        duration: 0.62,
+      });
+      this.effects.push({
+        kind: 'ground_ring',
+        x: 0.72,
+        y: 0.8,
+        radius: isEx ? 620 : 500,
+        color: '#7df2c8',
+        secondary: '#fff3b0',
+        timer: 0,
+        duration: 0.72,
+      });
+      const arrow = Math.round(hero.atk * atkMult * um.zenithArrowMult * exMult * 1.15);
+      const bleedTick = Math.max(16, Math.round(hero.atk * um.zenithBleedPct * (isEx ? 1.35 : 1.08)));
       for (const e of aliveEnemies) {
         this.damageEnemy(e, arrow, true, '#9dffda', false, isEx ? 'ex' : 'crit', true, 'kael');
         if (e.state !== 'dead') {
-          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 8 : 5.5, bleedTick);
-          applyOrRefreshStatus(e.statuses, 'blind', isEx ? 5 : 3.2);
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 8.5 : 6, bleedTick);
+          applyOrRefreshStatus(e.statuses, 'blind', isEx ? 5.5 : 3.6);
         }
       }
-      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 44 : 30, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#a8ffe0', isEx ? 52 : 38, 'spark');
+      this.burstParticles(0.72, 0.55, '#fff3b0', isEx ? 32 : 22, 'petal');
+    } else if (id === 'kaizer') {
+      // KAISER IMPACT — tir Magnus surpuissant perçant + saignement + rose bleue
+      hero.phaseDuration = isEx ? 1.12 : 0.92;
+      this.cameraZoom = isEx ? 1.16 : 1.11;
+      this.screenFlash = isEx ? 0.82 : 0.62;
+      this.screenFlashColor = isEx ? '#8ab4ff' : '#a6d0ff';
+      this.addShake(isEx ? 0.72 : 0.52, isEx ? 26 : 19);
+      this.hitStopTimer = isEx ? 0.14 : 0.095;
+      this.triggerChromatic(hero.x + 0.08, hero.y - 0.18, isEx ? 0.24 : 0.16);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.11);
+      sfx.playUltiRiftSlash(0.2);
+      this.effects.push({
+        kind: 'slash',
+        x: 0.72,
+        y: 0.58,
+        angle: 0.12,
+        radius: isEx ? 780 : 640,
+        color: '#3a8cff',
+        secondary: '#ffb7e5',
+        timer: 0,
+        duration: 0.62,
+      });
+      this.effects.push({
+        kind: 'rift_cut',
+        x: hero.x + 0.06,
+        y: hero.y - 0.12,
+        x2: 0.91,
+        y2: 0.62,
+        radius: isEx ? 460 : 380,
+        color: '#3a8cff',
+        secondary: '#8b6cff',
+        timer: 0,
+        duration: 0.68,
+      });
+      this.effects.push({
+        kind: 'ground_ring',
+        x: 0.74,
+        y: 0.81,
+        radius: isEx ? 680 : 560,
+        color: '#3a8cff',
+        secondary: '#fff',
+        timer: 0,
+        duration: 0.78,
+      });
+      this.effects.push({
+        kind: 'astrolabe',
+        x: hero.x + 0.04,
+        y: hero.y - 0.14,
+        radius: isEx ? 280 : 220,
+        color: '#3a8cff',
+        secondary: '#ff8fb0',
+        timer: 0,
+        duration: 0.88,
+      });
+      const kDmg = Math.round(hero.atk * atkMult * 2.85 * exMult);
+      const kBleed = Math.max(18, Math.round(hero.atk * 0.42 * (isEx ? 1.4 : 1)));
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, kDmg, true, '#6ab8ff', false, isEx ? 'ex' : 'crit', true, 'kaizer');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 9 : 6.5, kBleed);
+          applyOrRefreshStatus(e.statuses, 'burn', isEx ? 4 : 2.5);
+        }
+      }
+      this.burstParticles(hero.x + 0.06, hero.y - 0.12, '#3a8cff', isEx ? 48 : 34, 'spark');
+      this.burstParticles(0.78, 0.62, '#ffb7e5', isEx ? 36 : 24, 'petal');
     } else if (id === 'nael') {
       // MÉTÉORE D’AMBRE — plongeon de zone, brûlure et bouclier de cendres.
       hero.phaseDuration = isEx ? 0.98 : 0.84;
