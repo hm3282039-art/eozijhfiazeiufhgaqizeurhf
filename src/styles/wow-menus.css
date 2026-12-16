@@ -83,11 +83,13 @@
    CAMPAGNE NOVA — TABLE DE GUERRE 3 COLONNES + TIMELINE CARTES
    ═══════════════════════════════════════════════════════════════════════════ */
 .campaign-screen{ background: var(--nova-void) !important; }
-.campaign-bg{ inset:-12px; filter: blur(1.5px) brightness(0.42) saturate(1.1); opacity:0.9; transform: scale(1.02); }
+.campaign-bg{ position:absolute; inset:-14px; filter: blur(2px) brightness(0.52) saturate(1.15); opacity:0.92; transform: scale(1.03); background-size:cover; background-position:50% 42%; z-index:0; }
+.chapter-fond-asset{ position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0.28; background-size:cover; background-position:50% 38%; filter: blur(6px) brightness(0.9) saturate(1.1); mask-image: linear-gradient(180deg, black 0%, transparent 92%); -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 92%); }
 .campaign-bg-veil{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
   background:
-    radial-gradient(ellipse 78% 66% at 38% 42%, color-mix(in srgb, var(--screen-accent) 14%, transparent) 0%, transparent 68%),
-    linear-gradient(180deg, rgba(7,10,20,0.55) 0%, rgba(7,10,20,0.12) 38%, rgba(7,10,20,0.92) 100%),
+    radial-gradient(ellipse 78% 66% at 38% 42%, color-mix(in srgb, var(--screen-accent) 16%, transparent) 0%, transparent 68%),
+    linear-gradient(180deg, rgba(7,10,20,0.48) 0%, rgba(7,10,20,0.14) 42%, rgba(7,10,20,0.88) 100%),
     radial-gradient(ellipse 110% 28% at 50% 0%, rgba(255,255,255,0.06), transparent 60%);
 }
 
@@ -473,12 +475,15 @@
 
 /* ROSTER — TAROT GRID 2 COLS */
 .heroes-roster{ display:flex; flex-direction:column; gap:12px; align-self:stretch; overflow-y:auto; overflow-x:hidden; max-height: calc(100vh - 96px); scrollbar-width:thin; padding-right:4px; }
-/* FIX damier: force fond sombre uni derrière le sprite, écrase checker fallback */
-.heroes-showcase{ background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), #0a0f1a !important; }
+/* FIX damier: supprime tout checker/blanc derrière sprite — fond sombre uni premium */
+.heroes-showcase{ background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), #0a0f1a !important; border:1px solid rgba(255,255,255,0.06) !important; }
+.heroes-showcase::before, .heroes-showcase::after{ display:none !important; background:none !important; }
 .heroes-portrait-frame, .heroes-portrait-stage, .hero-main-sprite, .hero-mirror-sprite{ background: transparent !important; background-image: none !important; }
-.heroes-portrait-frame{ background: radial-gradient(ellipse 70% 50% at 50% 78%, rgba(240,193,75,0.08), transparent 68%), #0a0f1a !important; }
-.heroes-portrait-stage{ background: #0a0f1a !important; }
-.hero-main-sprite{ background: transparent !important; image-rendering: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.62)) !important; }
+.heroes-portrait-frame{ background: radial-gradient(ellipse 72% 52% at 50% 78%, rgba(240,193,75,0.10), transparent 70%), #0a0f1a !important; border:none !important; }
+.heroes-portrait-frame::before, .heroes-portrait-frame::after{ background: radial-gradient(ellipse at center, color-mix(in srgb, var(--screen-accent) 18%, transparent) 0%, rgba(10,8,22,0.72) 55%, transparent 78%) !important; }
+.heroes-portrait-stage{ background: #0a0f1a !important; background-image:none !important; }
+.hero-main-sprite{ background: transparent !important; background-image:none !important; image-rendering: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.62)) !important; }
+.heroes-sanctuary-bg{ opacity:0.92 !important; filter: brightness(0.48) saturate(1.05) contrast(1.08) !important; }
 .heroes-roster-head{
   font-family:'Cinzel',serif; font-weight:900; font-size:0.66rem; letter-spacing:0.14em; color: rgba(255,223,118,0.62);
   display:flex; align-items:center; gap:10px; padding:0 4px;
@@ -797,9 +802,9 @@
 }
 .summon-guide-card img{ width:132px; height:162px; object-fit:contain; border-radius:16px; background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.06), transparent 64%); filter: drop-shadow(0 10px 18px rgba(0,0,0,0.42)); }
 .summon-guide-bubble{
-  width:100%; padding:12px 16px; border-radius:16px; background: #fff8ea; color:#121322;
+  width:100%; padding:12px 16px; border-radius:16px; background: #12162e; border:1px solid rgba(240,193,75,0.14); color:#e8e4f0;
   font-family:'Inter',system-ui,sans-serif; font-size:0.82rem; line-height:1.5; font-weight:600; text-align:center;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.22);
 }
 .summon-wishlist{
   width:100%; min-height:48px; border-radius:14px; font-family:'Cinzel',serif; font-weight:900; font-size:0.82rem; letter-spacing:0.06em;

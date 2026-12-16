@@ -121,6 +121,7 @@ export class CampaignScreen implements ScreenController {
     el.innerHTML = `
       <div class="campaign-bg" data-role="bg" aria-hidden="true"></div>
       <div class="campaign-bg-veil" aria-hidden="true"></div>
+      <div class="chapter-fond-asset" data-role="world-bg" aria-hidden="true"></div>
       <canvas class="screen-ambient-canvas" data-role="ambient" aria-hidden="true"></canvas>
 
       <header class="rpg-topbar">
@@ -417,7 +418,15 @@ export class CampaignScreen implements ScreenController {
     el.style.setProperty('--screen-accent', ch.accent);
 
     const bg = el.querySelector<HTMLElement>('[data-role="bg"]');
-    if (bg) bg.style.backgroundImage = `url('${ch.arenaImage}')`;
+    if (bg) {
+      bg.style.backgroundImage = `url('${ch.arenaImage}')`;
+      bg.style.backgroundSize = 'cover';
+      bg.style.backgroundPosition = '50% 45%';
+      bg.style.opacity = '0.95';
+    }
+    // asset de fond dédié par chapitre — visible derrière la carte du monde
+    const worldBg = el.querySelector<HTMLElement>('[data-role="world-bg"]');
+    if (worldBg) worldBg.style.backgroundImage = `url('${ch.arenaImage}')`;
 
     const goldEl = el.querySelector('[data-role="gold"]');
     if (goldEl) goldEl.textContent = save.gold.toLocaleString('fr-FR');

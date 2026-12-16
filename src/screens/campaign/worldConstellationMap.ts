@@ -7,15 +7,15 @@ import { playerStore } from '../../core/store';
  */
 export function renderWorldConstellationHtml(selectedChapterId: string): string {
   const count = CHAPTERS.length;
-  const stepY = 166;
-  const padTop = 48;
-  const height = count * stepY + padTop + 80;
+  const stepY = 214;
+  const padTop = 56;
+  const height = count * stepY + padTop + 100;
 
-  // positions serpentine — plus aéré, moins compressé, plus beau
+  // positions serpentine — très aéré, plus de contact
   const pts = CHAPTERS.map((_, i) => {
-    const t = i * 0.92;
-    const xPct = 50 + Math.sin(t) * 28; // 22% à 78%
-    const y = padTop + i * stepY + 42;
+    const t = i * 0.88;
+    const xPct = 50 + Math.sin(t) * 26; // 24% à 76% — moins large = plus lisible
+    const y = padTop + i * stepY + 48;
     return { xPct, y };
   });
 
