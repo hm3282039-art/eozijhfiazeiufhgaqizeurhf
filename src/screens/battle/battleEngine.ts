@@ -1107,69 +1107,180 @@ export class BattleEngine {
       this.burstParticles(0.76, 0.62, '#3a8cff', isEx ? 40 : 24, 'shard');
       this.burstParticles(0.76, 0.62, '#ffd86b', isEx ? 22 : 12, 'spark');
     } else if (id === 'nael') {
-      // NAEL — RÉVEIL DU PHÉNIX : CENDRES ÉTERNELLES — Epic Seven phénix
-      // Identité unique: immolation → ailes de braise → traversée invulnérable → renaissance
-      hero.phaseDuration = isEx ? 1.22 : 0.98;
-      this.cameraZoom = isEx ? 1.18 : 1.10;
-      this.skyDarken = isEx ? 0.42 : 0.18;
-      this.screenFlash = isEx ? 0.82 : 0.58;
-      this.screenFlashColor = isEx ? '#fff4d0' : '#ffb38a';
-      this.addShake(isEx ? 0.78 : 0.48, isEx ? 26 : 18);
-      this.hitStopTimer = isEx ? 0.11 : 0.075;
-      this.triggerChromatic(hero.x, hero.y - 0.12, isEx ? 0.22 : 0.14);
+      // NAEL — RÉVEIL DU PHÉNIX : APOTHÉOSE IGNÉE — Epic Seven phénix ultime
+      // Signa exclusive: SEUL avec aurora (ailes), pluie de plumes rift_cut, X d'ailes, dôme de cendres
+      // Choreo cine 4 actes: cercle runique → éclosion du soleil → ailes d'aurore → pluie → X → apothéose
+      hero.phaseDuration = isEx ? 1.58 : 1.32;
+      this.cameraZoom = isEx ? 1.32 : 1.24;
+      this.skyDarken = isEx ? 0.62 : 0.48;
+      this.screenFlash = isEx ? 1.0 : 0.78;
+      this.screenFlashColor = isEx ? '#fff2c0' : '#ff8c4a';
+      this.addShake(isEx ? 0.92 : 0.68, isEx ? 36 : 26);
+      this.hitStopTimer = isEx ? 0.16 : 0.11;
+      this.triggerChromatic(hero.x + 0.02, hero.y - 0.18, isEx ? 0.32 : 0.22);
+      if (isEx) this.triggerBwImpact(hero.x + 0.04, hero.y - 0.18, 0.11);
       sfx.playUltiRiftSlash(0);
-      sfx.playUltiRiftSlash(0.18);
-      if (isEx) sfx.playUltiRiftSlash(0.32);
-      // Immolation: pilier de flammes + éclipse braise
+      sfx.playUltiRiftSlash(0.14);
+      sfx.playUltiRiftSlash(0.28);
+      if (isEx) sfx.playUltiRiftSlash(0.46);
+      // ACTE 1 — Cercle runique igné sous Naél (sol qui s'embrase, épée plantée)
       this.effects.push({
-        kind: 'pillar',
+        kind: 'cracks',
         x: hero.x + 0.04,
-        y: hero.y - 0.14,
-        radius: isEx ? 88 : 62,
-        color: '#ff7a3c',
-        secondary: '#fff0a6',
-        timer: 0,
-        duration: 0.88,
-      });
-      this.effects.push({
-        kind: 'eclipse',
-        x: hero.x + 0.04,
-        y: hero.y - 0.16,
-        radius: isEx ? 260 : 190,
-        color: '#ff7a3c',
+        y: hero.y + 0.04,
+        radius: isEx ? 280 : 220,
+        color: '#ff3b18',
         secondary: '#ff9a52',
         timer: 0,
-        duration: 1.12,
+        duration: 1.14,
       });
       this.effects.push({
         kind: 'ground_ring',
         x: hero.x + 0.04,
         y: hero.y,
-        radius: isEx ? 420 : 320,
-        color: '#ff9a52',
-        secondary: '#ffffff',
+        radius: isEx ? 520 : 420,
+        color: '#ff6a2e',
+        secondary: '#ffe8a0',
         timer: 0,
-        duration: 0.92,
+        duration: 1.05,
       });
-      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 220 : 160, 6.8);
-      // Traversée phénix: 3 dash avec afterimages enflammés
-      for (let d = 0; d < 3; d++) {
+      this.effects.push({
+        kind: 'astrolabe',
+        x: hero.x + 0.04,
+        y: hero.y - 0.02,
+        radius: isEx ? 260 : 200,
+        color: '#ff5a24',
+        secondary: '#ffd86b',
+        timer: 0,
+        duration: 1.08,
+      });
+      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 260 : 200, 7.4);
+      // ACTE 1b — Soleil de braise qui éclot au-dessus de Naél
+      this.effects.push({
+        kind: 'eclipse',
+        x: hero.x + 0.06,
+        y: hero.y - 0.22,
+        radius: isEx ? 300 : 230,
+        color: '#ff6a2e',
+        secondary: '#ffc844',
+        timer: 0.04,
+        duration: 1.18,
+      });
+      this.effects.push({
+        kind: 'pillar',
+        x: hero.x + 0.06,
+        y: hero.y - 0.22,
+        radius: isEx ? 96 : 72,
+        color: '#ff7a3c',
+        secondary: '#fff4b0',
+        timer: 0.06,
+        duration: 0.98,
+      });
+      // ACTE 2 — AILES D'AURORE IGNÉE — signature exclusive Naél (vertical curtains = plumes)
+      this.effects.push({
+        kind: 'aurora',
+        x: hero.x + 0.06,
+        y: hero.y - 0.16,
+        radius: isEx ? 320 : 240,
+        color: '#ff5a18',
+        secondary: '#ffb84d',
+        timer: 0.14,
+        duration: 1.22,
+      });
+      if (isEx) {
         this.effects.push({
-          kind: 'slash',
-          x: 0.42 + d * 0.14,
-          y: 0.64 - d * 0.04,
-          angle: -0.18 + d * 0.12,
-          radius: isEx ? 520 - d * 60 : 420 - d * 50,
-          color: d === 0 ? '#ff7a3c' : d === 1 ? '#ffae62' : '#fff0a6',
+          kind: 'aurora',
+          x: hero.x + 0.06,
+          y: hero.y - 0.16,
+          radius: 280,
+          color: '#ff2e1a',
+          secondary: '#ff6a2e',
+          timer: 0.18,
+          duration: 1.18,
+        });
+      }
+      // afterimages ailes ouvertes
+      this.pushHeroAfterimage(hero, 0.92);
+      this.pushHeroAfterimage(hero, 0.78);
+      // ACTE 3 — Pluie de plumes incandescentes (rift_cut du ciel vers chaque ennemi)
+      const featherCount = isEx ? 9 : 7;
+      for (let f = 0; f < featherCount; f++) {
+        const tx = 0.62 + Math.cos((f / featherCount) * Math.PI * 1.2 + 0.4) * 0.14 + (Math.random() - 0.5) * 0.08;
+        const ty = 0.62 + Math.sin((f / featherCount) * Math.PI * 0.6) * 0.08 + (Math.random() - 0.5) * 0.06;
+        const fromX = 0.38 + f * 0.022;
+        const fromY = 0.22 + Math.sin(f * 1.3) * 0.04;
+        const col = f % 3 === 0 ? '#ff5a18' : f % 3 === 1 ? '#ff8c2e' : '#ffe8a0';
+        this.effects.push({
+          kind: 'rift_cut',
+          x: fromX,
+          y: fromY,
+          x2: tx,
+          y2: ty,
+          radius: isEx ? 16 : 13,
+          color: col,
           secondary: '#ffffff',
-          timer: d * 0.09,
+          timer: 0.22 + f * 0.055,
           duration: 0.52,
         });
-        this.pushHeroAfterimage(hero, 0.88 - d * 0.12);
       }
-      hero.x = 0.68; // dash visuel
+      // ACTE 4 — X D'AILES GÉANTES (double slash croisé dévastateur)
+      this.effects.push({
+        kind: 'slash',
+        x: 0.66,
+        y: 0.58,
+        angle: -0.72,
+        radius: isEx ? 680 : 560,
+        color: '#ff4a12',
+        secondary: '#ffffff',
+        timer: 0.42,
+        duration: 0.58,
+      });
+      this.effects.push({
+        kind: 'slash',
+        x: 0.66,
+        y: 0.58,
+        angle: 0.72,
+        radius: isEx ? 680 : 560,
+        color: '#ffb84d',
+        secondary: '#ffffff',
+        timer: 0.48,
+        duration: 0.58,
+      });
+      // Apothéose centrale
+      this.effects.push({
+        kind: 'boss_burst',
+        x: 0.66,
+        y: 0.60,
+        radius: isEx ? 620 : 480,
+        color: '#ff6a2e',
+        secondary: '#fff4b0',
+        timer: 0.52,
+        duration: 0.72,
+      });
+      this.effects.push({
+        kind: 'boss_burst',
+        x: 0.66,
+        y: 0.60,
+        radius: isEx ? 420 : 320,
+        color: '#ffb84d',
+        secondary: '#ffffff',
+        timer: 0.58,
+        duration: 0.62,
+      });
+      // Dôme de cendres renaissance (ember dome)
+      this.effects.push({
+        kind: 'dome',
+        x: hero.x + 0.06,
+        y: hero.y - 0.12,
+        radius: isEx ? 380 : 300,
+        color: '#ff7a3c',
+        secondary: '#ffd86b',
+        timer: 0.62,
+        duration: 0.96,
+      });
+      hero.x = 0.68;
       hero.y = 0.76;
-      this.targetPanX = 0.032;
+      this.targetPanX = 0.042;
       const dmg = Math.round(hero.atk * atkMult * (isEx ? 3.4 : 2.85) * exMult);
       const burnTick = Math.max(16, Math.round(hero.atk * 0.42 * (isEx ? 1.5 : 1)));
       let totalDealt = 0;
@@ -1197,10 +1308,13 @@ export class BattleEngine {
       const shield = Math.round(hero.maxHp * (isEx ? 0.26 : 0.18) * exMult);
       hero.shield = Math.min(Math.round(hero.maxHp * 1.5), hero.shield + shield);
       this.spawnPopup(hero.x, hero.y - 0.24, `+${shield}`, '#ffc07a', 18, true, false, 'CENDRES', 'shield');
-      hero.x = hero.baseX; // retour
-      this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff7a3c', isEx ? 56 : 36, 'spark');
-      this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ffcc6b', isEx ? 28 : 16, 'feather');
-      this.burstParticles(0.68, 0.64, '#ff9a52', isEx ? 32 : 20, 'petal');
+      // Particules: braise au corps + pluie de plumes à l'impact
+      this.burstParticles(0.66, 0.60, '#ff6a2e', isEx ? 48 : 28, 'spark');
+      this.burstParticles(0.66, 0.60, '#ffd86b', isEx ? 36 : 22, 'feather');
+      this.burstParticles(0.66, 0.60, '#ff3b18', isEx ? 28 : 16, 'shard');
+      hero.x = hero.baseX; // retour renaissance
+      this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ff7a3c', isEx ? 42 : 28, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ffe8a0', isEx ? 32 : 18, 'feather');
     } else if (id === 'solenne') {
       // ÉCLIPSE SOLAIRE — team heal/revive + spectral damage + Faille
       hero.phaseDuration = isEx ? 0.98 : 0.84;
