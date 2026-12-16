@@ -476,12 +476,13 @@
 /* ROSTER — TAROT GRID 2 COLS */
 .heroes-roster{ display:flex; flex-direction:column; gap:12px; align-self:stretch; overflow-y:auto; overflow-x:hidden; max-height: calc(100vh - 96px); scrollbar-width:thin; padding-right:4px; }
 /* FIX damier: supprime tout checker/blanc derrière sprite — fond sombre uni premium */
-.heroes-showcase{ background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), #0a0f1a !important; border:1px solid rgba(255,255,255,0.06) !important; }
+.heroes-screen .heroes-showcase{ background: #0a0f1a !important; background-image: none !important; border:1px solid rgba(255,255,255,0.06) !important; }
 .heroes-showcase::before, .heroes-showcase::after{ display:none !important; background:none !important; }
-.heroes-portrait-frame, .heroes-portrait-stage, .hero-main-sprite, .hero-mirror-sprite{ background: transparent !important; background-image: none !important; }
-.heroes-portrait-frame{ background: radial-gradient(ellipse 72% 52% at 50% 78%, rgba(240,193,75,0.10), transparent 70%), #0a0f1a !important; border:none !important; }
+.heroes-screen .heroes-portrait-frame, .heroes-screen .heroes-portrait-stage, .heroes-screen .hero-main-sprite, .heroes-screen .hero-mirror-sprite, .heroes-screen .heroes-portrait-stage > div{ background: transparent !important; background-image: none !important; }
+.heroes-screen .heroes-portrait-frame{ background: radial-gradient(ellipse 72% 52% at 50% 78%, rgba(240,193,75,0.10), transparent 70%), #0a0f1a !important; border:none !important; }
 .heroes-portrait-frame::before, .heroes-portrait-frame::after{ background: radial-gradient(ellipse at center, color-mix(in srgb, var(--screen-accent) 18%, transparent) 0%, rgba(10,8,22,0.72) 55%, transparent 78%) !important; }
-.heroes-portrait-stage{ background: #0a0f1a !important; background-image:none !important; }
+.heroes-screen .heroes-portrait-stage{ background: #0a0f1a !important; background-image:none !important; }
+.heroes-screen .hero-main-sprite{ background: transparent !important; background-color: transparent !important; }
 .hero-main-sprite{ background: transparent !important; background-image:none !important; image-rendering: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.62)) !important; }
 .heroes-sanctuary-bg{ opacity:0.92 !important; filter: brightness(0.48) saturate(1.05) contrast(1.08) !important; }
 .heroes-roster-head{
