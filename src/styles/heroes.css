@@ -84,7 +84,12 @@
   grid-template-columns: 214px minmax(300px, 1fr) minmax(350px, 438px);
   gap: clamp(12px, 1.8vw, 24px);
   padding: 6px clamp(14px, 2.6vw, 32px) clamp(14px, 2.2vh, 26px);
-  align-items: center;
+  align-items: start;
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 199, 98, 0.35) transparent;
 }
 
 /* Left Roster Rail */
@@ -271,13 +276,16 @@
 /* Center Showcase with revolving astrolabe & 4 flanking equipment slots */
 .heroes-showcase {
   position: relative;
-  height: 100%;
+  height: auto;
   min-height: 0;
+  max-height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   justify-items: center;
   gap: 8px;
+  overflow: visible;
+  padding-top: 8px;
 }
 
 .stage-gear-col {
@@ -441,10 +449,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  height: min(100%, 560px);
-  max-height: 76vh;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 360px;
+  max-height: min(78vh, 620px);
   width: min(100%, 540px);
+  padding-top: 6px;
   padding-bottom: 10px;
   overflow: visible;
 }
@@ -467,13 +477,14 @@
 .heroes-portrait-frame {
   position: relative;
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 auto;
+  min-height: 300px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding: 12px 10px 26px;
   cursor: pointer;
+  overflow: visible;
 }
 
 /* Radiant circular sanctuary pedestal under the standing pixel-art sprite */
