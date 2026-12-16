@@ -627,7 +627,8 @@ export class BattleEngine {
       this.spawnDust(hero.x, hero.y, isEx ? 22 : 16);
       sfx.playUltiShield();
       this.addShake(isEx ? 0.68 : 0.52, isEx ? 22 : 18);
-      this.cameraZoom = isEx ? 1.11 : 1.07;
+      this.cameraZoom = isEx ? 1.18 : 1.13;
+      this.targetPanX = 0.05;
       this.hitStopTimer = isEx ? 0.11 : 0.085;
       this.screenFlash = isEx ? 0.92 : 0.72;
       this.screenFlashColor = isEx ? '#fff4d4' : '#ffefb3';
@@ -757,7 +758,8 @@ export class BattleEngine {
       const totalCuts = isEx ? 9 : 7;
       hero.phaseDuration = isEx ? 0.96 : 0.78;
       this.skyDarken = isEx ? 0.96 : 0.92;
-      this.cameraZoom = isEx ? 1.075 : 1.055;
+      this.cameraZoom = isEx ? 1.32 : 1.18;
+      this.targetPanX = -0.07;
       const perHit = Math.round(hero.atk * atkMult * um.riftHitMult * (isEx ? 1.24 : 1));
       this.pendingSlashes = Array.from({ length: totalCuts }, (_, i) => ({
         delay: i * (isEx ? 0.078 : 0.088),
@@ -771,8 +773,9 @@ export class BattleEngine {
       // AUBE FRACTURÉE — levitates with spinning constellation mandala & descending aurora!
       hero.phaseDuration = isEx ? 0.92 : 0.8;
       sfx.playUltiHeal();
-      this.cameraZoom = isEx ? 1.06 : 1.04;
-      this.screenFlash = isEx ? 0.56 : 0.4;
+      this.cameraZoom = isEx ? 1.12 : 1.07;
+      this.targetPanX = -0.02;
+      this.screenFlash = isEx ? 0.58 : 0.42;
       this.screenFlashColor = isEx ? '#e0fff6' : '#d2fff0';
 
       this.effects.push({
@@ -872,9 +875,9 @@ export class BattleEngine {
       // KAEL — VENT DIVIN : TRAIT D'OURAGAN — Epic Seven style: le sniper du vent
       // Identité unique: bond arrière + vortex + flèche ouragan aspirante qui revient en boomerang
       hero.phaseDuration = isEx ? 1.18 : 0.98;
-      this.cameraZoom = isEx ? 1.22 : 1.14;
-      this.targetPanX = -0.038; // caméra recule avec Kael
-      this.screenFlash = isEx ? 0.48 : 0.28;
+      this.cameraZoom = isEx ? 1.30 : 1.18;
+      this.targetPanX = -0.07;
+      this.screenFlash = isEx ? 0.52 : 0.32;
       this.screenFlashColor = isEx ? '#e8fff0' : '#c8ffe8';
       this.addShake(isEx ? 0.42 : 0.28, isEx ? 18 : 12);
       this.hitStopTimer = isEx ? 0.095 : 0.06;
@@ -997,9 +1000,9 @@ export class BattleEngine {
       // KAIZER — GOD'S VOLLEY : ROSA MAGNUS — Epic Seven volée divine football
       // Identité unique: dribble pétales → volée rose bleue → dragon d'épines + explosion rosace
       hero.phaseDuration = isEx ? 1.32 : 1.08;
-      this.cameraZoom = isEx ? 1.24 : 1.16;
-      this.targetPanX = 0.042;
-      this.screenFlash = isEx ? 0.92 : 0.68;
+      this.cameraZoom = isEx ? 1.28 : 1.20;
+      this.targetPanX = 0.06;
+      this.screenFlash = isEx ? 0.94 : 0.70;
       this.screenFlashColor = isEx ? '#ffd6ec' : '#d0e0ff';
       this.addShake(isEx ? 1.02 : 0.72, isEx ? 38 : 26);
       this.hitStopTimer = isEx ? 0.21 : 0.14;
@@ -1114,8 +1117,9 @@ export class BattleEngine {
       // Signa exclusive: SEUL avec aurora (ailes), pluie de plumes rift_cut, X d'ailes, dôme de cendres
       // Choreo cine 4 actes: cercle runique → éclosion du soleil → ailes d'aurore → pluie → X → apothéose
       hero.phaseDuration = isEx ? 1.58 : 1.32;
-      this.cameraZoom = isEx ? 1.32 : 1.24;
-      this.skyDarken = isEx ? 0.62 : 0.48;
+      this.cameraZoom = isEx ? 1.42 : 1.32;
+      this.targetPanX = 0.06;
+      this.skyDarken = isEx ? 0.68 : 0.52;
       this.screenFlash = isEx ? 1.0 : 0.78;
       this.screenFlashColor = isEx ? '#fff2c0' : '#ff8c4a';
       this.addShake(isEx ? 0.92 : 0.68, isEx ? 36 : 26);
@@ -1321,8 +1325,9 @@ export class BattleEngine {
     } else if (id === 'solenne') {
       // ÉCLIPSE SOLAIRE — team heal/revive + spectral damage + Faille
       hero.phaseDuration = isEx ? 0.98 : 0.84;
-      this.skyDarken = isEx ? 0.94 : 0.82;
-      this.cameraZoom = isEx ? 1.07 : 1.045;
+      this.skyDarken = isEx ? 0.96 : 0.85;
+      this.cameraZoom = isEx ? 1.16 : 1.09;
+      this.targetPanX = 0;
       this.screenFlash = isEx ? 0.62 : 0.4;
       this.screenFlashColor = isEx ? '#ffd6e4' : '#ffc4d6';
       sfx.playUltiHeal();
@@ -1389,8 +1394,9 @@ export class BattleEngine {
       // THÉRA — ABYSSEAU : RAZ-DE-MARÉE ORIGINEL — Epic Seven vague déferlante
       // Identité unique: immense vague horizontale qui lave les alliés et écrase les ennemis (pas aurora)
       hero.phaseDuration = isEx ? 1.18 : 0.96;
-      this.cameraZoom = isEx ? 1.14 : 1.08;
-      this.skyDarken = isEx ? 0.32 : 0.18;
+      this.cameraZoom = isEx ? 1.20 : 1.12;
+      this.targetPanX = 0.04;
+      this.skyDarken = isEx ? 0.35 : 0.22;
       this.screenFlash = isEx ? 0.58 : 0.38;
       this.screenFlashColor = isEx ? '#d6f7ff' : '#b8f4ff';
       this.targetPanX = 0.035;
@@ -1484,8 +1490,9 @@ export class BattleEngine {
       // LYRA — PRISMATICA : KALÉIDOSCOPE INFINI — Epic Seven kaléidoscope
       // Identité unique: prisme qui explose en 7 faisceaux arc-en-ciel, chaque couleur = bénédiction différente
       hero.phaseDuration = isEx ? 1.14 : 0.96;
-      this.cameraZoom = isEx ? 1.16 : 1.08;
-      this.skyDarken = isEx ? 0.32 : 0.16;
+      this.cameraZoom = isEx ? 1.22 : 1.12;
+      this.targetPanX = 0;
+      this.skyDarken = isEx ? 0.32 : 0.18;
       this.screenFlash = isEx ? 0.72 : 0.48;
       this.screenFlashColor = isEx ? '#fff0f8' : '#ffd6f0';
       this.addShake(isEx ? 0.44 : 0.28, isEx ? 16 : 10);
@@ -1596,8 +1603,9 @@ export class BattleEngine {
       // NOVARIA — EVENT HORIZON : OBLIVION STARLIGHT — Epic Seven orbital sniper
       // Identité unique: 4 satellites orbitaux qui bombardent puis trou noir central
       hero.phaseDuration = isEx ? 1.38 : 1.12;
-      this.cameraZoom = isEx ? 1.26 : 1.18;
-      this.skyDarken = isEx ? 0.62 : 0.42;
+      this.cameraZoom = isEx ? 1.30 : 1.22;
+      this.targetPanX = 0.03;
+      this.skyDarken = isEx ? 0.62 : 0.45;
       this.screenFlash = isEx ? 0.82 : 0.58;
       this.screenFlashColor = isEx ? '#d9c6ff' : '#a48fff';
       this.addShake(isEx ? 0.72 : 0.44, isEx ? 28 : 18);
@@ -1716,8 +1724,9 @@ export class BattleEngine {
     } else if (id === 'nolan') {
       // NOLAN — FENDEUR COSMIQUE : FISSURE DIMENSIONNELLE — MLBB cosmic rift scythe
       hero.phaseDuration = isEx ? 1.32 : 1.08;
-      this.cameraZoom = isEx ? 1.32 : 1.18;
-      this.skyDarken = isEx ? 0.58 : 0.42;
+      this.cameraZoom = isEx ? 1.36 : 1.26;
+      this.targetPanX = 0.08;
+      this.skyDarken = isEx ? 0.62 : 0.45;
       this.screenFlash = isEx ? 0.88 : 0.62;
       this.screenFlashColor = isEx ? '#8af4ff' : '#00d1ff';
       this.addShake(isEx ? 0.92 : 0.62, isEx ? 32 : 20);
@@ -1758,8 +1767,9 @@ export class BattleEngine {
     } else if (id === 'sinbad') {
       // SINBAD — ROI DES SEPT MERS : COLÈRE DE BAAL — Djinn Equip lightning king
       hero.phaseDuration = isEx ? 1.38 : 1.14;
-      this.cameraZoom = isEx ? 1.30 : 1.18;
-      this.skyDarken = isEx ? 0.62 : 0.45;
+      this.cameraZoom = isEx ? 1.32 : 1.22;
+      this.targetPanX = 0.05;
+      this.skyDarken = isEx ? 0.65 : 0.48;
       this.screenFlash = isEx ? 0.92 : 0.66;
       this.screenFlashColor = isEx ? '#ffd86b' : '#2aa8ff';
       this.addShake(isEx ? 1.02 : 0.68, isEx ? 34 : 22);
@@ -1796,8 +1806,9 @@ export class BattleEngine {
     } else if (id === 'guts') {
       // GUTS — ÉPÉISTE NOIR : DRAGON SLAYER — Berserk Berserker armor
       hero.phaseDuration = isEx ? 1.45 : 1.18;
-      this.cameraZoom = isEx ? 1.36 : 1.24;
-      this.skyDarken = isEx ? 0.70 : 0.52;
+      this.cameraZoom = isEx ? 1.40 : 1.28;
+      this.targetPanX = 0.04;
+      this.skyDarken = isEx ? 0.72 : 0.55;
       this.screenFlash = isEx ? 0.92 : 0.68;
       this.screenFlashColor = isEx ? '#ff3a2a' : '#1a0a0a';
       this.addShake(isEx ? 1.12 : 0.78, isEx ? 40 : 28);
@@ -1844,6 +1855,10 @@ export class BattleEngine {
     this.registerUltiResonance(id);
   }
 
+  private getHeroAccent(id: HeroId): string {
+    return this.heroes.find((h) => h.def.id === id)?.def.accent ?? '#ffd86b';
+  }
+
   private registerUltiResonance(heroId: HeroId): void {
     if (this.resonanceTimer <= 0) {
       this.resonanceChain = [heroId];
@@ -1879,20 +1894,33 @@ export class BattleEngine {
       this.addShake(0.38, 14);
       this.triggerChromatic(0.62, 0.56, 0.14);
 
+      // Duo color blends from the two chaining heroes to avoid "même ulti" feel
+      const duoA = this.getHeroAccent(this.resonanceChain[0]);
+      const duoB = this.getHeroAccent(this.resonanceChain[1]);
       this.effects.push({
         kind: 'dome',
         x: 0.56,
         y: 0.72,
         radius: 560,
-        color: '#f5c762',
-        secondary: '#7ce8ff',
+        color: duoA,
+        secondary: duoB,
         timer: 0,
         duration: 0.78,
       });
+      this.effects.push({
+        kind: 'ground_ring',
+        x: 0.56,
+        y: 0.72,
+        radius: 420,
+        color: duoB,
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.62,
+      });
       const duoDmg = Math.round(avgAtk * 1.6);
       for (const e of targets) {
-        this.damageEnemy(e, duoDmg, true, '#ffe28a', false, 'skill', true, heroId);
-        this.burstParticles(e.x, e.y - 0.18, '#7ce8ff', 10, 'spark');
+        this.damageEnemy(e, duoDmg, true, duoA, false, 'skill', true, heroId);
+        this.burstParticles(e.x, e.y - 0.18, duoB, 10, 'spark');
       }
       for (const h of this.heroes) {
         if (h.alive) this.gainEnergy(h, 10);
@@ -1922,22 +1950,36 @@ export class BattleEngine {
       this.triggerBwImpact(0.68, 0.56, 0.065);
       this.pushDecal('scorch_ex', 0.72, 0.8, 280, 7.5);
 
+      // Cataclysm prismatic — blends all 3 chaining heroes colors
+      const c1 = this.getHeroAccent(this.resonanceChain[0] ?? heroId);
+      const c2 = this.getHeroAccent(this.resonanceChain[1] ?? heroId);
+      const c3 = this.getHeroAccent(this.resonanceChain[2] ?? heroId);
       this.effects.push({
         kind: 'astrolabe',
         x: 0.68,
         y: 0.8,
         radius: 520,
-        color: '#ffd86b',
-        secondary: '#86ecff',
+        color: c1,
+        secondary: c2,
         timer: 0,
         duration: 1.35,
+      });
+      this.effects.push({
+        kind: 'ground_ring',
+        x: 0.68,
+        y: 0.82,
+        radius: 640,
+        color: c2,
+        secondary: '#ffffff',
+        timer: 0,
+        duration: 0.92,
       });
       this.effects.push({
         kind: 'dome',
         x: 0.58,
         y: 0.66,
         radius: 780,
-        color: '#c48eff',
+        color: c3,
         secondary: '#fff2b8',
         timer: 0,
         duration: 0.98,

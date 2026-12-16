@@ -62,15 +62,15 @@ class SpriteCache {
     const img = this.get(src);
     if (!img) return null;
 
-    const scale = Math.min(1, 480 / Math.max(img.naturalWidth, img.naturalHeight));
-    const cw = Math.max(1, Math.round(img.naturalWidth * scale));
-    const ch = Math.max(1, Math.round(img.naturalHeight * scale));
+    // Full-res silhouette to avoid "coupé"/pixelated cut from downscale artifacts
+    const cw = img.naturalWidth;
+    const ch = img.naturalHeight;
     const off = document.createElement('canvas');
     off.width = cw;
     off.height = ch;
     const octx = off.getContext('2d');
     if (!octx) return null;
-
+    octx.imageSmoothingEnabled = false;
     octx.drawImage(img, 0, 0, cw, ch);
     octx.globalCompositeOperation = 'source-in';
     octx.fillStyle = color;
@@ -847,16 +847,16 @@ function drawHeroSprite(
     }
   }
 
-  // Subtle ambient rim highlight offset behind sprite to integrate into arena lighting!
+  // Subtle ambient rim — fixed to same coords to avoid "coupé" double offset ghost
   if (h.alive) {
     const rimCol = realm === 'light' ? '#ffe094' : '#7ed8ff';
     const rimMask = battleImages.getSilhouette(activeSrc, rimCol);
     if (rimMask) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = realm === 'light' ? 0.2 : 0.22;
+      ctx.globalAlpha = realm === 'light' ? 0.14 : 0.16;
       ctx.shadowBlur = 0;
-      ctx.drawImage(rimMask, -anchorOffset - 2 * scale, -drawH - 2 * scale, drawW, drawH);
+      ctx.drawImage(rimMask, -anchorOffset, -drawH, drawW, drawH);
       ctx.restore();
     }
   }
@@ -1089,15 +1089,15 @@ function drawEnemySprite(
   ctx.rotate(e.tilt);
   ctx.scale(e.scaleX, e.scaleY);
 
-  // Subtle rim highlight matching arena light direction
+  // Subtle rim highlight — fixed offset to avoid cut ghost
   if (e.state !== 'dead') {
     const rimCol = e.state === 'charge' ? '#ff6484' : realm === 'light' ? '#ffe094' : '#7ed8ff';
     const rimMask = battleImages.getSilhouette(activeSrc, rimCol);
     if (rimMask) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = e.state === 'charge' ? 0.38 : 0.2;
-      ctx.drawImage(rimMask, -anchorOffset - 2 * scale, -drawH - 2 * scale, drawW, drawH);
+      ctx.globalAlpha = e.state === 'charge' ? 0.28 : 0.14;
+      ctx.drawImage(rimMask, -anchorOffset, -drawH, drawW, drawH);
       ctx.restore();
     }
   }
