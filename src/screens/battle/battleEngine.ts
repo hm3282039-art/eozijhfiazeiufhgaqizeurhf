@@ -1027,20 +1027,32 @@ export class BattleEngine {
         timer: 0,
         duration: 0.88,
       });
-      // Ballon-rose dragon d'épines transperçant (triple en EX)
+      // Ballon-rose dragon d'épines — ronces tranchantes (rift_cut thorn, pas light_arrow)
       const volleyCount = isEx ? 3 : 1;
       for (let v = 0; v < volleyCount; v++) {
         this.effects.push({
-          kind: 'light_arrow',
+          kind: 'rift_cut',
           x: hero.x + 0.08,
-          y: hero.y - 0.12 - v * 0.04,
-          x2: 0.78 + v * 0.06,
-          y2: 0.58 + (v - 1) * 0.08,
-          radius: isEx ? 180 - v * 20 : 170,
+          y: hero.y - 0.14 - v * 0.05,
+          x2: 0.78 + v * 0.07,
+          y2: 0.56 + (v - 1) * 0.09,
+          radius: isEx ? 22 : 18,
           color: v === 0 ? '#3a8cff' : v === 1 ? '#8b6cff' : '#ffb7e5',
           secondary: '#ffffff',
-          timer: v * 0.09,
-          duration: 0.78,
+          timer: v * 0.11,
+          duration: 0.72,
+        });
+        // Seconde épine croisée
+        this.effects.push({
+          kind: 'slash',
+          x: 0.72 + v * 0.04,
+          y: 0.64 + v * 0.06,
+          angle: 0.42 - v * 0.28,
+          radius: isEx ? 160 - v * 20 : 120,
+          color: v === 0 ? '#3a8cff' : '#ffb7e5',
+          secondary: '#ffffff',
+          timer: v * 0.11 + 0.06,
+          duration: 0.44,
         });
       }
       // Rosace explosive au sol (rose des vents)
@@ -1384,14 +1396,14 @@ export class BattleEngine {
         timer: 0,
         duration: 1.22,
       });
-      // 7 faisceaux arc-en-ciel vers chaque allié
+      // 7 faisceaux arc-en-ciel réfractés (rift_cut kaléidoscope, pas light_arrow)
       const rainbow = ['#ff6b9e', '#ff9a52', '#ffd86b', '#7df2c8', '#77e8ff', '#a48fff', '#ffb7e5'];
       for (let i = 0; i < this.heroes.length; i++) {
         const ally = this.heroes[i];
         if (!ally.alive) continue;
         const col = rainbow[i % rainbow.length];
         this.effects.push({
-          kind: 'light_arrow',
+          kind: 'rift_cut',
           x: hero.x + 0.06,
           y: hero.y - 0.22,
           x2: ally.x,
