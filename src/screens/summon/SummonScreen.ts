@@ -14,8 +14,8 @@ import {
   type SummonMultiResult,
 } from '../../data/summonData';
 
-const FEATURED: readonly HeroId[] = ['argus', 'nolan', 'sinbad', 'guts', 'nael'];
-const SPOTLIGHT: HeroId = 'argus';
+const FEATURED: readonly HeroId[] = ['nolan', 'sinbad', 'guts', 'nael', 'kaizer'];
+const SPOTLIGHT: HeroId = 'nolan';
 
 function fmt(value: number): string {
   return Math.round(value).toLocaleString('fr-FR');
@@ -133,10 +133,10 @@ export class SummonScreen implements ScreenController {
     const thumbs = featuredIds.map(id => {
       const h = HERO_MAP[id]; return `<span class="sb-thumb" style="--acc:${h.accent}"><img src="${h.image}" alt="${h.name}" /><em>${h.name}</em></span>`;
     }).join('');
-    const isNew = HERO_MAP['argus'];
+    const isNew = HERO_MAP['nolan'];
     return `
       <button type="button" class="summon-banner is-selected is-premium" data-banner="solaire" style="--h-accent:${isNew.accent};--h-soft:${isNew.accentSoft}">
-        <span class="sb-icon" style="background:radial-gradient(circle at 50% 30%, ${isNew.accent} 0%, #1a0a14 100%)">🩸</span>
+        <span class="sb-icon" style="background:radial-gradient(circle at 50% 30%, ${isNew.accent} 0%, #1a0a14 100%)">🌀</span>
         <span class="sb-copy"><strong>Portail Solaire</strong><small>Unique bannière · Tous les héros · Pity SSR 30 / UR 50</small></span>
         <span class="sb-stock">✦ ${SUMMON_PITY_SSR}/${SUMMON_PITY_UR}</span>
         <i class="sb-notif" aria-hidden="true"></i>
@@ -144,10 +144,10 @@ export class SummonScreen implements ScreenController {
       <div class="summon-rates-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${rates}</div>
       <div class="summon-featured-row" style="display:flex;gap:8px;margin-top:10px">${thumbs}</div>
       <div class="summon-guarantee" style="margin-top:10px">
-        <strong>🩸 NOUVEAUX — ARGUS · NOLAN · SINBAD · GUTS</strong>
-        <span>Taux UP : Argus · Nolan · Sinbad · Guts · Théra · Kaizer · Novaria · Naél — UR garanti sous 50 tirages</span>
+        <strong>🌀 NOUVEAUX — NOLAN · SINBAD · GUTS</strong>
+        <span>Taux UP : Nolan · Sinbad · Guts · Théra · Kaizer · Novaria · Naél — UR garanti sous 50 tirages</span>
       </div>
-      <button type="button" class="summon-details is-premium" data-pool-open>✧ Taux détaillés &amp; liste des 14 héros</button>
+      <button type="button" class="summon-details is-premium" data-pool-open>✧ Taux détaillés &amp; liste des 13 héros</button>
     `;
   }
 
@@ -155,21 +155,20 @@ export class SummonScreen implements ScreenController {
     const save = playerStore.snapshot;
     const pitySSR = save.summonPity;
     const pityUR = (save as any).summonPityUr ?? 0;
-    const argus = HERO_MAP['argus'];
-    const featuredRight = HERO_MAP['kaizer'];
+    const spotlight = HERO_MAP['nolan'];
     return `
-      <div class="summon-cristal-stage is-cathedral is-premium" style="--h-accent:${argus.accent};--h-soft:${argus.accentSoft}">
+      <div class="summon-cristal-stage is-cathedral is-premium" style="--h-accent:${spotlight.accent};--h-soft:${spotlight.accentSoft}">
         <div class="summon-portal-backdrop" aria-hidden="true"></div>
         <div class="summon-beam" aria-hidden="true"></div>
         <div class="summon-crystal-wrap" aria-hidden="true" style="position:relative;z-index:2">
-          <div class="summon-crystal-glow is-big" style="background:radial-gradient(circle, ${argus.accent} 0%, transparent 70%)"></div>
-          <img src="${argus.image}" alt="${argus.name}" class="summon-main-hero" style="position:relative;width:min(58vh,460px);height:min(44vh,380px);object-fit:contain;filter:drop-shadow(0 18px 28px rgba(0,0,0,0.68)) drop-shadow(0 0 24px ${argus.accent});animation:summonHeroIn 500ms var(--ease-luxury) both" draggable="false" />
+          <div class="summon-crystal-glow is-big" style="background:radial-gradient(circle, ${spotlight.accent} 0%, transparent 70%)"></div>
+          <img src="${spotlight.image}" alt="${spotlight.name}" class="summon-main-hero" style="position:relative;width:min(58vh,460px);height:min(44vh,380px);object-fit:contain;filter:drop-shadow(0 18px 28px rgba(0,0,0,0.68)) drop-shadow(0 0 24px ${spotlight.accent});animation:summonHeroIn 500ms var(--ease-luxury) both" draggable="false" />
           <div class="summon-pedestal is-marble">
             <span class="ped-step"></span><span class="ped-step is-mid"></span><span class="ped-step is-top"></span>
           </div>
         </div>
-        <div class="summon-spotlight-mini" style="border-color:${argus.accent}">
-          <small>✦ NOUVEAUTÉ UR</small><strong>${argus.name} · ${argus.title}</strong>
+        <div class="summon-spotlight-mini" style="border-color:${spotlight.accent}">
+          <small>✦ NOUVEAUTÉ UR</small><strong>${spotlight.name} · ${spotlight.title}</strong>
         </div>
         <div class="summon-pity-bar is-premium" title="Garantie : SSR sous ${SUMMON_PITY_SSR}, UR sous ${SUMMON_PITY_UR}">
           <span class="pity-segment is-ssr" style="--p:${Math.min(100, (pitySSR/SUMMON_PITY_SSR)*100)}%"><small>SSR ${pitySSR}/${SUMMON_PITY_SSR}</small><i></i></span>
@@ -184,7 +183,7 @@ export class SummonScreen implements ScreenController {
           <span class="sp-cost"><i>✦</i> 25 Éclats</span><span>Invocation ×10</span><small>−16% · Recommandé</small>
         </button>
       </div>
-      <div class="summon-pity-line is-gold">✦ Garantie SSR sous ${SUMMON_PITY_SSR} · UR sous ${SUMMON_PITY_UR} · Taux UP Argus / Théra / Kaizer</div>
+      <div class="summon-pity-line is-gold">✦ Garantie SSR sous ${SUMMON_PITY_SSR} · UR sous ${SUMMON_PITY_UR} · Taux UP Nolan / Sinbad / Guts</div>
     `;
   }
 
@@ -192,19 +191,19 @@ export class SummonScreen implements ScreenController {
     const shards = playerStore.snapshot.astralShards;
     const pity = playerStore.snapshot.summonPity;
     const pityUr = (playerStore.snapshot as any).summonPityUr ?? 0;
-    const argus = HERO_MAP['argus'];
+    const spotlight = HERO_MAP['nolan'];
     return `
-      <div class="summon-guide-card is-premium" style="--h-accent:${argus.accent}">
-        <div class="sgc-head"><span class="sgc-kicker">Taux augmentés — UR Céleste</span><strong>Argus · Kaizer · Théra</strong></div>
-        <img src="${argus.image}" alt="${argus.name}" style="width:100%;max-height:220px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,0.45))" draggable="false" />
-        <div class="summon-guide-bubble is-dark">“Les ailes noires s’ouvrent — l’Éternel Maléfique marche. SSR garanti avant ${SUMMON_PITY_SSR} tirages.”</div>
+      <div class="summon-guide-card is-premium" style="--h-accent:${spotlight.accent}">
+        <div class="sgc-head"><span class="sgc-kicker">Taux augmentés — UR Céleste</span><strong>Nolan · Sinbad · Guts · Kaizer</strong></div>
+        <img src="${spotlight.image}" alt="${spotlight.name}" style="width:100%;max-height:220px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,0.45))" draggable="false" />
+        <div class="summon-guide-bubble is-dark">“La faille dimensionnelle s’ouvre — le Fendeur Cosmique marche. SSR garanti avant ${SUMMON_PITY_SSR} tirages.”</div>
         <div class="sgc-pity" style="display:flex;gap:8px;justify-content:space-between;width:100%;font-family:'Silkscreen',monospace;font-size:0.60rem"><span>SSR ${pity}/${SUMMON_PITY_SSR}</span><span>UR ${pityUr}/${SUMMON_PITY_UR}</span><span>✦ ${shards}</span></div>
-        <div style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(200,30,74,0.10);border:1px solid rgba(200,30,74,0.24);color:#ffd0d8;font-size:0.68rem;line-height:1.4">
-          <strong style="color:${argus.accent}">Éternel Maléfique : Jugement</strong><br/>Immortel 5s · 6 fauchaisons démoniaques · Exécution
+        <div style="width:100%;padding:8px 10px;border-radius:10px;background:rgba(0,209,255,0.10);border:1px solid rgba(0,209,255,0.24);color:#d0f4ff;font-size:0.68rem;line-height:1.4">
+          <strong style="color:${spotlight.accent}">Fracture Dimensionnelle</strong><br/>Fissure cosmique · 5 entailles + clone · Faille
         </div>
       </div>
-      <button type="button" class="summon-wishlist is-premium" data-wishlist>✧ Voir les 14 héros du portail</button>
-      <div class="summon-hearts-pill" style="margin-top:6px">💜 Argus rejoint la cité</div>
+      <button type="button" class="summon-wishlist is-premium" data-wishlist>✧ Voir les 13 héros du portail</button>
+      <div class="summon-hearts-pill" style="margin-top:6px">💜 Nolan rejoint la cité</div>
     `;
   }
 
@@ -238,7 +237,7 @@ export class SummonScreen implements ScreenController {
       return `<section class="summon-pool-group"><header style="--rar-color:${rarity.color}"><strong>${rarity.short}</strong><span>${rarity.rate}%</span></header><div class="summon-pool-list">${cards}</div></section>`;
     }).join('');
     const save = playerStore.snapshot;
-    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">Portail solaire — 4 UR en vedette</span><h2>Taux et 14 héros</h2></div><button type="button" class="rpg-back-btn" data-pool-close>Fermer</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}. Argus / Nolan / Sinbad / Guts (UR) permanents.</p></section>`;
+    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">Portail solaire — 3 UR en vedette</span><h2>Taux et 13 héros</h2></div><button type="button" class="rpg-back-btn" data-pool-close>Fermer</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}. Nolan / Sinbad / Guts (UR) permanents.</p></section>`;
   }
 
   private performSummon(count: 1 | 10): void {
