@@ -198,7 +198,7 @@ export class HeroesScreen implements ScreenController {
             <button type="button" class="hero-filter is-rift" data-filter="rift">◆ FAILLE</button>
           </div>
           <div class="heroes-roster-list" data-role="roster"></div>
-          <div class="heroes-roster-foot">8 héros · SSR 5 · UR 2 · SR 1 · Astuce : clique l’icône ⚡ pour déployer</div>
+          <div class="heroes-roster-foot" data-role="roster-foot">3 débloqués · <span data-role="roster-locked-count">5 à invoquer</span> · − déploie avec +</div>
         </aside>
 
         <!-- Center Artwork Showcase -->
@@ -962,14 +962,17 @@ export class HeroesScreen implements ScreenController {
     if (!list) return;
     list.innerHTML = '';
 
-    for (const hero of HEROES) {
-      const locked = !playerStore.isHeroUnlocked(hero.id);
+    // Choix utilisateur : cacher les verrouillés côté
+    const unlockedHeroes = HEROES.filter((h) => playerStore.isHeroUnlocked(h.id));
+    const lockedCount = HEROES.length - unlockedHeroes.length;
+
+    for (const hero of unlockedHeroes) {
       const row = document.createElement('div');
       row.className = 'roster-row';
 
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `roster-card realm-${hero.realm}${locked ? ' is-locked' : ''}`;
+      card.className = `roster-card realm-${hero.realm}`;
       card.dataset.heroId = hero.id;
       card.style.setProperty('--h-accent', hero.accent);
       card.innerHTML = `
@@ -978,7 +981,6 @@ export class HeroesScreen implements ScreenController {
           <span class="roster-key">${hero.hotkey}</span>
           <span class="hero-rarity-badge is-xxs" data-rrar="${hero.id}">SR</span>
           <span class="roster-notif is-hidden" data-notif="${hero.id}"></span>
-          <span class="roster-lock${locked ? '' : ' is-hidden'}" data-rlock="${hero.id}">🔒</span>
         </div>
         <div class="roster-meta">
           <div class="roster-name-row">
@@ -986,14 +988,11 @@ export class HeroesScreen implements ScreenController {
             <span class="roster-bench-tag is-hidden" data-rbench="${hero.id}">REPOS</span>
           </div>
           <div class="roster-awk" data-rawk="${hero.id}"></div>
-          <div class="roster-lv" data-lv="${hero.id}">${locked ? '🔒 À INVOQUER' : 'NV. 1 · U.1'}</div>
+          <div class="roster-lv" data-lv="${hero.id}">NV. 1 · U.1</div>
         </div>
       `;
       card.addEventListener('click', () => {
         this.selectHero(hero.id);
-        if (!playerStore.isHeroUnlocked(hero.id)) {
-          this.showHeroToast(`🔒 ${hero.name} est verrouillé — invoque-le dans 🌟 INVOCATION !`);
-        }
       });
 
       const deploy = document.createElement('button');
@@ -1007,6 +1006,19 @@ export class HeroesScreen implements ScreenController {
 
       row.append(card, deploy);
       list.appendChild(row);
+    }
+
+    // Footer discret vers Invocation pour les héros à débloquer
+    if (lockedCount > 0) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'roster-more-btn';
+      more.innerHTML = `✦ ${lockedCount} héros à invoquer → <strong>Invocation</strong>`;
+      more.addEventListener('click', () => {
+        sfx.playClick();
+        this.navigate({ name: 'summon' });
+      });
+      list.appendChild(more);
     }
   }
 
@@ -1097,6 +1109,11 @@ export class HeroesScreen implements ScreenController {
     const activeSquadSet = new Set(playerStore.getActiveSquad());
     const rosterHead = el.querySelector('.heroes-roster-head');
     if (rosterHead) rosterHead.textContent = `ESCOUADE ACTIVE · ${activeSquadSet.size}/${MAX_SQUAD_SIZE}`;
+    const unlockedCount = HEROES.filter((h) => playerStore.isHeroUnlocked(h.id)).length;
+    const footLocked = el.querySelector('[data-role="roster-locked-count"]');
+    if (footLocked) footLocked.textContent = `${HEROES.length - unlockedCount} à invoquer`;
+    const foot = el.querySelector('[data-role="roster-foot"]');
+    if (foot) (foot as HTMLElement).title = `${unlockedCount} débloqués — clique “Invocation” pour les autres`;
 
     // Roster cards (#090 awakening border/stars, #093 skin thumb, #094 rarity badge, #091 active/bench)
     el.querySelectorAll<HTMLButtonElement>('.roster-card').forEach((card) => {

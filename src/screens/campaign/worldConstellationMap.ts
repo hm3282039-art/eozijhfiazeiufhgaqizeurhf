@@ -39,22 +39,27 @@ export function renderWorldConstellationHtml(selectedChapterId: string): string 
     const cleared = chapter.stages.filter((s) => playerStore.isStageCleared(s.id)).length;
     const total = chapter.stages.length;
     const stars = chapter.stages.reduce((s, st) => s + playerStore.getStageStars(st.id), 0);
+    // Aperçu grisé : montre même verrouillé mais assombri + hint déblocage
+    const reqStage = chapter.requiresStageId ? CHAPTERS.flatMap(c=>c.stages).find(s=>s.id===chapter.requiresStageId) : null;
+    const reqLabel = chapter.requiresStageId && reqStage ? `Termine ${reqStage.code} →` : 'Bientôt';
     return `
       <button
         type="button"
         class="world-path-node realm-${chapter.realm}${unlocked ? ' is-open' : ' is-locked'}${selected ? ' is-selected' : ''}"
         data-world-chapter="${chapter.id}"
         style="--wi-accent:${chapter.accent}; left:${pt.xPct}%; top:${pt.y}px"
+        title="${unlocked ? `${chapter.name} — ${cleared}/${total} étapes` : `Verrouillé : ${reqLabel}`}"
       >
         <span class="wpn-halo" aria-hidden="true"></span>
         <span class="wpn-disc" style="background-image:url('${chapter.arenaImage}')">
           <span class="wpn-disc-veil"></span>
-          <span class="wpn-roman">${unlocked ? chapter.roman : '🔒'}</span>
+          ${!unlocked ? '<span class="wpn-lock-veil"></span><span class="wpn-lock-badge">🔒</span>' : ''}
+          <span class="wpn-roman">${chapter.roman}</span>
         </span>
         <span class="wpn-label">
-          <small>CH. ${chapter.roman} · ${chapter.realmLabel.toUpperCase()}</small>
+          <small>CH. ${chapter.roman} · ${chapter.realmLabel.toUpperCase()}${!unlocked ? ' · VERROUILLÉ' : ''}</small>
           <strong>${chapter.name}</strong>
-          <em>${unlocked ? `${cleared}/${total} · ${stars}/${total * 3}★` : 'VERROUILLÉ'}</em>
+          <em>${unlocked ? `${cleared}/${total} · ${stars}/${total * 3}★` : reqLabel}</em>
         </span>
         ${selected ? '<span class="wpn-pulse" aria-hidden="true"></span>' : ''}
       </button>

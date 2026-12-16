@@ -561,26 +561,26 @@ export class CampaignScreen implements ScreenController {
       return;
     }
 
-    // Chemin sinueux (winding path) pour les niveaux — même principe que les chapitres
+    // Chemin ÎLES — lisible : 10 plateaux en ligne brisée, chaque étape = mini-arène avec boss
     const frontierId = ch.stages.find(
       (stage) => playerStore.isStageUnlocked(ch.id, stage.id) && !playerStore.isStageCleared(stage.id),
     )?.id;
 
-    const stepY = 92;
-    const padTop = 24;
-    const stageHeight = ch.stages.length * stepY + padTop + 36;
+    const stepY = 112;
+    const padTop = 28;
+    const stageHeight = ch.stages.length * stepY + padTop + 40;
+    // Positions en zig-zag léger pour effet îles flottantes mais lisible
     const stagePts = ch.stages.map((_, i) => {
-      const t = i * 1.05;
-      const xPct = 50 + Math.sin(t) * 28;
-      const y = padTop + i * stepY + 28;
+      const t = i * 0.95;
+      const xPct = 50 + Math.sin(t) * 22; // moins d'amplitude = plus lisible
+      const y = padTop + i * stepY + 30;
       return { xPct, y };
     });
+    // Ligne brisée (straight segments) = plus lisible qu'une courbe douce
     let d = `M ${stagePts[0].xPct}% ${stagePts[0].y}`;
     for (let i = 1; i < stagePts.length; i++) {
-      const prev = stagePts[i - 1];
       const cur = stagePts[i];
-      const cY = (prev.y + cur.y) / 2;
-      d += ` C ${prev.xPct}% ${cY}, ${cur.xPct}% ${cY}, ${cur.xPct}% ${cur.y}`;
+      d += ` L ${cur.xPct}% ${cur.y}`;
     }
     const stageNodes = ch.stages
       .map((st, index) => {
@@ -590,21 +590,39 @@ export class CampaignScreen implements ScreenController {
         const stageUnlocked = playerStore.isStageUnlocked(ch.id, st.id);
         const selected = st.id === this.selectedStageId;
         const current = st.id === frontierId;
+        // Boss / élite featured pour vignette île
+        const counts = new Map<string, number>();
+        for (const w of st.waves) for (const sp of w.enemies) counts.set(sp.id, (counts.get(sp.id) ?? 0) + 1);
+        let featured: (typeof ENEMY_MAP)[keyof typeof ENEMY_MAP] | null = null;
+        let maxQty = 0;
+        for (const [id, qty] of counts) {
+          const def = ENEMY_MAP[id as keyof typeof ENEMY_MAP];
+          if (!def) continue;
+          if (def.isBoss || qty > maxQty) { featured = def; maxQty = qty; }
+        }
+        const bossImg = featured && (st.isBoss || st.isElite) ? featured.image : '';
         return `
           <button
             type="button"
-            class="stage-path-node${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${!stageUnlocked ? ' is-locked' : ''}${current ? ' is-current' : ''}${selected ? ' is-selected' : ''}"
+            class="stage-path-node isle-node${st.isBoss ? ' is-boss' : ''}${st.isElite ? ' is-elite' : ''}${cleared ? ' is-cleared' : ''}${!stageUnlocked ? ' is-locked' : ''}${current ? ' is-current' : ''}${selected ? ' is-selected' : ''}"
             data-stage-id="${st.id}"
             style="left:${pt.xPct}%; top:${pt.y}px"
             title="${stageUnlocked ? `${st.code} — ${st.name}` : getStageUnlockHint(ch.id, st.id)}"
           >
-            <span class="spn-disc"><span class="spn-num">${!stageUnlocked ? '🔒' : st.isBoss ? '♛' : st.isElite ? '◆' : st.number}</span></span>
-            <span class="spn-label">
+            <span class="isle-halo" aria-hidden="true"></span>
+            <span class="isle-disc" style="background-image:url('${ch.arenaImage}')">
+              <span class="isle-veil"></span>
+              ${!stageUnlocked ? '<span class="isle-lock">🔒</span>' : cleared ? '<span class="isle-check">✓</span>' : ''}
+              ${bossImg ? `<img class="isle-boss" src="${bossImg}" alt="" draggable="false" />` : ''}
+              <span class="isle-num">${st.number}</span>
+            </span>
+            <span class="isle-rock" aria-hidden="true"></span>
+            <span class="isle-plate">
               <small>${st.code}</small>
               <strong>${st.name}</strong>
+              <span class="isle-stars">${cleared ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : (!stageUnlocked ? '🔒' : '☆☆☆')}</span>
             </span>
-            <span class="spn-stars">${cleared ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : ''}</span>
-            ${selected ? '<span class="spn-pulse"></span>' : ''}
+            ${selected ? '<span class="isle-pulse" aria-hidden="true"></span>' : ''}
           </button>
         `;
       })

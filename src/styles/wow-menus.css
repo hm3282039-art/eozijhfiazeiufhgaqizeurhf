@@ -216,66 +216,92 @@
 .star-chest-pill.is-ready{ background: linear-gradient(135deg, rgba(240,193,75,0.18), rgba(240,193,75,0.08)); border-color: rgba(240,193,75,0.32); box-shadow: 0 0 14px rgba(240,193,75,0.22); color:#ffdf76; transform: translateY(-1px); }
 .star-chest-pill.is-claimed{ opacity:0.38; }
 
-/* CONSTELLATION — TIMELINE CARTES LARGE, pas diamants minuscules */
-.constellation-stage{ flex:1; min-height:320px; margin-top:10px; position:relative; overflow:visible; }
+/* CONSTELLATION — ÎLES LISIBLES : 10 plateaux mini-arène + ligne brisée */
+.constellation-stage{ flex:1; min-height:380px; margin-top:10px; position:relative; overflow:visible; }
 .stage-path-viewport{
-  flex:1; min-height: 360px; max-height: 64vh; overflow-y:auto; overflow-x:hidden;
-  padding-right:6px; overscroll-behavior:contain;
+  flex:1; min-height: 420px; max-height: 66vh; overflow-y:auto; overflow-x:hidden;
+  padding-right:6px; overscroll-behavior:contain; scrollbar-width:thin;
 }
-.stage-path-track{ position:relative; width:100%; min-height:100%; padding: 10px 0 24px; display:flex; flex-direction:column; gap:12px; }
-.stage-path-svg{ display:none !important; } /* on remplace le SVG fil par une timeline cartes — plus lisible */
+.stage-path-track{ position:relative; width:100%; min-height:100%; padding: 12px 0 32px; }
+.stage-path-svg{
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;
+  display:block !important;
+}
+.stage-path-glow{ fill:none; stroke: rgba(12,10,24,0.92); stroke-width:14; stroke-linecap:round; stroke-linejoin:round; opacity:0.92; }
+.stage-path-line{ fill:none; stroke: #ffdf76; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; filter: drop-shadow(0 0 8px rgba(240,193,75,0.42)); }
+.stage-path-dash{ fill:none; stroke: rgba(255,255,255,0.9); stroke-width:2; stroke-linecap:round; stroke-dasharray: 10 12; opacity:0.92; }
 
-/* NŒUDS — CARTES HORIZONTALES 100% width, ultra lisibles */
-.stage-path-node{
-  position:relative !important; left:auto !important; top:auto !important; transform:none !important;
-  width:100%; min-height:84px; display:grid !important; grid-template-columns: 72px 1fr auto; align-items:center; gap:14px;
-  padding:12px 14px; border-radius:16px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)), #0f1430;
-  border:1.5px solid rgba(255,255,255,0.06); cursor:pointer; text-align:left;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
-  transition: all 180ms var(--e);
+/* NŒUDS ÎLES — 10 plateaux flottants ultra lisibles */
+.stage-path-node.isle-node{
+  position:absolute !important; left:var(--x) !important; top:var(--y) !important; transform: translate(-50%, -50%) !important;
+  width:168px; display:flex !important; flex-direction:column; align-items:center; gap:0;
+  padding:0; background: transparent !important; border:0 !important; box-shadow:none !important;
+  cursor:pointer; z-index:2; transition: all 180ms var(--e);
+  /* on utilise left/top inline déjà en %/px, pas besoin de vars mais on garde */
 }
-.stage-path-node:hover{ transform: translateX(4px) !important; border-color: rgba(240,193,75,0.22) !important; background: #131a3a !important; }
-.stage-path-node.is-selected{
-  border-color: #ffdf76 !important; border-left:4px solid #ffdf76 !important;
-  background: linear-gradient(90deg, rgba(240,193,75,0.10), #131a3a) !important;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.32), 0 0 18px rgba(240,193,75,0.12) !important;
-  transform: translateX(6px) !important;
+.stage-path-node.isle-node:hover{ transform: translate(-50%, -50%) scale(1.04) !important; z-index:5; }
+.stage-path-node.isle-node.is-selected{ transform: translate(-50%, -50%) scale(1.08) !important; z-index:6; }
+.stage-path-node.isle-node.is-locked{ opacity:0.92; }
+.stage-path-node.isle-node.is-locked .isle-disc{ filter: saturate(0.45) brightness(0.72); }
+.isle-halo{
+  position:absolute; top:-10px; width:132px; height:132px; border-radius:50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--screen-accent) 18%, transparent) 0%, transparent 68%);
+  pointer-events:none; transition: transform 220ms var(--e);
 }
-.stage-path-node.is-cleared{ border-color: rgba(34,211,160,0.22) !important; }
-.stage-path-node.is-cleared.is-selected{ border-color: #22d3a0 !important; }
-.stage-path-node.is-locked{ opacity:0.58; }
-.stage-path-node.is-boss{ background: linear-gradient(90deg, rgba(255,92,122,0.06), #1a0f2a) !important; border-color: rgba(255,92,122,0.18) !important; }
-.stage-path-node.is-boss.is-selected{ border-color:#ff5a7a !important; }
-
-.stage-path-node .spn-disc{
-  width:62px !important; height:62px !important; border-radius:14px !important; transform:none !important;
-  display:grid; place-items:center; flex-shrink:0;
-  background: #0a0f1a !important; border:2px solid rgba(255,255,255,0.10) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06) !important;
-  font-family:'Cinzel',serif; font-weight:900; font-size:1.05rem; color:#fff8ea;
-  transition: all 160ms var(--e);
+.isle-node:hover .isle-halo{ transform: scale(1.12); }
+.isle-node.is-selected .isle-halo{ background: radial-gradient(circle, color-mix(in srgb, var(--screen-accent) 26%, transparent) 0%, transparent 68%);}
+.isle-disc{
+  position:relative; width:126px; height:78px; border-radius:50%;
+  background-size:cover; background-position:center;
+  border:2.5px solid var(--screen-accent, #ffdf76);
+  box-shadow: 0 10px 22px rgba(0,0,0,0.42), inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 -8px 16px rgba(0,0,0,0.28);
+  overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;
 }
-.stage-path-node.is-selected .spn-disc{ background: #ffdf76 !important; border-color:#ffdf76 !important; color:#121322 !important; box-shadow: 0 0 14px rgba(240,193,75,0.42) !important; }
-.stage-path-node.is-boss .spn-disc{ background: linear-gradient(135deg, #2a0f1a, #1a0f2a) !important; border-color:#ff5a7a !important; color:#ff8fa0 !important; width:68px !important; height:68px !important; }
-.stage-path-node.is-locked .spn-disc{ background: rgba(255,255,255,0.06) !important; color:rgba(255,255,255,0.42) !important; }
-.stage-path-node .spn-num{ transform:none !important; font-size:1.05rem; text-shadow:none; }
-.stage-path-node .spn-label{
-  display:flex; flex-direction:column; align-items:flex-start; gap:3px;
-  padding:0 !important; background:none !important; border:none !important; box-shadow:none !important;
-  white-space:normal; min-width:0;
+.isle-node.is-boss .isle-disc{ width:138px; height:86px; border-color: #ff5a7a; box-shadow: 0 12px 28px rgba(0,0,0,0.48), 0 0 18px rgba(255,90,122,0.18); }
+.isle-node.is-selected .isle-disc{ border-color: #fff8ea; box-shadow: 0 0 0 3px rgba(255,223,118,0.22), 0 14px 32px rgba(0,0,0,0.52); }
+.isle-veil{ position:absolute; inset:0; background: linear-gradient(180deg, transparent 28%, rgba(7,10,20,0.38) 68%, rgba(7,10,20,0.52) 100%); }
+.isle-lock, .isle-check{
+  position:absolute; top:50%; left:50%; transform: translate(-50%, -50%);
+  width:32px; height:32px; border-radius:50%; display:grid; place-items:center;
+  font-size:0.92rem; font-weight:900; z-index:3; box-shadow: 0 4px 12px rgba(0,0,0,0.32);
 }
-.stage-path-node .spn-label small{ font-family:'Cinzel',serif; font-weight:800; font-size:0.60rem !important; letter-spacing:0.10em !important; color: var(--screen-accent) !important; }
-.stage-path-node.is-boss .spn-label small{ color:#ff5a7a !important; }
-.stage-path-node .spn-label strong{ font-family:'Cinzel',serif; font-weight:900; font-size:0.96rem !important; color:#fff8ea !important; line-height:1.2; }
-.stage-path-node .spn-stars{ font-size:0.82rem; color:#ffdf76; letter-spacing:1px; }
-.stage-path-node.is-locked .spn-stars{ color: rgba(255,255,255,0.28); }
-.spn-pulse{ display:none !important; }
-
-/* Badge à droite : étoiles ou cadenas */
-.stage-path-node::after{
-  content:""; grid-column:3;
+.isle-lock{ background: #121322; border:2px solid rgba(255,255,255,0.18); color:#fff8ea; }
+.isle-check{ background: #22d3a0; border:2px solid #fff8ea; color:#fff; }
+.isle-boss{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:50% 35%;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.62)); pointer-events:none; transform: scale(1.08);
 }
+.isle-num{
+  position:absolute; bottom:4px; left:50%; transform: translateX(-50%);
+  padding:2px 8px; border-radius:999px; background: #121322; border:1.5px solid var(--screen-accent, #ffdf76);
+  font-family:'Cinzel',serif; font-weight:900; font-size:0.68rem; color:#ffdf76; line-height:1; z-index:3;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.32);
+}
+.isle-node.is-selected .isle-num{ background: #ffdf76; color:#121322; border-color:#fff8ea; }
+.isle-rock{
+  width:92px; height:16px; margin-top:-6px; clip-path: polygon(0 0, 100% 0, 86% 85%, 50% 100%, 14% 85%);
+  background: linear-gradient(180deg, #2a2540, #121322); border:1px solid rgba(255,255,255,0.06); opacity:0.96; z-index:1;
+}
+.isle-node.is-boss .isle-rock{ width:102px; background: linear-gradient(180deg, #3a1a2e, #121322); }
+.isle-plate{
+  margin-top:8px; min-width:148px; max-width:172px; padding:8px 10px 7px; border-radius:12px;
+  background: #fff8ea; border:1.5px solid rgba(18,19,34,0.08); box-shadow: 0 8px 18px rgba(0,0,0,0.22), 0 1px 0 rgba(255,255,255,0.4) inset;
+  display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center;
+}
+.isle-plate small{ font-family:'Cinzel',serif; font-weight:800; font-size:0.56rem; letter-spacing:0.08em; color: var(--screen-accent, #b88a14); }
+.isle-node.is-boss .isle-plate small{ color:#ff5a7a; }
+.isle-plate strong{ font-family:'Cinzel',serif; font-weight:900; font-size:0.78rem; color:#121322; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+.isle-stars{ font-size:0.74rem; letter-spacing:1px; color:#b88a14; line-height:1; margin-top:2px; }
+.isle-node.is-locked .isle-stars{ color: rgba(18,19,34,0.32); }
+.isle-node.is-cleared .isle-stars{ color:#b88a14; }
+.isle-pulse{
+  position:absolute; inset:0; border-radius:50%; border:2px solid var(--screen-accent, #ffdf76); opacity:0.72;
+  animation: islePulse 1.8s ease-out infinite; pointer-events:none;
+}
+@keyframes islePulse{ 0%{ transform: scale(0.98); opacity:0.72 } 100%{ transform: scale(1.28); opacity:0 } }
+/* compat anciens spn- (au cas où) */
+.spn-disc, .spn-label, .spn-stars, .spn-num, .spn-pulse{ display:none; }
+.stage-path-node:not(.isle-node) .spn-disc{ display:grid; }
 
 /* VERROUILLÉ OVERLAY */
 .constellation-locked{
@@ -749,8 +775,32 @@
 .summon-right{ animation-delay: 100ms; }
 @keyframes novaIn{ from{ opacity:0; transform: translateY(14px); } to{ opacity:1; transform: translateY(0); } }
 
+/* ROSTER — bouton vers Invocation quand masqués */
+.roster-more-btn{
+  width:100%; margin-top:10px; padding:10px 12px; border-radius:12px;
+  background: rgba(255,255,255,0.06); border:1.5px dashed rgba(240,193,75,0.22);
+  font-family:'Cinzel',serif; font-weight:800; font-size:0.66rem; letter-spacing:0.06em; color: rgba(255,248,234,0.72);
+  cursor:pointer; transition: all 160ms var(--e); text-align:center;
+}
+.roster-more-btn strong{ color:#ffdf76; }
+.roster-more-btn:hover{ background: rgba(240,193,75,0.10); border-color: rgba(240,193,75,0.32); color:#fff8ea; transform: translateY(-1px); }
+
+/* MONDE — aperçu verrouillé grisé */
+.wpn-disc{ position:relative; overflow:hidden; }
+.wpn-lock-veil{ position:absolute; inset:0; background: rgba(7,10,20,0.58); backdrop-filter: saturate(0.6) brightness(0.72); }
+.wpn-lock-badge{
+  position:absolute; top:50%; left:50%; transform: translate(-50%, -50%);
+  width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+  background: #121322; border:2px solid rgba(255,255,255,0.18); font-size:0.82rem; z-index:2;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.32);
+}
+.world-path-node.is-locked .wpn-label em{ color: rgba(255,223,118,0.72); font-weight:800; }
+.world-path-node.is-locked .wpn-halo{ opacity:0.42; }
+
 @media (max-width: 640px){
   .campaign-layout{ padding: 6px 12px 14px !important; }
+  .isle-plate{ min-width:132px; max-width:150px; }
+  .stage-path-node.isle-node{ width:148px; }
   .cwp-copy strong{ font-size:1.18rem !important; }
   .map-ch-title{ font-size:1.42rem !important; }
   .dossier-meta-grid{ grid-template-columns: 1fr !important; }
