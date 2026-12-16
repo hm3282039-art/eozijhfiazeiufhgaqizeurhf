@@ -14,7 +14,7 @@ import {
   type SummonMultiResult,
 } from '../../data/summonData';
 
-const FEATURED: readonly HeroId[] = ['argus', 'nael', 'kaizer'];
+const FEATURED: readonly HeroId[] = ['argus', 'nolan', 'sinbad', 'guts', 'nael'];
 const SPOTLIGHT: HeroId = 'argus';
 
 function fmt(value: number): string {
@@ -144,10 +144,10 @@ export class SummonScreen implements ScreenController {
       <div class="summon-rates-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${rates}</div>
       <div class="summon-featured-row" style="display:flex;gap:8px;margin-top:10px">${thumbs}</div>
       <div class="summon-guarantee" style="margin-top:10px">
-        <strong>🩸 NOUVEAU — ARGUS · ANGE DÉCHU</strong>
-        <span>Taux UP : Argus · Théra · Kaizer · Novaria · Naél — UR garanti sous 50 tirages</span>
+        <strong>🩸 NOUVEAUX — ARGUS · NOLAN · SINBAD · GUTS</strong>
+        <span>Taux UP : Argus · Nolan · Sinbad · Guts · Théra · Kaizer · Novaria · Naél — UR garanti sous 50 tirages</span>
       </div>
-      <button type="button" class="summon-details is-premium" data-pool-open>✧ Taux détaillés &amp; liste des 11 héros</button>
+      <button type="button" class="summon-details is-premium" data-pool-open>✧ Taux détaillés &amp; liste des 14 héros</button>
     `;
   }
 
@@ -203,7 +203,7 @@ export class SummonScreen implements ScreenController {
           <strong style="color:${argus.accent}">Éternel Maléfique : Jugement</strong><br/>Immortel 5s · 6 fauchaisons démoniaques · Exécution
         </div>
       </div>
-      <button type="button" class="summon-wishlist is-premium" data-wishlist>✧ Voir les 11 héros du portail</button>
+      <button type="button" class="summon-wishlist is-premium" data-wishlist>✧ Voir les 14 héros du portail</button>
       <div class="summon-hearts-pill" style="margin-top:6px">💜 Argus rejoint la cité</div>
     `;
   }
@@ -238,7 +238,7 @@ export class SummonScreen implements ScreenController {
       return `<section class="summon-pool-group"><header style="--rar-color:${rarity.color}"><strong>${rarity.short}</strong><span>${rarity.rate}%</span></header><div class="summon-pool-list">${cards}</div></section>`;
     }).join('');
     const save = playerStore.snapshot;
-    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">Portail solaire — Argus UR en vedette</span><h2>Taux et 11 héros</h2></div><button type="button" class="rpg-back-btn" data-pool-close>Fermer</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}. Argus (UR · Ange Déchu) est permanent.</p></section>`;
+    return `<section class="summon-pool-panel"><header><div><span class="summon-kicker">Portail solaire — 4 UR en vedette</span><h2>Taux et 14 héros</h2></div><button type="button" class="rpg-back-btn" data-pool-close>Fermer</button></header><div class="summon-pool-grid">${groups}</div><p class="summon-pool-note">Pity : SSR ${save.summonPity}/${SUMMON_PITY_SSR} · UR ${save.summonPityUr}/${SUMMON_PITY_UR}. Argus / Nolan / Sinbad / Guts (UR) permanents.</p></section>`;
   }
 
   private performSummon(count: 1 | 10): void {

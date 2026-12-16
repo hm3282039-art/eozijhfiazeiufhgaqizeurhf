@@ -162,6 +162,27 @@ export const SECONDARY_SKILLS: Record<HeroId, SecondarySkillMeta> = {
     everyHits: 4,
     summary: '220% ATK + Saignement + Exécution',
   },
+  nolan: {
+    heroId: 'nolan',
+    name: 'FAILLE COSMIQUE',
+    color: '#00d1ff',
+    everyHits: 4,
+    summary: '200% ATK + Faille + Clone 35%',
+  },
+  sinbad: {
+    heroId: 'sinbad',
+    name: 'FOUDRE BAAL',
+    color: '#2aa8ff',
+    everyHits: 4,
+    summary: '210% ATK + Foudre + Étourdi',
+  },
+  guts: {
+    heroId: 'guts',
+    name: 'DRAGON SLAYER',
+    color: '#e02020',
+    everyHits: 4,
+    summary: '260% ATK + Saignement + Brise-DEF',
+  },
 };
 
 /** Arena anchor slots ordered [back-left, back-right, mid, front-left, front-right] (#016). */

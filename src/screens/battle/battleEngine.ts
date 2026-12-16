@@ -179,6 +179,9 @@ export class BattleEngine {
     kaizer: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     novaria: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
     argus: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    nolan: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    sinbad: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
+    guts: { damage: 0, healing: 0, taken: 0, crits: 0, ultis: 0 },
   };
 
   // Split-Sun Team Resonance (chain 2 or 3 distinct Ultimates!)
@@ -1824,6 +1827,131 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.16, '#7aff64', isEx ? 36 : 22, 'feather');
       this.burstParticles(0.72, 0.60, '#c81e4a', isEx ? 40 : 24, 'shard');
       this.burstParticles(0.72, 0.60, '#7aff64', isEx ? 32 : 18, 'spark');
+    } else if (id === 'nolan') {
+      // NOLAN — FENDEUR COSMIQUE : FISSURE DIMENSIONNELLE — MLBB cosmic rift scythe
+      hero.phaseDuration = isEx ? 1.32 : 1.08;
+      this.cameraZoom = isEx ? 1.32 : 1.18;
+      this.skyDarken = isEx ? 0.58 : 0.42;
+      this.screenFlash = isEx ? 0.88 : 0.62;
+      this.screenFlashColor = isEx ? '#8af4ff' : '#00d1ff';
+      this.addShake(isEx ? 0.92 : 0.62, isEx ? 32 : 20);
+      this.hitStopTimer = isEx ? 0.13 : 0.085;
+      this.triggerChromatic(hero.x + 0.06, hero.y - 0.14, isEx ? 0.32 : 0.20);
+      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.14, 0.10);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.12);
+      sfx.playUltiRiftSlash(0.24);
+      if (isEx) sfx.playUltiRiftSlash(0.36);
+      this.effects.push({ kind: 'aurora', x: hero.x + 0.05, y: hero.y - 0.18, radius: isEx ? 340 : 260, color: '#0a2a4a', secondary: '#00d1ff', timer: 0, duration: 1.18 });
+      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.05, y: hero.y, radius: isEx ? 520 : 400, color: '#00d1ff', secondary: '#ff4ecd', timer: 0, duration: 1.0 });
+      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.52, radius: isEx ? 380 : 300, color: '#1a0a3a', secondary: '#00d1ff', timer: 0.22, duration: 1.05 });
+      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.58, radius: isEx ? 620 : 480, color: '#00d1ff', secondary: '#ff4ecd', timer: 0.34, duration: 0.82 });
+      for (let k = 0; k < 5; k++) {
+        this.effects.push({ kind: 'rift_cut', x: 0.52 + Math.cos(k * 0.85) * 0.09, y: 0.58 + Math.sin(k * 0.85) * 0.07, x2: 0.74 + k * 0.03, y2: 0.60, radius: isEx ? 20 : 16, color: k % 2 === 0 ? '#00d1ff' : '#ff4ecd', secondary: '#ffffff', timer: 0.08 + k * 0.08, duration: 0.52 });
+        this.pushHeroAfterimage(hero, 0.90 - k * 0.08);
+      }
+      this.pushDecal('slash_void', 0.72, 0.82, isEx ? 260 : 200, 7.5);
+      hero.x = 0.68; hero.y = 0.74;
+      const nDmg = Math.round(hero.atk * atkMult * (isEx ? 3.9 : 3.15) * exMult);
+      const cloneTick = Math.max(16, Math.round(hero.atk * 0.42 * (isEx ? 1.5 : 1)));
+      for (const e of aliveEnemies) {
+        const isLow = e.hp / e.maxHp < 0.30;
+        this.damageEnemy(e, isLow ? Math.round(nDmg * 1.28) : nDmg, true, isLow ? '#ff4ecd' : '#00d1ff', false, isEx ? 'ex' : 'crit', true, 'nolan');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 7 : 5);
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 9 : 6, cloneTick);
+          if (isLow) this.spawnPopup(e.x, e.y - 0.40, 'FISSURE !', '#00d1ff', 18, true, true, 'COSMOS', 'ex');
+        }
+      }
+      const nolanShield = Math.round(hero.maxHp * (isEx ? 0.28 : 0.18) * exMult);
+      hero.shield = Math.min(Math.round(hero.maxHp * 1.5), hero.shield + nolanShield);
+      hero.atkBuffTimer = Math.max(hero.atkBuffTimer, isEx ? 7 : 5);
+      hero.atkBuffMult = Math.max(hero.atkBuffMult, isEx ? 1.42 : 1.28);
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#00d1ff', isEx ? 44 : 26, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#ff4ecd', isEx ? 32 : 18, 'shard');
+    } else if (id === 'sinbad') {
+      // SINBAD — ROI DES SEPT MERS : COLÈRE DE BAAL — Djinn Equip lightning king
+      hero.phaseDuration = isEx ? 1.38 : 1.14;
+      this.cameraZoom = isEx ? 1.30 : 1.18;
+      this.skyDarken = isEx ? 0.62 : 0.45;
+      this.screenFlash = isEx ? 0.92 : 0.66;
+      this.screenFlashColor = isEx ? '#ffd86b' : '#2aa8ff';
+      this.addShake(isEx ? 1.02 : 0.68, isEx ? 34 : 22);
+      this.hitStopTimer = isEx ? 0.14 : 0.09;
+      this.triggerChromatic(hero.x + 0.06, hero.y - 0.16, isEx ? 0.30 : 0.19);
+      if (isEx) this.triggerBwImpact(hero.x + 0.08, hero.y - 0.16, 0.11);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.13);
+      sfx.playUltiRiftSlash(0.25);
+      if (isEx) sfx.playUltiRiftSlash(0.37);
+      this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.20, radius: isEx ? 360 : 280, color: '#1a1a4a', secondary: '#ffd86b', timer: 0, duration: 1.20 });
+      this.effects.push({ kind: 'ground_ring', x: 0.58, y: 0.82, radius: isEx ? 680 : 520, color: '#2aa8ff', secondary: '#ffd86b', timer: 0, duration: 1.02 });
+      this.effects.push({ kind: 'pillar', x: 0.72, y: 0.18, radius: isEx ? 22 : 16, color: '#ffd86b', secondary: '#2aa8ff', timer: 0.08, duration: 0.62 });
+      this.effects.push({ kind: 'pillar', x: 0.64, y: 0.22, radius: isEx ? 18 : 12, color: '#2aa8ff', secondary: '#ffd86b', timer: 0.14, duration: 0.58 });
+      this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.54, radius: isEx ? 420 : 320, color: '#0a0a3a', secondary: '#ffd86b', timer: 0.28, duration: 1.00 });
+      this.effects.push({ kind: 'boss_burst', x: 0.68, y: 0.54, radius: isEx ? 620 : 480, color: '#2aa8ff', secondary: '#ffd86b', timer: 0.32, duration: 0.88 });
+      for (let k = 0; k < 4; k++) {
+        this.effects.push({ kind: 'light_arrow', x: 0.62 + k * 0.06, y: 0.14, x2: 0.62 + k * 0.06, y2: 0.58, radius: isEx ? 18 : 13, color: '#ffd86b', secondary: '#ffffff', timer: 0.10 + k * 0.07, duration: 0.44 });
+      }
+      this.pushDecal('scorch_ex', 0.68, 0.82, isEx ? 270 : 210, 7.8);
+      const sDmg = Math.round(hero.atk * atkMult * (isEx ? 3.95 : 3.20) * exMult);
+      for (const e of aliveEnemies) {
+        this.damageEnemy(e, sDmg, true, '#ffd86b', false, isEx ? 'ex' : 'crit', true, 'sinbad');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'stun', e.def.isBoss ? (isEx ? 2.2 : 1.6) : (isEx ? 3.6 : 2.6));
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 7 : 5);
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 8 : 5, Math.round(hero.atk * 0.34));
+        }
+      }
+      // Buff foudre équipe
+      for (const ally of this.heroes) if (ally.alive) { ally.atkBuffTimer = Math.max(ally.atkBuffTimer, isEx ? 7 : 5); ally.atkBuffMult = Math.max(ally.atkBuffMult, isEx ? 1.35 : 1.22); }
+      this.burstParticles(0.68, 0.54, '#ffd86b', isEx ? 48 : 28, 'spark');
+      this.burstParticles(0.68, 0.54, '#2aa8ff', isEx ? 36 : 20, 'shard');
+    } else if (id === 'guts') {
+      // GUTS — ÉPÉISTE NOIR : DRAGON SLAYER — Berserk Berserker armor
+      hero.phaseDuration = isEx ? 1.45 : 1.18;
+      this.cameraZoom = isEx ? 1.36 : 1.24;
+      this.skyDarken = isEx ? 0.70 : 0.52;
+      this.screenFlash = isEx ? 0.92 : 0.68;
+      this.screenFlashColor = isEx ? '#ff3a2a' : '#1a0a0a';
+      this.addShake(isEx ? 1.12 : 0.78, isEx ? 40 : 28);
+      this.hitStopTimer = isEx ? 0.16 : 0.11;
+      this.triggerChromatic(hero.x, hero.y - 0.14, isEx ? 0.36 : 0.24);
+      if (isEx) this.triggerBwImpact(hero.x, hero.y - 0.12, 0.13);
+      sfx.playUltiRiftSlash(0);
+      sfx.playUltiRiftSlash(0.11);
+      sfx.playUltiRiftSlash(0.22);
+      if (isEx) sfx.playUltiRiftSlash(0.33);
+      this.effects.push({ kind: 'cracks', x: hero.x + 0.04, y: hero.y + 0.02, radius: isEx ? 340 : 260, color: '#1a0a0a', secondary: '#e02020', timer: 0, duration: 1.10 });
+      this.effects.push({ kind: 'ground_ring', x: hero.x + 0.04, y: hero.y, radius: isEx ? 560 : 420, color: '#e02020', secondary: '#ff6b30', timer: 0, duration: 1.02 });
+      this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.16, radius: isEx ? 320 : 240, color: '#1a0a0a', secondary: '#ff3a2a', timer: 0, duration: 1.15 });
+      for (let k = 0; k < 3; k++) {
+        this.effects.push({ kind: 'slash', x: 0.56 + k * 0.06, y: 0.58 + k * 0.04, angle: -0.6 + k * 0.38, radius: isEx ? 520 - k * 22 : 420 - k * 18, color: k === 1 ? '#ff6b30' : '#e02020', secondary: '#ffffff', timer: 0.08 + k * 0.10, duration: 0.52 });
+      }
+      this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.60, radius: isEx ? 640 : 520, color: '#e02020', secondary: '#ff6b30', timer: 0.38, duration: 0.72 });
+      this.pushHeroAfterimage(hero, 0.92);
+      this.pushHeroAfterimage(hero, 0.82);
+      this.pushDecal('scorch_ex', hero.x + 0.04, hero.y, isEx ? 270 : 210, 7.6);
+      hero.x = 0.66; hero.y = 0.76;
+      const gDmg = Math.round(hero.atk * atkMult * (isEx ? 4.20 : 3.40) * exMult);
+      const bleedG = Math.max(20, Math.round(hero.atk * 0.52 * (isEx ? 1.6 : 1)));
+      for (const e of aliveEnemies) {
+        const low = e.hp / e.maxHp < 0.25;
+        this.damageEnemy(e, low ? Math.round(gDmg * 1.42) : gDmg, true, low ? '#ff3a2a' : '#e02020', false, isEx ? 'ex' : 'crit', true, 'guts');
+        if (e.state !== 'dead') {
+          applyOrRefreshStatus(e.statuses, 'bleed', isEx ? 11 : 8, bleedG);
+          applyOrRefreshStatus(e.statuses, 'rift', isEx ? 7 : 5);
+          if (low) this.spawnPopup(e.x, e.y - 0.42, 'BRAND !', '#e02020', 20, true, true, 'ÉXÉCUTION', 'ex');
+        }
+      }
+      const gutsShield = Math.round(hero.maxHp * (isEx ? 0.36 : 0.25) * exMult);
+      hero.shield = Math.min(Math.round(hero.maxHp * 1.5), hero.shield + gutsShield);
+      hero.atkBuffTimer = Math.max(hero.atkBuffTimer, isEx ? 8 : 6);
+      hero.atkBuffMult = Math.max(hero.atkBuffMult, isEx ? 1.48 : 1.35);
+      this.spawnPopup(hero.x, hero.y - 0.26, `+${gutsShield}`, '#e02020', 18, true, false, 'BERSERK 6s', 'shield');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#e02020', isEx ? 52 : 32, 'spark');
+      this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#ff6b30', isEx ? 36 : 20, 'feather');
+      this.burstParticles(0.72, 0.60, '#1a0a0a', isEx ? 30 : 18, 'shard');
     }
 
     // Trigger Split-Sun Team Resonance chain window (2 = Duo, 3 = Cataclysm!)
@@ -3099,6 +3227,71 @@ export class BattleEngine {
           applyOrRefreshStatus(target.statuses, 'blind', 3.5);
         }
         this.burstParticles(target.x, target.y - 0.14, '#a48fff', 10, 'spark');
+        return;
+      }
+
+      if (h.def.id === 'lyra') {
+        const dmg = Math.round(h.atk * buff * variance * 1.4 * (isCrit ? 1.75 : 1));
+        this.effects.push({ kind: 'slash', x: target.x - 0.02, y: target.y - 0.14, angle: 0.32, radius: 85, color: '#ffb7e5', secondary: '#ffffff', timer: 0, duration: 0.32 });
+        this.effects.push({ kind: 'ground_ring', x: target.x, y: target.y, radius: 140, color: '#ffb7e5', secondary: '#7ce8ff', timer: 0, duration: 0.36 });
+        this.damageEnemy(target, dmg, isCrit, '#ffc9f0', isCrit, isCrit ? 'crit' : 'skill', true, 'lyra');
+        if (h.statuses.length > 0) h.statuses.shift();
+        const sh = Math.round(h.maxHp * 0.12);
+        h.shield = Math.min(Math.round(h.maxHp * 1.4), h.shield + sh);
+        this.spawnPopup(h.x, h.y - 0.24, `+${sh}`, '#ffb7e5', 15, true, false, 'PRISME', 'shield');
+        return;
+      }
+
+      if (h.def.id === 'kaizer') {
+        const dmg = Math.round(h.atk * buff * variance * 2.1 * (isCrit ? 1.75 : 1));
+        this.effects.push({ kind: 'slash', x: target.x - 0.03, y: target.y - 0.16, angle: -0.38, radius: 110, color: '#3a8cff', secondary: '#ffb7e5', timer: 0, duration: 0.38 });
+        this.effects.push({ kind: 'ground_ring', x: target.x, y: target.y, radius: 155, color: '#3a8cff', secondary: '#ffffff', timer: 0, duration: 0.38 });
+        this.damageEnemy(target, dmg, isCrit, '#77b8ff', isCrit, isCrit ? 'crit' : 'skill', true, 'kaizer');
+        if (target.state !== 'dead') applyOrRefreshStatus(target.statuses, 'bleed', 5, Math.max(12, Math.round(h.atk * 0.30)));
+        return;
+      }
+
+      if (h.def.id === 'argus') {
+        const dmg = Math.round(h.atk * buff * variance * 2.2 * (isCrit ? 1.75 : 1));
+        const low = target.hp / target.maxHp < 0.28;
+        this.effects.push({ kind: 'slash', x: target.x - 0.04, y: target.y - 0.16, angle: -0.55, radius: 105, color: '#c81e4a', secondary: '#7aff64', timer: 0, duration: 0.34 });
+        this.damageEnemy(target, low ? Math.round(dmg * 1.25) : dmg, isCrit, '#ff3a5a', isCrit, isCrit ? 'crit' : 'skill', true, 'argus');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'bleed', 5, Math.max(14, Math.round(h.atk * 0.36)));
+          if (low) this.spawnPopup(target.x, target.y - 0.36, 'ÉXÉCUTION !', '#c81e4a', 16, true, true, 'FENDOIR', 'ex');
+        }
+        return;
+      }
+
+      if (h.def.id === 'nolan') {
+        const dmg = Math.round(h.atk * buff * variance * 2.0 * (isCrit ? 1.75 : 1));
+        this.effects.push({ kind: 'rift_cut', x: h.x + 0.06, y: h.y - 0.14, x2: target.x, y2: target.y - 0.14, radius: 16, color: '#00d1ff', secondary: '#ff4ecd', timer: 0, duration: 0.36 });
+        this.effects.push({ kind: 'ground_ring', x: target.x, y: target.y, radius: 145, color: '#00d1ff', secondary: '#ffffff', timer: 0, duration: 0.34 });
+        this.damageEnemy(target, dmg, isCrit, '#7ce8ff', isCrit, isCrit ? 'crit' : 'skill', true, 'nolan');
+        if (target.state !== 'dead') applyOrRefreshStatus(target.statuses, 'rift', 5);
+        this.pushHeroAfterimage(h, 0.72);
+        return;
+      }
+
+      if (h.def.id === 'sinbad') {
+        const dmg = Math.round(h.atk * buff * variance * 2.1 * (isCrit ? 1.75 : 1));
+        this.effects.push({ kind: 'light_arrow', x: h.x + 0.06, y: h.y - 0.18, x2: target.x, y2: target.y - 0.14, radius: 14, color: '#ffd86b', secondary: '#2aa8ff', timer: 0, duration: 0.36 });
+        this.effects.push({ kind: 'boss_burst', x: target.x, y: target.y - 0.12, radius: 140, color: '#2aa8ff', secondary: '#ffd86b', timer: 0, duration: 0.32 });
+        this.damageEnemy(target, dmg, isCrit, '#ffe9a8', isCrit, isCrit ? 'crit' : 'skill', true, 'sinbad');
+        if (target.state !== 'dead') applyOrRefreshStatus(target.statuses, 'stun', target.def.isBoss ? 1.6 : 2.6);
+        return;
+      }
+
+      if (h.def.id === 'guts') {
+        const dmg = Math.round(h.atk * buff * variance * 2.6 * (isCrit ? 1.75 : 1));
+        this.effects.push({ kind: 'slash', x: target.x - 0.04, y: target.y - 0.15, angle: -0.32, radius: 118, color: '#e02020', secondary: '#ff6b30', timer: 0, duration: 0.36 });
+        this.effects.push({ kind: 'ground_ring', x: target.x, y: target.y, radius: 150, color: '#e02020', secondary: '#ffffff', timer: 0, duration: 0.34 });
+        this.addShake(0.18, 8);
+        this.damageEnemy(target, dmg, isCrit, '#ff3a2a', isCrit, isCrit ? 'crit' : 'skill', true, 'guts');
+        if (target.state !== 'dead') {
+          applyOrRefreshStatus(target.statuses, 'bleed', 5.5, Math.max(16, Math.round(h.atk * 0.42)));
+          applyOrRefreshStatus(target.statuses, 'rift', 4);
+        }
         return;
       }
 

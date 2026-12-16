@@ -112,6 +112,9 @@ export const HERO_BASE_RARITY: Record<HeroId, HeroRarity> = {
   kaizer: 'ur',
   novaria: 'ur',
   argus: 'ur',
+  nolan: 'ur',
+  sinbad: 'ur',
+  guts: 'ur',
 };
 
 /** All heroes can be transcended R → SR → SSR → UR → MYTHIQUE (#094: "aucun starter inutile !"). */
@@ -127,6 +130,9 @@ export const HERO_CAN_PROMOTE_RARITY: Record<HeroId, boolean> = {
   lyra: true,
   novaria: true,
   argus: true,
+  nolan: true,
+  sinbad: true,
+  guts: true,
 };
 
 export interface RarityPromotionRule {
@@ -404,6 +410,30 @@ export const HERO_PASSIVES: Record<HeroId, HeroPassiveDef> = {
     desc: 'Quand Argus tombe sous 25% PV, il devient invulnérable à la mort pendant 4s (PV bloqués à 1) — 1 fois par combat.',
     accent: '#c81e4a',
   },
+  nolan: {
+    id: 'rift_gauge',
+    name: 'Jauge Dimensionnelle',
+    icon: '🌀',
+    shortDesc: 'Clone copie 35% des dégâts',
+    desc: 'Chaque compétence laisse un clone qui copie 35% des dégâts de la suivante pendant 2s.',
+    accent: '#00d1ff',
+  },
+  sinbad: {
+    id: 'king_vessel',
+    name: 'Vaisseau du Roi',
+    icon: '🐉',
+    shortDesc: '7 Djinn · +5% stats par Djinn',
+    desc: 'Possède 7 Djinn : +5% ATK/DEF par Djinn maîtrisé (vu en collection).',
+    accent: '#2aa8ff',
+  },
+  guts: {
+    id: 'brand_sacrifice',
+    name: 'Marque du Sacrifice',
+    icon: '🗡️',
+    shortDesc: 'Dégâts +1% par 2% PV perdus',
+    desc: 'La souffrance le renforce : +1% de dégâts pour chaque 2% de PV manquants (max +35%).',
+    accent: '#e02020',
+  },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -430,6 +460,9 @@ export const HERO_BASE_ADVANCED_STATS: Record<HeroId, HeroAdvancedStats> = {
   kaizer: { critDmgPct: 188, lifestealPct: 5, tenacityPct: 10, energyGainPct: 106, armorPenPct: 18 },
   novaria: { critDmgPct: 190, lifestealPct: 4, tenacityPct: 10, energyGainPct: 108, armorPenPct: 22 },
   argus: { critDmgPct: 192, lifestealPct: 8, tenacityPct: 22, energyGainPct: 106, armorPenPct: 20 },
+  nolan: { critDmgPct: 194, lifestealPct: 4, tenacityPct: 12, energyGainPct: 112, armorPenPct: 24 },
+  sinbad: { critDmgPct: 186, lifestealPct: 5, tenacityPct: 18, energyGainPct: 108, armorPenPct: 16 },
+  guts: { critDmgPct: 196, lifestealPct: 6, tenacityPct: 24, energyGainPct: 102, armorPenPct: 28 },
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -470,6 +503,9 @@ export const HERO_SPECS: Record<HeroId, [HeroSpecDef, HeroSpecDef]> = {
   kaizer: [{ id: 'kaizer_rose' as HeroSpecId, heroId: 'kaizer', branch: 'A', name: 'Rose de la Couronne', icon: 'R', tag: 'CRIT', color: '#3a8cff', summary: 'Crit +18% et Kaiser Impact +25%', combatEffect: 'Crit/Magnus' }, { id: 'kaizer_magnus' as HeroSpecId, heroId: 'kaizer', branch: 'B', name: 'Magnus Bastard', icon: 'M', tag: 'PERFO', color: '#8b6cff', summary: 'Penetration +20% et saignement', combatEffect: 'Pen/Saignement' }],
   novaria: [{ id: 'novaria_stellar' as HeroSpecId, heroId: 'novaria', branch: 'A', name: 'Stellaire Absolue', icon: '✦', tag: 'SNIPER', color: '#a48fff', summary: 'Astral Recall +35% dégâts et double tir', combatEffect: 'Recall ×2' }, { id: 'novaria_void' as HeroSpecId, heroId: 'novaria', branch: 'B', name: 'Vide Astral', icon: '◉', tag: 'PERFO', color: '#7bb4ff', summary: 'Pénétration +28% et aveugle 5s', combatEffect: 'Pen/Aveugle' }],
   argus: [{ id: 'argus_fallen' as HeroSpecId, heroId: 'argus', branch: 'A', name: 'Ange Déchu', icon: '🪽', tag: 'IMMORTEL', color: '#c81e4a', summary: 'Éternel Maléfique +2s immunité + bouclier 20% PV', combatEffect: 'Immortal+2s' }, { id: 'argus_eternal' as HeroSpecId, heroId: 'argus', branch: 'B', name: 'Légion Éternelle', icon: '🩸', tag: 'VOL VIE', color: '#8a102e', summary: 'Fauchaisons +18% dégâts + vol vie 15%', combatEffect: 'Dmg+Lifesteal' }],
+  nolan: [{ id: 'nolan_rift' as HeroSpecId, heroId: 'nolan', branch: 'A', name: 'Faille Stable', icon: '🌀', tag: 'CLONE', color: '#00d1ff', summary: 'Clone dure +3s et copie 60% dégâts', combatEffect: 'Clone+3s' }, { id: 'nolan_cosmic' as HeroSpecId, heroId: 'nolan', branch: 'B', name: 'Chasseur Cosmique', icon: '☄', tag: 'CRIT', color: '#8a5cff', summary: 'Fauchages +22% crit + ignore 20% DEF', combatEffect: 'Crit+Pen' }],
+  sinbad: [{ id: 'sinbad_djinn' as HeroSpecId, heroId: 'sinbad', branch: 'A', name: 'Baal Tonnerre', icon: '⚡', tag: 'FOUDRE', color: '#2aa8ff', summary: 'Extase Divine +30% dégâts + étourdi 2s', combatEffect: 'Foudre+Stun' }, { id: 'sinbad_king' as HeroSpecId, heroId: 'sinbad', branch: 'B', name: 'Roi d’Sindria', icon: '👑', tag: 'ROI', color: '#ffd86b', summary: 'Auras roi : équipe +18% ATK/DEF', combatEffect: 'Buff équipe' }],
+  guts: [{ id: 'guts_berserk' as HeroSpecId, heroId: 'guts', branch: 'A', name: 'Armure Berserk', icon: '🔥', tag: 'RAGE', color: '#e02020', summary: 'Berserker +15% dégâts + résist mort 1 fois', combatEffect: 'Berserk++' }, { id: 'guts_dragonslayer' as HeroSpecId, heroId: 'guts', branch: 'B', name: 'Tueur de Dragons', icon: '🐉', tag: 'BRUTAL', color: '#7a0a0a', summary: 'Dragonslayer ignore 30% DEF + saignement 12s', combatEffect: 'Brise-DEF' }],
 };
 
 export function findSpecById(specId: HeroSpecId | null | undefined): HeroSpecDef | null {
@@ -499,7 +535,7 @@ export interface HeroSkinDef {
   atkBonusPct: number; // Tiny stylish +2% / +3% prestige bonus when unlocked
 }
 
-export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[], kaizer:[], novaria:[], argus:[] };
+export const HERO_SKINS: Record<HeroId, ReadonlyArray<HeroSkinDef>> = { sera:[], velian:[], elya:[], kael:[], solenne:[], nael:[], thera:[], lyra:[], kaizer:[], novaria:[], argus:[], nolan:[], sinbad:[], guts:[] };
 
 export function getHeroSkinDef(heroId: HeroId, skinId: ActiveSkinId | undefined): HeroSkinDef {
   const list = HERO_SKINS[heroId];
