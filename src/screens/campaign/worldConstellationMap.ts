@@ -7,16 +7,15 @@ import { playerStore } from '../../core/store';
  */
 export function renderWorldConstellationHtml(selectedChapterId: string): string {
   const count = CHAPTERS.length;
-  const stepY = 118;
-  const padTop = 60;
-  const height = count * stepY + padTop + 40;
+  const stepY = 166;
+  const padTop = 48;
+  const height = count * stepY + padTop + 80;
 
-  // positions serpentine
+  // positions serpentine — plus aéré, moins compressé, plus beau
   const pts = CHAPTERS.map((_, i) => {
-    // sinus pour chemin naturel
-    const t = i * 0.85;
-    const xPct = 50 + Math.sin(t) * 30; // 20% à 80%
-    const y = padTop + i * stepY + 32;
+    const t = i * 0.92;
+    const xPct = 50 + Math.sin(t) * 28; // 22% à 78%
+    const y = padTop + i * stepY + 42;
     return { xPct, y };
   });
 

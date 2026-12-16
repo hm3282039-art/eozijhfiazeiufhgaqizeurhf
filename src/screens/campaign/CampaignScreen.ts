@@ -601,7 +601,8 @@ export class CampaignScreen implements ScreenController {
     `;
 
     const sequence = area.querySelector<HTMLElement>('[data-role="stage-sequence"]');
-    const selectedRow = sequence?.querySelector<HTMLElement>('.stage-path-node.is-selected');
+    const selectedRow = sequence?.querySelector<HTMLElement>('.is-selected');
+    selectedRow?.scrollIntoView({ block: 'nearest' });
 
     area.querySelectorAll<HTMLButtonElement>('[data-stage-id]').forEach((button) => {
       button.addEventListener('click', () => {
