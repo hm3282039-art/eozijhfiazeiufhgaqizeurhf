@@ -1847,6 +1847,109 @@ function drawAerialEffects(
         drawPixelDiamond(ctx, Math.cos(a) * d, Math.sin(a) * d, (2.2 + (i % 2)) * scale, px);
       }
       ctx.restore();
+    } else if (ef.kind === 'nova') {
+      const peak = p < 0.18 ? p/0.18 : 1 - (p-0.18)/0.82;
+      const r = ef.radius * scale * (0.2 + p*1.1);
+      const grad = ctx.createRadialGradient(sx, sy, r*0.08, sx, sy, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.22, ef.color);
+      grad.addColorStop(0.55, ef.secondary);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha*peak*0.95;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = alpha*peak*0.85;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3*scale;
+      ctx.beginPath(); ctx.arc(sx, sy, r*0.92, 0, Math.PI*2); ctx.stroke();
+      drawSoftBloom(ctx, sx, sy, r*1.35, ef.color, alpha*peak*0.42);
+    } else if (ef.kind === 'vortex') {
+      const rot = p*6.5;
+      const r = ef.radius * scale;
+      ctx.save(); ctx.translate(sx, sy);
+      for (let s=0;s<3;s++) { ctx.rotate(rot*(s%2===0?1:-1)*0.6); ctx.strokeStyle = s===1?ef.secondary:ef.color; ctx.globalAlpha = alpha*(0.55-s*0.12); ctx.lineWidth = (4-s)*scale; ctx.beginPath(); ctx.arc(0,0, r*(0.55+s*0.22), 0, Math.PI*1.72); ctx.stroke(); }
+      // suck lines
+      for (let i=0;i<8;i++) { const a=(i/8)*Math.PI*2+rot; ctx.strokeStyle=ef.color; ctx.globalAlpha=alpha*0.35; ctx.lineWidth=1.5*scale; ctx.beginPath(); ctx.moveTo(Math.cos(a)*r*1.15, Math.sin(a)*r*1.15); ctx.lineTo(Math.cos(a)*r*0.32, Math.sin(a)*r*0.32); ctx.stroke(); }
+      ctx.restore();
+      drawSoftBloom(ctx, sx, sy, r*0.65, ef.color, alpha*0.35);
+    } else if (ef.kind === 'tide') {
+      const prog = Math.min(1, p/0.35);
+      const w = ef.radius*scale*1.9;
+      const h = 90*scale;
+      const left = sx - w*prog + w*0.35;
+      const grad = ctx.createLinearGradient(left, sy-h, left, sy+h);
+      grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.18, ef.secondary); grad.addColorStop(0.42, ef.color); grad.addColorStop(0.78, ef.color); grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = alpha*0.92;
+      ctx.fillStyle = grad;
+      ctx.fillRect(left, sy-h, w*0.22, h*2);
+      // crest foam
+      ctx.fillStyle='#ffffff'; ctx.globalAlpha=alpha*0.85;
+      ctx.fillRect(left, sy-h, 6*scale, h*2);
+      ctx.fillRect(left+10*scale, sy-h*0.6, 3*scale, h*1.2);
+      drawSoftBloom(ctx, left+w*0.11, sy, 120*scale, ef.secondary, alpha*0.22);
+    } else if (ef.kind === 'prism_beam') {
+      const x2=(ef.x2??ef.x+0.2)*viewW, y2=(ef.y2??ef.y)*viewH;
+      const g = Math.min(1, p/0.22);
+      const mx = sx+(x2-sx)*g, my = sy+(y2-sy)*g;
+      drawSoftBloom(ctx, (sx+mx)*0.5, (sy+my)*0.5, 70*scale, ef.color, alpha*0.45);
+      ctx.strokeStyle=ef.color; ctx.globalAlpha=alpha*0.92; ctx.lineWidth=6*scale; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(mx,my); ctx.stroke();
+      ctx.strokeStyle='#ffffff'; ctx.globalAlpha=alpha; ctx.lineWidth=2*scale; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(mx,my); ctx.stroke();
+      if (p>0.38) { drawSoftBloom(ctx, x2,y2, 44*scale, ef.color, alpha*(1-p)*0.8); }
+    } else if (ef.kind === 'thorn_rose') {
+      const rot=p*3.2; const r=ef.radius*scale;
+      ctx.save(); ctx.translate(sx,sy);
+      drawSoftBloom(ctx,0,0,r*0.85,ef.color,alpha*0.38);
+      for(let i=0;i<6;i++){ const a=(i/6)*Math.PI*2+rot; const pr=r*(0.42+Math.sin(p*4+i)*0.08); ctx.fillStyle=i%2===0?ef.color:ef.secondary; ctx.globalAlpha=alpha*0.92; ctx.beginPath(); ctx.ellipse(Math.cos(a)*pr*0.55, Math.sin(a)*pr*0.55, 18*scale, 28*scale, a, 0, Math.PI*2); ctx.fill(); ctx.fillStyle='#ffffff'; ctx.globalAlpha=alpha*0.45; ctx.beginPath(); ctx.ellipse(Math.cos(a)*pr*0.42, Math.sin(a)*pr*0.42, 6*scale, 9*scale, a, 0, Math.PI*2); ctx.fill(); }
+      // center thorn burst
+      ctx.strokeStyle=ef.secondary; ctx.globalAlpha=alpha*0.85; ctx.lineWidth=2*scale; ctx.beginPath(); ctx.arc(0,0,r*0.18,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    } else if (ef.kind === 'lightning') {
+      const x2=(ef.x2??ef.x)*viewW, y2=(ef.y2??ef.y+0.35)*viewH;
+      const prog = p<0.16? p/0.16 : 1-(p-0.16)/0.84*0.3;
+      const jag = 5;
+      ctx.strokeStyle=ef.color; ctx.globalAlpha=alpha*prog; ctx.lineWidth=5*scale; ctx.beginPath(); ctx.moveTo(sx,sy);
+      let cx=sx, cy=sy;
+      for(let j=0;j<jag;j++){ const nx = cx + (x2-cx)/(jag-j)*0.9 + (Math.random()-0.5)*18*scale; const ny = cy + (y2-cy)/jag; ctx.lineTo(nx, ny); cx=nx; cy=ny; }
+      ctx.stroke();
+      ctx.strokeStyle='#ffffff'; ctx.globalAlpha=alpha*prog; ctx.lineWidth=1.8*scale; ctx.beginPath(); ctx.moveTo(sx,sy);
+      cx=sx; cy=sy; for(let j=0;j<jag;j++){ const nx=cx+(x2-cx)/(jag-j)*0.9; const ny=cy+(y2-cy)/jag; ctx.lineTo(nx,ny); cx=nx; cy=ny; } ctx.stroke();
+      drawSoftBloom(ctx, x2, y2, 58*scale, ef.color, alpha*0.42);
+      if(p<0.42){ ctx.fillStyle='#ffffff'; ctx.globalAlpha=alpha*0.95; drawPixelCross(ctx, x2, y2, 18*scale, px); }
+    } else if (ef.kind === 'clone_slash') {
+      const r=ef.radius*scale*(0.85+p*0.35); const a=ef.angle??0;
+      drawSoftBloom(ctx, sx, sy, r*1.2, ef.color, alpha*0.42);
+      ctx.fillStyle=ef.color; ctx.globalAlpha=alpha*0.92; drawPixelArc(ctx, sx, sy, r, a-1.15, a+1.15, (1-p)*16*scale, px);
+      ctx.fillStyle=ef.secondary; ctx.globalAlpha=alpha*0.85; drawPixelArc(ctx, sx,sy, r*0.88, a-0.95, a+0.95, (1-p)*7*scale, px);
+      if(p<0.38){ ctx.fillStyle='#ffffff'; ctx.globalAlpha=alpha; drawPixelCross(ctx, sx+Math.cos(a)*r*0.45, sy+Math.sin(a)*r*0.45, 14*scale, px); }
+    } else if (ef.kind === 'berserk_swipe') {
+      const prog = Math.min(1, p/0.28);
+      const len = ef.radius*scale*prog;
+      const ang = -0.62;
+      const cxv = sx + Math.cos(ang)*len*0.5, cyv = sy + Math.sin(ang)*len*0.5;
+      ctx.save(); ctx.translate(cxv, cyv); ctx.rotate(ang);
+      const grad2 = ctx.createLinearGradient(-len*0.5, 0, len*0.5, 0);
+      grad2.addColorStop(0,'rgba(0,0,0,0)'); grad2.addColorStop(0.22, ef.color); grad2.addColorStop(0.5,'#ffffff'); grad2.addColorStop(0.78, ef.color); grad2.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha=alpha*0.92; ctx.fillStyle=grad2; ctx.fillRect(-len*0.5, -10*scale, len, 20*scale);
+      ctx.fillStyle=ef.color; ctx.globalAlpha=alpha*0.35; ctx.fillRect(-len*0.5, -28*scale, len, 56*scale);
+      ctx.restore();
+      drawSoftBloom(ctx, sx, sy, 140*scale, ef.color, alpha*0.28);
+      if(prog>0.82){ ctx.strokeStyle='#ffffff'; ctx.globalAlpha=(1-p)*0.85; ctx.lineWidth=2*scale; ctx.beginPath(); ctx.arc(sx,sy, (1-p)*180*scale, 0, Math.PI*2); ctx.stroke(); }
+    } else if (ef.kind === 'phoenix_wing') {
+      const flap = Math.sin(p*9)*0.12;
+      const r=ef.radius*scale;
+      ctx.save(); ctx.translate(sx, sy);
+      for(let side of [-1,1]){
+        ctx.save(); ctx.scale(side,1); ctx.rotate(flap*side);
+        const g1=ctx.createLinearGradient(0,0, r*0.85, -r*0.22);
+        g1.addColorStop(0, ef.color); g1.addColorStop(0.55, ef.secondary); g1.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.fillStyle=g1; ctx.globalAlpha=alpha*0.85;
+        ctx.beginPath(); ctx.moveTo(0, 8*scale); ctx.quadraticCurveTo(r*0.22, -r*0.18, r*0.72, -r*0.05); ctx.quadraticCurveTo(r*0.45, r*0.28, 0, 12*scale); ctx.fill();
+        ctx.strokeStyle='#ffffff'; ctx.globalAlpha=alpha*0.32; ctx.lineWidth=1.5*scale; ctx.stroke();
+        // feather tips
+        for(let f=0;f<5;f++){ const fx=r*(0.18+f*0.11), fy=-r*(0.02+f*0.04); ctx.fillStyle='#ffffff'; ctx.globalAlpha=alpha*0.72; ctx.beginPath(); ctx.ellipse(fx, fy, 7*scale, 16*scale, -0.35, 0, Math.PI*2); ctx.fill(); }
+        ctx.restore();
+      }
+      drawSoftBloom(ctx, 0, -r*0.12, r*0.72, ef.color, alpha*0.42);
+      ctx.restore();
     } else if (ef.kind === 'boss_burst' || ef.kind === 'ring') {
       const r = ef.radius * scale * (0.25 + p * 1.18);
       drawSoftBloom(ctx, sx, sy, r * 1.1, ef.color, alpha * (ef.kind === 'boss_burst' ? 0.42 : 0.3));

@@ -294,20 +294,26 @@ export class BattleScreen implements ScreenController {
         </div>
       </div>
 
-      <!-- Full-Width Epic Seven-style Ulti Cut-In Strip -->
+      <!-- EPIC SEVEN Cinematic Full-Screen Ulti Cut-In -->
       <div class="ulti-cutin is-hidden" data-role="cutin" aria-hidden="true">
-        <div class="cutin-band">
-          <div class="cutin-speedlines"></div>
-          <div class="cutin-orbit" data-role="cutin-orbit"></div>
+        <div class="cutin-bg" data-role="cutin-bg"></div>
+        <div class="cutin-vignette"></div>
+        <div class="cutin-speedlines"></div>
+        <div class="cutin-orbit" data-role="cutin-orbit"></div>
+        <div class="cutin-hero-layer">
           <div class="cutin-portrait-wrap">
             <img data-role="cutin-img" alt="" />
           </div>
+          <div class="cutin-aura" data-role="cutin-aura"></div>
+        </div>
+        <div class="cutin-band">
           <div class="cutin-text">
             <span class="cutin-kicker" data-role="cutin-kicker"></span>
             <span class="cutin-title" data-role="cutin-title"></span>
             <span class="cutin-tag" data-role="cutin-tag"></span>
           </div>
         </div>
+        <div class="cutin-flash"></div>
       </div>
 
       <!-- Compact Boss Story Dialogue Overlay -->
@@ -824,6 +830,14 @@ export class BattleScreen implements ScreenController {
         el.querySelector('[data-role="cutin-tag"]')!.textContent = snap.cutIn.ultiTag;
         el.querySelector('[data-role="cutin-orbit"]')!.innerHTML =
           snap.cutIn.realm === 'light' ? buildLightOrbitSvg() : buildDarkOrbitSvg();
+        const bgEl = el.querySelector<HTMLElement>('[data-role="cutin-bg"]');
+        if (bgEl) {
+          bgEl.style.background = `radial-gradient(ellipse 85% 65% at 50% 50%, color-mix(in srgb, ${snap.cutIn.accent} 38%, #1a0a2e) 0%, #060415 55%, #02010a 100%)`;
+        }
+        const auraEl = el.querySelector<HTMLElement>('[data-role="cutin-aura"]');
+        if (auraEl) {
+          auraEl.style.background = `radial-gradient(ellipse at 50% 45%, color-mix(in srgb, ${snap.cutIn.accent} 42%, transparent) 0%, transparent 62%)`;
+        }
         cutinEl.classList.remove('is-anim');
         void cutinEl.offsetWidth;
         cutinEl.classList.add('is-anim');

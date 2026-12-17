@@ -581,11 +581,12 @@ export class BattleEngine {
       hasFullCutIn: hero.def.hasFullCutIn,
       cutInPosition: hero.def.cutInPosition,
     };
-    this.cutInTimer = isEx ? 1.08 : 0.92;
+    // CINEMATIC Epic Seven duration 2.4s (EX 2.8s)
+    this.cutInTimer = isEx ? 2.85 : 2.35;
     this.pendingUltiId = id;
     this.pendingUltiIsEx = isEx;
     this.skyDarken = isEx ? 0.96 : 0.88;
-    this.cameraZoom = isEx ? 1.09 : 1.065;
+    this.cameraZoom = isEx ? 1.14 : 1.09;
     this.emitHud();
     return true;
   }
@@ -621,7 +622,7 @@ export class BattleEngine {
 
     if (id === 'sera') {
       // ÉGIDE DU ZÉNITH — ARCHANGE : le seul dôme doré plein écran, ailes qui s'ouvrent, piliers qui percent le ciel
-      hero.phaseDuration = isEx ? 1.25 : 1.05;
+      hero.phaseDuration = isEx ? 2.85 : 2.35;
       hero.x = hero.baseX + 0.06;
       hero.y = hero.baseY;
       hero.jumpY = -0.06;
@@ -723,6 +724,7 @@ export class BattleEngine {
         });
       }
 
+      this.effects.push({ kind: 'nova', x: 0.50, y: 0.32, radius: isEx ? 620 : 520, color: '#ffd86b', secondary: '#fffbe6', timer: 0.55, duration: 1.15 });
       this.effects.push({
         kind: 'dome',
         x: hero.x + 0.02,
@@ -796,7 +798,7 @@ export class BattleEngine {
     } else if (id === 'velian') {
       // FAILLE ASTRALE — LE SEUL à faire des slashs noirs dimensionnels plein écran
       const totalCuts = isEx ? 9 : 7;
-      hero.phaseDuration = isEx ? 1.45 : 1.15;
+      hero.phaseDuration = isEx ? 2.90 : 2.45;
       this.skyDarken = isEx ? 0.96 : 0.92;
       this.cameraZoom = isEx ? 1.42 : 1.32;
       this.targetPanX = -0.10;
@@ -810,6 +812,7 @@ export class BattleEngine {
       hero.jumpY = -0.04;
       this.pushHeroAfterimage(hero, 0.92);
       this.pushHeroAfterimage(hero, 0.78);
+      this.effects.push({ kind: 'berserk_swipe', x: 0.50, y: 0.50, radius: isEx ? 980 : 820, color: '#1a002a', secondary: '#7a00ff', timer: 0.18, duration: 1.05 });
       this.effects.push({ kind: 'eclipse', x: 0.68, y: 0.52, radius: isEx ? 420 : 340, color: '#1a002a', secondary: '#7a00ff', timer: 0, duration: 1.25 });
       this.effects.push({ kind: 'ground_ring', x: 0.68, y: 0.82, radius: isEx ? 620 : 500, color: '#7a00ff', secondary: '#00d1ff', timer: 0.12, duration: 0.95 });
       const perHit = Math.round(hero.atk * atkMult * um.riftHitMult * (isEx ? 1.24 : 1));
@@ -823,7 +826,7 @@ export class BattleEngine {
       this.pendingSlashes.forEach((s) => sfx.playUltiRiftSlash(s.delay));
     } else if (id === 'elya') {
       // AUBE FRACTURÉE — LA SEULE aurore boréale qui descend du ciel + pétales qui soignent une par une
-      hero.phaseDuration = isEx ? 1.35 : 1.05;
+      hero.phaseDuration = isEx ? 2.75 : 2.25;
       hero.jumpY = -0.08;
       this.pushHeroAfterimage(hero, 0.85);
       sfx.playUltiHeal();
@@ -929,8 +932,8 @@ export class BattleEngine {
         }
       }
     } else if (id === 'kael') {
-      // KAEL — VENT DIVIN : LE SEUL sniper qui bondit en arrière puis flèche ouragan transperçante
-      hero.phaseDuration = isEx ? 1.42 : 1.12;
+      // KAEL — VENT DIVIN — SIGNATURE: vortex tornade aspirante seule au jeu : LE SEUL sniper qui bondit en arrière puis flèche ouragan transperçante
+      hero.phaseDuration = isEx ? 2.80 : 2.35;
       hero.x = hero.baseX - 0.10;
       hero.jumpY = -0.05;
       this.pushHeroAfterimage(hero, 0.85);
@@ -944,7 +947,7 @@ export class BattleEngine {
       sfx.playUltiRiftSlash(0);
       sfx.playUltiRiftSlash(0.12);
       if (isEx) sfx.playUltiRiftSlash(0.26);
-      // Vortex de vent unique à Kael
+      this.effects.push({ kind: 'vortex', x: 0.72, y: 0.56, radius: isEx ? 520 : 420, color: '#7df2c8', secondary: '#ffffff', timer: 0.08, duration: 1.55 });
       this.effects.push({
         kind: 'ground_ring',
         x: hero.x + 0.02,
@@ -1067,8 +1070,8 @@ export class BattleEngine {
       this.burstParticles(0.72, 0.52, '#a8ffe0', isEx ? 20 : 12, 'petal');
       this.weather.applyWindImpulse(hero.x, hero.y, -0.85, 0.65);
     } else if (id === 'kaizer') {
-      // KAIZER — GOD'S VOLLEY : LE SEUL tir de foot qui explose en rosace d'épines
-      hero.phaseDuration = isEx ? 1.55 : 1.25;
+      // KAIZER — GOD'S VOLLEY — SIGNATURE: rose d'épines bleue qui explose (seul thorn_rose) : LE SEUL tir de foot qui explose en rosace d'épines
+      hero.phaseDuration = isEx ? 2.90 : 2.45;
       hero.x = hero.baseX + 0.10;
       hero.jumpY = -0.07;
       this.pushHeroAfterimage(hero, 0.82);
@@ -1106,6 +1109,7 @@ export class BattleEngine {
         timer: 0,
         duration: 0.95,
       });
+      this.effects.push({ kind: 'thorn_rose', x: 0.72, y: 0.62, radius: isEx ? 520 : 420, color: '#3a8cff', secondary: '#ffb7e5', timer: 0.12, duration: 1.35 });
       // Aura rosace au sol
       this.effects.push({
         kind: 'astrolabe',
@@ -1197,8 +1201,8 @@ export class BattleEngine {
       this.burstParticles(0.76, 0.62, '#3a8cff', isEx ? 40 : 24, 'shard');
       this.burstParticles(0.76, 0.62, '#ffd86b', isEx ? 22 : 12, 'spark');
     } else if (id === 'nael') {
-      // NAEL — RÉVEIL DU PHÉNIX : LE SEUL 4 ACTES CINÉMATIQUE ULTRA LONG
-      hero.phaseDuration = isEx ? 2.25 : 1.85;
+      // NAEL — RÉVEIL DU PHÉNIX — SIGNATURE: ailes de phénix géantes derrière lui (seul phoenix_wing) : LE SEUL 4 ACTES CINÉMATIQUE ULTRA LONG
+      hero.phaseDuration = isEx ? 3.00 : 2.60;
       hero.jumpY = -0.10;
       this.pushHeroAfterimage(hero, 0.92);
       this.pushHeroAfterimage(hero, 0.75);
@@ -1294,6 +1298,7 @@ export class BattleEngine {
       // afterimages ailes ouvertes
       this.pushHeroAfterimage(hero, 0.92);
       this.pushHeroAfterimage(hero, 0.78);
+      this.effects.push({ kind: 'phoenix_wing', x: hero.x + 0.04, y: hero.y - 0.12, radius: isEx ? 640 : 540, color: '#ff6a2e', secondary: '#ffcc44', timer: 0.14, duration: 1.45 });
       // ACTE 3 — Pluie de plumes incandescentes (rift_cut du ciel vers chaque ennemi)
       const featherCount = isEx ? 9 : 7;
       for (let f = 0; f < featherCount; f++) {
@@ -1408,8 +1413,8 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ff7a3c', isEx ? 42 : 28, 'spark');
       this.burstParticles(hero.x + 0.06, hero.y - 0.18, '#ffe8a0', isEx ? 32 : 18, 'feather');
     } else if (id === 'solenne') {
-      // SOLENNE — ÉCLIPSE : LA SEULE lune noire qui obscurcit tout le ciel
-      hero.phaseDuration = isEx ? 1.45 : 1.18;
+      // SOLENNE — ÉCLIPSE — SIGNATURE: éclipse totale qui éteint le ciel (seule à assombrir en noir) : LA SEULE lune noire qui obscurcit tout le ciel
+      hero.phaseDuration = isEx ? 2.85 : 2.40;
       hero.jumpY = -0.07;
       sfx.playUltiHeal();
       sfx.playUltiCutIn('dark');
@@ -1480,8 +1485,8 @@ export class BattleEngine {
       }
       this.burstParticles(hero.x + 0.05, hero.y - 0.16, '#ff8fb0', isEx ? 40 : 26, 'feather');
     } else if (id === 'thera') {
-      // THÉRA — RAZ-DE-MARÉE : LA SEULE vague horizontale qui BALAIE tout l'écran de gauche à droite
-      hero.phaseDuration = isEx ? 1.72 : 1.38;
+      // THÉRA — RAZ-DE-MARÉE — SIGNATURE: mur d'eau horizontal balayant seul au jeu : LA SEULE vague horizontale qui BALAIE tout l'écran de gauche à droite
+      hero.phaseDuration = isEx ? 2.85 : 2.40;
       this.cameraZoom = isEx ? 1.30 : 1.20;
       this.targetPanX = 0.14;
       this.skyDarken = isEx ? 0.32 : 0.22;
@@ -1490,6 +1495,7 @@ export class BattleEngine {
       this.addShake(isEx ? 0.52 : 0.34, isEx ? 18 : 12);
       sfx.playUltiHeal();
       sfx.playUltiRiftSlash(0.18);
+      this.effects.push({ kind: 'tide', x: 0.18, y: 0.62, radius: isEx ? 980 : 820, color: '#0a6fa8', secondary: '#77e8ff', timer: 0.12, duration: 1.45 });
       // Vague déferlante: 3 couches (eau profonde + écume + reflet)
       for (let w = 0; w < 3; w++) {
         this.effects.push({
@@ -1574,8 +1580,8 @@ export class BattleEngine {
         }
       }
     } else if (id === 'lyra') {
-      // LYRA — PRISMATICA : LA SEULE qui tire 7 arcs-en-ciel sur ses ALLIÉS + prisme géant disco
-      hero.phaseDuration = isEx ? 1.58 : 1.28;
+      // LYRA — PRISMATICA — SIGNATURE: prisme qui split en 7 lasers arc-en-ciel (seule prism_beam) : LA SEULE qui tire 7 arcs-en-ciel sur ses ALLIÉS + prisme géant disco
+      hero.phaseDuration = isEx ? 2.80 : 2.35;
       hero.jumpY = -0.09;
       this.pushHeroAfterimage(hero, 0.85);
       this.cameraZoom = isEx ? 1.30 : 1.22;
@@ -1619,6 +1625,7 @@ export class BattleEngine {
         timer: 0,
         duration: 1.35,
       });
+      for (let rb=0; rb<7; rb++) { const rc = ['#ff6b9e','#ff9a52','#ffd86b','#7df2c8','#77e8ff','#a48fff','#ffb7e5'][rb%7]; this.effects.push({ kind: 'prism_beam', x: 0.24+rb*0.095, y: 0.74, x2: 0.62+Math.sin(rb)*0.06, y2: 0.42+Math.cos(rb)*0.05, radius: isEx? 28:22, color: rc, secondary: '#ffffff', timer: rb*0.07, duration: 1.05 }); }
       // 7 faisceaux arc-en-ciel réfractés (rift_cut kaléidoscope, pas light_arrow)
       const rainbow = ['#ff6b9e', '#ff9a52', '#ffd86b', '#7df2c8', '#77e8ff', '#a48fff', '#ffb7e5'];
       for (let i = 0; i < this.heroes.length; i++) {
@@ -1700,7 +1707,7 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.22, '#7ce8ff', isEx ? 22 : 14, 'petal');
     } else if (id === 'novaria') {
       // NOVARIA — TROU NOIR : LA SEULE avec 4 satellites + implosion qui aspire le ciel
-      hero.phaseDuration = isEx ? 1.85 : 1.45;
+      hero.phaseDuration = isEx ? 2.95 : 2.50;
       hero.jumpY = -0.05;
       this.cameraZoom = isEx ? 1.42 : 1.32;
       this.targetPanX = 0.08;
@@ -1822,7 +1829,7 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.08, hero.y - 0.16, '#d9c6ff', isEx ? 28 : 16, 'petal');
     } else if (id === 'nolan') {
       // NOLAN — COSMOS : LE SEUL qui clone + fend la dimension en 5 lames qui traversent TOUT
-      hero.phaseDuration = isEx ? 1.78 : 1.42;
+      hero.phaseDuration = isEx ? 2.90 : 2.45;
       hero.jumpY = -0.06;
       this.cameraZoom = isEx ? 1.48 : 1.36;
       this.targetPanX = 0.14;
@@ -1844,6 +1851,7 @@ export class BattleEngine {
       this.effects.push({ kind: 'boss_burst', x: 0.72, y: 0.58, radius: isEx ? 680 : 540, color: '#ff4ecd', secondary: '#00d1ff', timer: 0.38, duration: 0.95 });
       for (let k = 0; k < 5; k++) {
         this.effects.push({ kind: 'rift_cut', x: 0.48 + k * 0.08, y: 0.52 + Math.sin(k)*0.06, x2: 0.82 + k * 0.02, y2: 0.58 + Math.cos(k)*0.04, radius: isEx ? 24 : 18, color: k % 2 === 0 ? '#00d1ff' : '#ff4ecd', secondary: '#ffffff', timer: 0.08 + k * 0.09, duration: 0.62 });
+        this.effects.push({ kind: 'clone_slash', x: 0.48 + k*0.07, y: 0.58+Math.sin(k)*0.05, angle: -0.55 + k*0.32, radius: isEx? 520:420, color: k%2===0?'#00d1ff':'#ff4ecd', secondary: '#ffffff', timer: 0.10 + k*0.09, duration: 0.62 });
         this.pushHeroAfterimage(hero, 0.90 - k * 0.08);
       }
       this.pushDecal('slash_void', 0.72, 0.82, isEx ? 260 : 200, 7.5);
@@ -1867,7 +1875,7 @@ export class BattleEngine {
       this.burstParticles(hero.x + 0.06, hero.y - 0.14, '#ff4ecd', isEx ? 32 : 18, 'shard');
     } else if (id === 'sinbad') {
       // SINBAD — BAAL : LE SEUL invocation DJINN + 7 éclairs qui tombent du ciel en même temps
-      hero.phaseDuration = isEx ? 1.95 : 1.55;
+      hero.phaseDuration = isEx ? 3.00 : 2.55;
       hero.jumpY = -0.07;
       this.pushHeroAfterimage(hero, 0.88);
       this.cameraZoom = isEx ? 1.45 : 1.32;
@@ -1883,6 +1891,7 @@ export class BattleEngine {
       sfx.playUltiRiftSlash(0.14);
       sfx.playUltiRiftSlash(0.28);
       if (isEx) sfx.playUltiRiftSlash(0.42);
+      for (let l=0;l<7;l++) this.effects.push({ kind: 'lightning', x: 0.52+l*0.075, y: 0.18, radius: isEx? 24:18, color: l%2===0?'#ffd86b':'#ffffff', secondary: '#2aa8ff', timer: 0.08+l*0.07, duration: 0.68 });
       // Djinn aura tonnerre
       this.effects.push({ kind: 'aurora', x: hero.x + 0.04, y: hero.y - 0.24, radius: isEx ? 420 : 340, color: '#0a0a1a', secondary: '#ffd86b', timer: 0, duration: 1.45 });
       this.effects.push({ kind: 'ground_ring', x: 0.58, y: 0.82, radius: isEx ? 720 : 580, color: '#ffd86b', secondary: '#ffffff', timer: 0, duration: 1.15 });
@@ -1909,11 +1918,12 @@ export class BattleEngine {
       this.burstParticles(0.68, 0.54, '#2aa8ff', isEx ? 36 : 20, 'shard');
     } else if (id === 'guts') {
       // GUTS — DRAGON SLAYER : LE SEUL qui charge puis TRANCHE l'écran en diagonale GÉANTE + sang noir
-      hero.phaseDuration = isEx ? 2.45 : 1.85;
+      hero.phaseDuration = isEx ? 3.20 : 2.75;
       hero.x = hero.baseX + 0.14;
       hero.jumpY = -0.04;
       this.pushHeroAfterimage(hero, 0.92);
       this.pushHeroAfterimage(hero, 0.78);
+      this.effects.push({ kind: 'berserk_swipe', x: 0.50, y: 0.50, radius: isEx ? 1180 : 980, color: '#1a0000', secondary: '#ff1a1a', timer: 0.22, duration: 1.15 });
       this.cameraZoom = isEx ? 1.48 : 1.36;
       this.targetPanX = 0.16;
       this.skyDarken = isEx ? 0.78 : 0.58;
