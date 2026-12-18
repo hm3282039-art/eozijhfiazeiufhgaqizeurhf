@@ -647,7 +647,10 @@
 }
 
 .ulti-cutin.is-anim .cutin-band {
-  animation: cutin-band-sweep 980ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cutin-band-sweep 2350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ulti-cutin.is-anim.is-ex .cutin-band {
+  animation-duration: 2850ms;
 }
 
 @keyframes cutin-band-sweep {
@@ -787,7 +790,10 @@
 }
 
 .ulti-cutin.is-anim .cutin-portrait-wrap img {
-  animation: cutin-zoom 920ms var(--ease-luxury) both;
+  animation: cutin-zoom 2350ms var(--ease-luxury) both;
+}
+.ulti-cutin.is-anim.is-ex .cutin-portrait-wrap img {
+  animation-duration: 2850ms;
 }
 
 @keyframes cutin-zoom {
@@ -809,7 +815,10 @@
 }
 
 .ulti-cutin.is-anim .cutin-text {
-  animation: cutin-text-in 920ms var(--ease-luxury) both;
+  animation: cutin-text-in 2350ms var(--ease-luxury) both;
+}
+.ulti-cutin.is-anim.is-ex .cutin-text {
+  animation-duration: 2850ms;
 }
 
 @keyframes cutin-text-in {

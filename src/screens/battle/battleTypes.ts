@@ -202,7 +202,17 @@ export interface BattleEffect {
     | 'heal_wave'
     | 'boss_burst'
     | 'light_arrow'
-    | 'eclipse';
+    | 'eclipse'
+    // E7 cinematic signatures
+    | 'nova'
+    | 'vortex'
+    | 'tide'
+    | 'prism_beam'
+    | 'thorn_rose'
+    | 'lightning'
+    | 'clone_slash'
+    | 'berserk_swipe'
+    | 'phoenix_wing';
   x: number;
   y: number;
   x2?: number;

@@ -1869,6 +1869,185 @@ function drawAerialEffects(
         ctx.globalAlpha = alpha * 0.8;
         drawPixelRing(ctx, sx, sy, r * 0.45, r * 0.32, px * 1.4, px);
       }
+    } else if (ef.kind === 'nova') {
+      // E7 NOVA — white-hot core that detonates outward with shock ring + radial spikes
+      const exp = 1 - Math.pow(1 - p, 3.2);
+      const r = (18 + exp * ef.radius) * scale;
+      const core = Math.max(0, 1 - p * 1.6);
+      drawSoftBloom(ctx, sx, sy, r * 1.2, ef.color, alpha * 0.5);
+      drawSoftBloom(ctx, sx, sy, r * 0.55, '#ffffff', core * 0.85);
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = core * 0.92;
+      ctx.beginPath(); ctx.arc(sx, sy, r * 0.18 * (0.6 + core * 0.8), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ef.color;
+      ctx.globalAlpha = alpha * 0.92;
+      drawPixelRing(ctx, sx, sy, r, r, (1 - p * 0.55) * 14 * scale, px);
+      ctx.strokeStyle = ef.secondary;
+      ctx.globalAlpha = alpha * 0.7;
+      ctx.lineWidth = 2 * scale;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + p * 0.5;
+        ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * r * 0.82, sy + Math.sin(a) * r * 0.82);
+        ctx.lineTo(sx + Math.cos(a) * r * 1.18, sy + Math.sin(a) * r * 1.18); ctx.stroke();
+      }
+    } else if (ef.kind === 'vortex') {
+      // E7 VORTEX — spiralling wind tunnel sucking inward
+      const r = ef.radius * scale * (0.45 + (1 - p) * 0.55);
+      drawSoftBloom(ctx, sx, sy, r * 1.15, ef.color, alpha * 0.38);
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.strokeStyle = arm === 1 ? ef.secondary : ef.color;
+        ctx.globalAlpha = alpha * (0.85 - arm * 0.15);
+        ctx.lineWidth = (4 - arm) * scale;
+        ctx.beginPath();
+        for (let t = 0; t <= 1; t += 0.04) {
+          const a = t * Math.PI * 2.8 + arm * 2.09 + p * 5.5;
+          const rad = r * (1 - t * 0.88);
+          const x = sx + Math.cos(a) * rad;
+          const y = sy + Math.sin(a) * rad * 0.55;
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = alpha * 0.6;
+      drawPixelCross(ctx, sx, sy, (1 - p) * 18 * scale, px);
+    } else if (ef.kind === 'tide') {
+      // E7 TIDE — horizontal tidal wall sweeping across
+      const w = ef.radius * scale * 1.9;
+      const h = w * 0.28;
+      const prog = 1 - Math.pow(1 - p, 2.4);
+      const curX = sx + (ef.x2 !== undefined ? (ef.x2 * viewW - sx) * prog : prog * 140 * scale);
+      drawSoftBloom(ctx, curX, sy, w * 0.6, ef.color, alpha * 0.42);
+      const grad = ctx.createLinearGradient(curX - w * 0.5, sy - h, curX + w * 0.5, sy + h);
+      grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(0.3, ef.color); grad.addColorStop(0.55, ef.secondary); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.globalAlpha = alpha * 0.82;
+      ctx.fillRect(curX - w * 0.5, sy - h * 0.5, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.55;
+      ctx.fillRect(curX - w * 0.38, sy - h * 0.72, w * 0.76, Math.max(px, 2 * scale));
+      // foam crest droplets
+      for (let i = 0; i < 5; i++) {
+        drawPixelDiamond(ctx, curX - w * 0.32 + i * w * 0.16 + Math.sin(p * 8 + i) * 6 * scale, sy - h * 0.62, 3 * scale, px);
+      }
+    } else if (ef.kind === 'prism_beam') {
+      // E7 PRISM_BEAM — 7-colour refracted beam splitting from a point
+      const len = ef.radius * scale;
+      const rainbow = [ef.color, ef.secondary, '#ffd86b', '#7df2c8', '#77e8ff', '#a48fff', '#ffb7e5'];
+      for (let i = 0; i < 7; i++) {
+        const off = (i - 3) * 0.12;
+        const x2 = (ef.x2 ?? ef.x + 0.28) * viewW + off * 40 * scale;
+        const y2 = (ef.y2 ?? ef.y + 0.06) * viewH + off * 22 * scale;
+        ctx.strokeStyle = rainbow[i % rainbow.length];
+        ctx.globalAlpha = alpha * 0.72;
+        ctx.lineWidth = (5 - Math.abs(i - 3) * 0.5) * scale;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (x2 - sx) * Math.min(1, p / 0.22), sy + (y2 - sy) * Math.min(1, p / 0.22)); ctx.stroke();
+      }
+      drawSoftBloom(ctx, sx, sy, 48 * scale, '#ffffff', alpha * 0.45);
+    } else if (ef.kind === 'thorn_rose') {
+      // E7 THORN_ROSE — blooming rose sigil with thorn vines
+      const r = ef.radius * scale * (0.45 + (1 - p) * 0.55);
+      drawSoftBloom(ctx, sx, sy, r * 1.25, ef.color, alpha * 0.4);
+      // 5-petaled rose
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + p * 0.8;
+        const px2 = sx + Math.cos(a) * r * 0.52;
+        const py = sy + Math.sin(a) * r * 0.52 * 0.62;
+        ctx.fillStyle = i % 2 === 0 ? ef.color : ef.secondary;
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.beginPath(); ctx.ellipse(px2, py, r * 0.38, r * 0.22, a, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath(); ctx.arc(sx, sy, r * 0.14, 0, Math.PI * 2); ctx.fill();
+      // thorn vines radiating
+      ctx.strokeStyle = '#3a1e2e'; ctx.globalAlpha = alpha * 0.7; ctx.lineWidth = 2.5 * scale;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.32;
+        ctx.beginPath(); ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(a) * r * 1.25, sy + Math.sin(a) * r * 1.25 * 0.35); ctx.stroke();
+      }
+    } else if (ef.kind === 'lightning') {
+      // E7 LIGHTNING — branching sky bolt
+      const x2 = (ef.x2 ?? ef.x) * viewW;
+      const y2 = (ef.y2 ?? ef.y + 0.32) * viewH;
+      const segs = 7;
+      let lx = sx, ly = sy;
+      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.95; ctx.lineWidth = 3.2 * scale;
+      ctx.beginPath(); ctx.moveTo(lx, ly);
+      for (let s = 1; s <= segs; s++) {
+        const t = s / segs;
+        const nx = sx + (x2 - sx) * t + (Math.random() - 0.5) * 18 * scale * (1 - Math.abs(t - 0.5));
+        const ny = sy + (y2 - sy) * t;
+        ctx.lineTo(nx, ny);
+        if (s % 3 === 0) {
+          ctx.stroke(); ctx.beginPath(); ctx.moveTo(nx, ny);
+          const bx = nx + (Math.random() - 0.5) * 26 * scale;
+          const by = ny + 18 * scale;
+          ctx.lineTo(bx, by); ctx.stroke(); ctx.beginPath(); ctx.moveTo(nx, ny);
+        }
+        lx = nx; ly = ny;
+      }
+      ctx.stroke();
+      drawSoftBloom(ctx, x2, y2, 52 * scale, ef.color, alpha * 0.55);
+      ctx.fillStyle = ef.color; ctx.globalAlpha = alpha * 0.9;
+      drawPixelRing(ctx, x2, y2, 26 * scale, 26 * scale * 0.34, px, px);
+    } else if (ef.kind === 'clone_slash') {
+      // E7 CLONE_SLASH — multiple translucent afterimage slashes
+      const clones = 3;
+      for (let c = 0; c < clones; c++) {
+        const offA = (c - 1) * 0.18;
+        const offP = c * 0.06;
+        const pp = Math.max(0, p - offP);
+        const aAlpha = alpha * (1 - pp * 0.6) * (1 - c * 0.16);
+        const r = ef.radius * scale * (0.92 + pp * 0.4);
+        const ang = (ef.angle ?? 0) + offA;
+        ctx.fillStyle = c === 1 ? '#ffffff' : ef.color;
+        ctx.globalAlpha = aAlpha * 0.95;
+        drawPixelArc(ctx, sx + c * 8 * scale, sy + c * 3 * scale, r, ang - 1.18, ang + 1.18, (1 - pp) * 16 * scale, px);
+      }
+      drawSoftBloom(ctx, sx, sy, ef.radius * 0.9 * scale, ef.color, alpha * 0.32);
+    } else if (ef.kind === 'berserk_swipe') {
+      // E7 BERSERK_SWIPE — massive brutal cleave with black-red aura scar
+      const r = ef.radius * scale * (0.88 + p * 0.62);
+      const ang = ef.angle ?? -0.55;
+      drawSoftBloom(ctx, sx, sy, r * 1.45, '#1a0a0a', alpha * 0.55);
+      drawSoftBloom(ctx, sx, sy, r * 1.0, ef.color, alpha * 0.42);
+      ctx.fillStyle = ef.color; ctx.globalAlpha = alpha * 0.92;
+      drawPixelArc(ctx, sx, sy, r, ang - 1.35, ang + 1.35, (1 - p * 0.5) * 28 * scale, px);
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.88;
+      drawPixelArc(ctx, sx, sy, r * 1.05, ang - 1.05, ang + 1.05, (1 - p) * 10 * scale, px);
+      // ground scar
+      ctx.strokeStyle = '#e02020'; ctx.globalAlpha = alpha * 0.6; ctx.lineWidth = 6 * scale;
+      ctx.beginPath(); ctx.moveTo(sx - r * 0.72, sy + 28 * scale); ctx.lineTo(sx + r * 0.72, sy + 28 * scale); ctx.stroke();
+    } else if (ef.kind === 'phoenix_wing') {
+      // E7 PHOENIX_WING — twin fire wings unfurling
+      const w = ef.radius * scale;
+      drawSoftBloom(ctx, sx, sy, w * 1.2, ef.color, alpha * 0.42);
+      drawSoftBloom(ctx, sx, sy, w * 0.85, ef.secondary, alpha * 0.35);
+      for (const side of [-1, 1]) {
+        ctx.save(); ctx.translate(sx, sy); ctx.scale(side, 1);
+        ctx.fillStyle = ef.color; ctx.globalAlpha = alpha * 0.88;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(w * 0.42, -w * 0.62, w * 0.92, -w * 0.18);
+        ctx.quadraticCurveTo(w * 0.58, w * 0.12, 0, 0);
+        ctx.fill();
+        ctx.fillStyle = ef.secondary; ctx.globalAlpha = alpha * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(2 * scale, -2 * scale);
+        ctx.quadraticCurveTo(w * 0.32, -w * 0.42, w * 0.68, -w * 0.12);
+        ctx.quadraticCurveTo(w * 0.38, w * 0.04, 2 * scale, -2 * scale);
+        ctx.fill();
+        ctx.restore();
+        // falling feathers
+        for (let f = 0; f < 3; f++) {
+          const fx = sx + side * (w * 0.28 + f * w * 0.18);
+          const fy = sy - w * 0.2 + p * 60 * scale + f * 12 * scale;
+          ctx.fillStyle = f % 2 === 0 ? '#ffd86b' : '#ff8c2e';
+          ctx.globalAlpha = alpha * (1 - p * 0.7);
+          drawPixelDiamond(ctx, fx, fy, 3.5 * scale, px);
+        }
+      }
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = alpha * 0.65;
+      ctx.beginPath(); ctx.arc(sx, sy, w * 0.12, 0, Math.PI * 2); ctx.fill();
     }
   }
 
