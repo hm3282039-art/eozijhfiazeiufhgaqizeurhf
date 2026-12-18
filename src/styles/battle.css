@@ -577,286 +577,308 @@
 }
 
 /* ==========================================================================
-   Epic Seven-Style Full-Width Diagonal Ulti Cut-In Banner
+   Epic Seven AUTHENTIC Ulti Cut-In — full-screen illustrated cinematic
    ========================================================================== */
 .ulti-cutin {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
-  align-items: center;
+  display: grid;
+  place-items: center;
   pointer-events: none;
-  background: rgba(4, 3, 12, 0.45);
-}
-
-.cutin-band {
-  position: relative;
-  width: 112%;
-  margin-left: -6%;
-  height: clamp(205px, 37vh, 336px);
-  transform: rotate(-3.2deg);
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(20px, 4vw, 64px);
-  background: linear-gradient(
-    90deg,
-    rgba(6, 5, 18, 0.96) 0%,
-    color-mix(in srgb, var(--ci-accent) 38%, #0e0a26) 46%,
-    rgba(6, 5, 18, 0.96) 100%
-  );
-  border-top: 3px solid #ffffff;
-  border-bottom: 3px solid #ffffff;
-  box-shadow:
-    0 0 90px rgba(0, 0, 0, 0.9),
-    0 0 64px color-mix(in srgb, var(--ci-accent) 72%, transparent),
-    inset 0 4px 0 var(--ci-accent),
-    inset 0 -4px 0 var(--ci-accent);
+  background: radial-gradient(ellipse 85% 70% at 52% 50%, rgba(18, 10, 38, 0.72) 0%, rgba(4, 3, 12, 0.92) 68%);
+  isolation: isolate;
 }
 
-.cutin-band::after {
+.ulti-cutin.is-hidden { display: none !important; }
+
+/* ——— background burst ——— */
+.cutin-bg {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 68% 58% at 64% 52%, color-mix(in srgb, var(--ci-accent) 42%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 46% 42% at 34% 46%, color-mix(in srgb, var(--ci-accent) 22%, #1a1032) 0%, transparent 72%),
+    linear-gradient(105deg, #070514 0%, #0e0a26 42%, color-mix(in srgb, var(--ci-accent) 28%, #0a0620) 58%, #050310 100%);
+}
+.cutin-bg::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: #ffffff;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 6;
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse 120% 80% at 28% 50%, transparent 44%, rgba(0,0,0,0.55) 88%),
+    linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.04) 48%, transparent 100%);
 }
-
-.ulti-cutin.is-anim .cutin-band::after {
-  animation: cutin-impact-flash 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.cutin-burst {
+  position: absolute;
+  left: 58%;
+  top: 50%;
+  width: min(92vmax, 1600px);
+  height: min(92vmax, 1600px);
+  transform: translate(-50%, -50%);
+  opacity: 0.52;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg 6deg, color-mix(in srgb, var(--ci-accent) 18%, transparent) 6deg 7deg, transparent 7deg 13deg);
+  mask: radial-gradient(circle at 50% 50%, black 18%, transparent 68%);
+  -webkit-mask: radial-gradient(circle at 50% 50%, black 18%, transparent 68%);
 }
-
-@keyframes cutin-impact-flash {
-  0% {
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.94;
-    background: #fff;
-    box-shadow: 0 0 60px #fff, 0 0 120px var(--ci-accent);
-  }
-  18% {
-    opacity: 0.45;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.ulti-cutin.is-anim .cutin-band {
-  animation: cutin-band-sweep 2350ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.ulti-cutin.is-anim.is-ex .cutin-band {
-  animation-duration: 2850ms;
-}
-
-@keyframes cutin-band-sweep {
-  0% {
-    opacity: 0;
-    transform: rotate(-4deg) scaleY(0.06) scaleX(1.08);
-    filter: brightness(1.8) blur(6px);
-  }
-  12% {
-    opacity: 1;
-    transform: rotate(-3.2deg) scaleY(1.06) scaleX(0.98);
-    filter: brightness(1.4) blur(0);
-  }
-  16% {
-    transform: rotate(-3.5deg) scaleY(0.94) scaleX(1.02);
-  }
-  20% {
-    transform: rotate(-3.3deg) scaleY(1) scaleX(1);
-    filter: brightness(1) blur(0);
-  }
-  78% {
-    opacity: 1;
-    transform: rotate(-3.5deg) scaleY(1) scaleX(1);
-  }
-  88% {
-    opacity: 0.9;
-    transform: rotate(-3.5deg) scaleY(1) scaleX(1);
-    filter: brightness(1.2);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(-3.5deg) scaleY(0.14) scaleX(1.1);
-    filter: brightness(0.8) blur(4px);
-  }
-}
+.ulti-cutin.is-ex .cutin-burst { opacity: 0.74; }
 
 .cutin-speedlines {
   position: absolute;
   inset: 0;
-  opacity: 0.38;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0 5px,
-    color-mix(in srgb, var(--ci-accent) 75%, #fff) 5px 9px,
-    transparent 9px 18px
-  );
-  animation: cutin-lines 0.28s steps(3) infinite;
-  filter: contrast(1.3) brightness(1.2);
+  opacity: 0.34;
+  background: repeating-linear-gradient(100deg, transparent 0 18px, color-mix(in srgb, var(--ci-accent) 45%, #fff) 18px 19px, transparent 19px 44px);
+  transform: skewX(-14deg);
 }
+.ulti-cutin.is-ex .cutin-speedlines { opacity: 0.5; }
 
-@keyframes cutin-lines {
-  from {
-    opacity: 0.32;
-    background-position: 0 0;
-    transform: translateX(-2px);
-  }
-  to {
-    opacity: 0.48;
-    background-position: 0 18px;
-    transform: translateX(2px);
-  }
+.cutin-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.52) 0%, transparent 28%, transparent 72%, rgba(0,0,0,0.65) 100%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 58%, rgba(0,0,0,0.72) 100%);
+  border-top: 2px solid color-mix(in srgb, var(--ci-accent) 70%, #fff);
+  border-bottom: 2px solid color-mix(in srgb, var(--ci-accent) 70%, #fff);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.82), inset 0 -1px 0 rgba(255,255,255,0.82), 0 0 80px rgba(0,0,0,0.55);
 }
 
 .cutin-orbit {
   position: absolute;
-  left: 22%;
-  height: 94%;
+  left: 52%;
+  top: 50%;
+  width: min(72vmin, 760px);
   aspect-ratio: 1;
-  opacity: 0.36;
+  transform: translate(-50%, -50%);
+  opacity: 0.22;
   pointer-events: none;
 }
+.cutin-orbit .hub-btn__orbit { position: static; width: 100%; height: 100%; transform: none; opacity: 1; filter: none; }
+.cutin-orbit .hub-btn__ring-cw { animation-duration: 18s; }
+.cutin-orbit .hub-btn__ring-ccw { animation-duration: 12s; }
 
-.cutin-orbit .hub-btn__orbit {
-  position: static;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  opacity: 1;
-  z-index: auto;
-  filter: none;
+/* ——— hero portrait ——— */
+.cutin-hero {
+  position: relative;
+  z-index: 2;
+  width: min(62vw, 760px);
+  height: 100vh;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+  filter: drop-shadow(0 22px 40px rgba(0,0,0,0.9));
 }
-
-.cutin-orbit .hub-btn__ring-cw {
-  animation-duration: 14s;
+.cutin-hero-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: 78%;
+  height: 42%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 60% 45% at 50% 20%, color-mix(in srgb, var(--ci-accent) 52%, transparent) 0%, transparent 72%);
+  opacity: 0.9;
+  filter: blur(18px);
 }
-
-.cutin-orbit .hub-btn__ring-ccw {
-  animation-duration: 10s;
-}
-
 .cutin-portrait-wrap {
   position: relative;
-  z-index: 2;
-  width: clamp(230px, 36vw, 490px);
-  height: 118%;
-  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
-  overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ci-accent) 42%, #181036), #070514 82%);
-  border-left: 2px solid rgba(255, 255, 255, 0.72);
-  border-right: 2px solid var(--ci-accent);
-  box-shadow: 0 0 44px rgba(0, 0, 0, 0.8);
-}
-
-.cutin-portrait-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* Sprite Cut-In mode (Vélian / Élya) — huge crisp transparent pixel sprite popping across speedlines! */
-.ulti-cutin.is-sprite-cutin .cutin-band {
+  display: grid;
+  place-items: end center;
   overflow: visible;
+  padding-bottom: clamp(32px, 6vh, 72px);
+}
+.cutin-portrait-wrap img {
+  width: min(92%, 720px);
+  height: min(92vh, 860px);
+  max-height: 94vh;
+  object-fit: contain;
+  object-position: center bottom;
+  filter:
+    drop-shadow(0 0 24px color-mix(in srgb, var(--ci-accent) 55%, transparent))
+    drop-shadow(0 18px 32px rgba(0,0,0,0.92))
+    drop-shadow(0 2px 0 rgba(255,255,255,0.22));
+  transform-origin: 50% 90%;
 }
 
-.ulti-cutin.is-sprite-cutin .cutin-portrait-wrap {
-  clip-path: none;
-  overflow: visible;
-  background: none;
-  border: none;
-  box-shadow: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 148%;
-  width: clamp(240px, 34vw, 460px);
-}
-
+/* full vs sprite */
+.ulti-cutin.is-full-cutin .cutin-portrait-wrap img { width: min(96%, 820px); }
 .ulti-cutin.is-sprite-cutin .cutin-portrait-wrap img {
   width: auto;
-  height: 100%;
-  max-width: 115%;
-  object-fit: contain;
+  height: min(88vh, 860px);
+  max-width: 96%;
   filter:
-    drop-shadow(0 0 28px var(--ci-accent))
-    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.88));
+    drop-shadow(0 0 26px var(--ci-accent))
+    drop-shadow(0 16px 36px rgba(0,0,0,0.95));
 }
 
-.ulti-cutin.is-anim .cutin-portrait-wrap img {
-  animation: cutin-zoom 2350ms var(--ease-luxury) both;
-}
-.ulti-cutin.is-anim.is-ex .cutin-portrait-wrap img {
-  animation-duration: 2850ms;
-}
-
-@keyframes cutin-zoom {
-  from {
-    transform: scale(1.22) translateX(-28px);
-  }
-  to {
-    transform: scale(1.04) translateX(10px);
-  }
-}
-
-.cutin-text {
-  position: relative;
-  z-index: 2;
+/* ——— text block ——— */
+.cutin-content {
+  position: absolute;
+  z-index: 3;
+  left: clamp(18px, 4vw, 56px);
+  right: clamp(18px, 4vw, 56px);
+  bottom: clamp(18px, 5vh, 42px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-right: 24px;
+  gap: 6px;
+  align-items: flex-start;
+  text-align: left;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 22px rgba(0,0,0,0.95));
 }
-
-.ulti-cutin.is-anim .cutin-text {
-  animation: cutin-text-in 2350ms var(--ease-luxury) both;
-}
-.ulti-cutin.is-anim.is-ex .cutin-text {
-  animation-duration: 2850ms;
-}
-
-@keyframes cutin-text-in {
-  0% {
-    opacity: 0;
-    transform: translateX(52px);
-  }
-  24% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(-10px);
-  }
-}
-
 .cutin-kicker {
-  font-size: clamp(0.68rem, 1.1vw, 0.88rem);
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(0.62rem, 0.95vw, 0.82rem);
+  font-weight: 900;
   letter-spacing: 0.34em;
   color: var(--ci-accent);
+  text-shadow: 0 1px 0 rgba(0,0,0,0.9), 0 0 14px color-mix(in srgb, var(--ci-accent) 60%, transparent);
 }
-
+.cutin-kicker::before {
+  content: '';
+  width: 28px; height: 2px;
+  background: var(--ci-accent);
+  box-shadow: 0 0 10px var(--ci-accent);
+  border-radius: 999px;
+}
 .cutin-title {
-  font-size: clamp(1.5rem, 4vw, 3.1rem);
+  margin: 0;
+  font-size: clamp(1.9rem, 5.2vw, 4.2rem);
+  font-weight: 1000;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  -webkit-text-stroke: 4px #05020e;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #05020e,
+    0 10px 28px rgba(0,0,0,0.9),
+    0 0 28px color-mix(in srgb, var(--ci-accent) 70%, transparent);
+  background: linear-gradient(180deg, #fff 38%, #ffe9a8 58%, var(--ci-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.ulti-cutin.is-ex .cutin-title {
+  background: linear-gradient(180deg, #fff 28%, #fff6cc 48%, #ffd86b 62%, #ff8a2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 5px #1a0a00;
+  text-shadow: 0 4px 0 #1a0a00, 0 14px 32px rgba(0,0,0,0.95), 0 0 34px rgba(255,216,107,0.85);
+}
+.cutin-tag {
+  font-size: clamp(0.58rem, 0.92vw, 0.74rem);
   font-weight: 800;
-  letter-spacing: 0.16em;
-  color: #ffffff;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9), 0 0 36px var(--ci-accent);
+  letter-spacing: 0.22em;
+  color: rgba(255,248,232,0.92);
+  background: rgba(0,0,0,0.42);
+  border-left: 3px solid var(--ci-accent);
+  padding: 4px 10px 4px 12px;
+  backdrop-filter: blur(6px);
+}
+.cutin-underline {
+  width: min(42vw, 420px);
+  height: 3px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, var(--ci-accent) 0%, transparent 100%);
+  box-shadow: 0 0 12px var(--ci-accent);
+  opacity: 0.95;
 }
 
-.cutin-tag {
-  font-size: clamp(0.62rem, 1vw, 0.78rem);
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  color: rgba(255, 248, 232, 0.85);
+/* ——— flash + letterbox ——— */
+.cutin-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
 }
+.cutin-letterbox {
+  position: absolute;
+  left: 0; right: 0;
+  height: clamp(10px, 1.8vh, 18px);
+  background: #030208;
+  z-index: 4;
+  box-shadow: 0 0 24px rgba(0,0,0,0.9);
+}
+.cutin-letterbox--top { top: 0; border-bottom: 1px solid color-mix(in srgb, var(--ci-accent) 60%, transparent); }
+.cutin-letterbox--bottom { bottom: 0; border-top: 1px solid color-mix(in srgb, var(--ci-accent) 60%, transparent); }
+
+/* ——— animations ——— */
+.ulti-cutin.is-anim { animation: cutin-root-in 2350ms both; }
+.ulti-cutin.is-anim.is-ex { animation-duration: 2850ms; }
+@keyframes cutin-root-in {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.ulti-cutin.is-anim .cutin-bg { animation: cutin-bg-in 2350ms both; }
+.ulti-cutin.is-anim.is-ex .cutin-bg { animation-duration: 2850ms; }
+@keyframes cutin-bg-in {
+  0% { opacity: 0; transform: scale(1.08); filter: brightness(1.3) blur(8px); }
+  14% { opacity: 1; transform: scale(1); filter: brightness(1) blur(0); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); filter: brightness(0.92) blur(2px); }
+}
+.ulti-cutin.is-anim .cutin-burst { animation: cutin-burst-spin 2350ms linear both; }
+@keyframes cutin-burst-spin {
+  0% { transform: translate(-50%,-50%) rotate(0deg) scale(0.72); opacity: 0; }
+  18% { opacity: 0.52; transform: translate(-50%,-50%) rotate(18deg) scale(1); }
+  82% { opacity: 0.52; transform: translate(-50%,-50%) rotate(42deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%,-50%) rotate(58deg) scale(1.06); }
+}
+.ulti-cutin.is-anim .cutin-hero { animation: cutin-hero-in 2350ms cubic-bezier(0.16,1,0.32,1) both; }
+.ulti-cutin.is-anim.is-ex .cutin-hero { animation-duration: 2850ms; }
+@keyframes cutin-hero-in {
+  0% { opacity: 0; transform: translateX(38px) scale(1.08); filter: brightness(1.6) blur(10px); }
+  10% { opacity: 1; transform: translateX(0) scale(1.02); filter: brightness(1.15) blur(0); }
+  16% { transform: translateX(-4px) scale(0.998); }
+  20% { transform: translateX(0) scale(1); filter: brightness(1) blur(0); }
+  82% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-18px) scale(0.98); filter: brightness(0.92) blur(2px); }
+}
+.ulti-cutin.is-anim .cutin-portrait-wrap img { animation: cutin-zoom-e7 2350ms var(--ease-luxury) both; }
+.ulti-cutin.is-anim.is-ex .cutin-portrait-wrap img { animation-duration: 2850ms; }
+@keyframes cutin-zoom-e7 {
+  0% { transform: scale(1.14) translateY(10px); }
+  22% { transform: scale(1) translateY(0); }
+  82% { transform: scale(1) translateY(0); }
+  100% { transform: scale(1.03) translateY(-4px); }
+}
+.ulti-cutin.is-anim .cutin-content { animation: cutin-text-e7 2350ms var(--ease-luxury) both; }
+.ulti-cutin.is-anim.is-ex .cutin-content { animation-duration: 2850ms; }
+@keyframes cutin-text-e7 {
+  0% { opacity: 0; transform: translateY(18px) skewX(4deg); }
+  18% { opacity: 1; transform: translateY(0) skewX(0); }
+  26% { transform: translateY(0) skewX(-1deg); }
+  30% { transform: translateY(0) skewX(0); }
+  82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.ulti-cutin.is-anim .cutin-flash { animation: cutin-flash-e7 420ms cubic-bezier(0.16,1,0.3,1) both; }
+@keyframes cutin-flash-e7 {
+  0% { opacity: 0; }
+  9% { opacity: 0.96; }
+  22% { opacity: 0.45; }
+  100% { opacity: 0; }
+}
+.ulti-cutin.is-anim .cutin-letterbox--top { animation: cutin-lb-top 2350ms both; }
+.ulti-cutin.is-anim .cutin-letterbox--bottom { animation: cutin-lb-bottom 2350ms both; }
+@keyframes cutin-lb-top { 0% { transform: translateY(-100%); } 10% { transform: translateY(0); } 82% { transform: translateY(0); } 100% { transform: translateY(-100%); } }
+@keyframes cutin-lb-bottom { 0% { transform: translateY(100%); } 10% { transform: translateY(0); } 82% { transform: translateY(0); } 100% { transform: translateY(100%); } }
+
+/* EX extra */
+.ulti-cutin.is-ex .cutin-vignette { box-shadow: inset 0 0 0 2px rgba(255,216,107,0.9), inset 0 1px 0 #fff, 0 0 90px rgba(255,216,107,0.35); }
+.ulti-cutin.is-ex .cutin-tag { background: linear-gradient(90deg, rgba(255,216,107,0.22), rgba(0,0,0,0.45)); border-left-color: #ffd86b; }
 
 /* Boss Story Dialogue */
 .battle-dialogue {

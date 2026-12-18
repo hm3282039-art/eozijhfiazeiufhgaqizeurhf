@@ -294,20 +294,29 @@ export class BattleScreen implements ScreenController {
         </div>
       </div>
 
-      <!-- Full-Width Epic Seven-style Ulti Cut-In Strip -->
+      <!-- Epic Seven Authentic Ulti Cut-In — full-screen illustrated -->
       <div class="ulti-cutin is-hidden" data-role="cutin" aria-hidden="true">
-        <div class="cutin-band">
+        <div class="cutin-bg" aria-hidden="true">
+          <div class="cutin-burst" data-role="cutin-burst"></div>
           <div class="cutin-speedlines"></div>
+          <div class="cutin-vignette"></div>
           <div class="cutin-orbit" data-role="cutin-orbit"></div>
+        </div>
+        <div class="cutin-hero">
+          <div class="cutin-hero-glow"></div>
           <div class="cutin-portrait-wrap">
             <img data-role="cutin-img" alt="" />
           </div>
-          <div class="cutin-text">
-            <span class="cutin-kicker" data-role="cutin-kicker"></span>
-            <span class="cutin-title" data-role="cutin-title"></span>
-            <span class="cutin-tag" data-role="cutin-tag"></span>
-          </div>
         </div>
+        <div class="cutin-content">
+          <span class="cutin-kicker" data-role="cutin-kicker"></span>
+          <h2 class="cutin-title" data-role="cutin-title"></h2>
+          <span class="cutin-tag" data-role="cutin-tag"></span>
+          <span class="cutin-underline" aria-hidden="true"></span>
+        </div>
+        <div class="cutin-flash" aria-hidden="true"></div>
+        <div class="cutin-letterbox cutin-letterbox--top" aria-hidden="true"></div>
+        <div class="cutin-letterbox cutin-letterbox--bottom" aria-hidden="true"></div>
       </div>
 
       <!-- Compact Boss Story Dialogue Overlay -->
