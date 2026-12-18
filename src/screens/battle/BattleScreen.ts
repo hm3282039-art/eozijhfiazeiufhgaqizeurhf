@@ -812,7 +812,8 @@ export class BattleScreen implements ScreenController {
       });
     }
 
-    // Epic Seven Ulti Cut-In overlay (#007 supports EX golden/prismatic variant)
+    // Epic Seven Ulti Cut-In overlay + fluid anime CINEMA mode
+    el.classList.toggle('is-cinema', !!snap.cutIn);
     const cutinEl = el.querySelector<HTMLElement>('[data-role="cutin"]')!;
     if (snap.cutIn) {
       cutinEl.classList.remove('is-hidden');

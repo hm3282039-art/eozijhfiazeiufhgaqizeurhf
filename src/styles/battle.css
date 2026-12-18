@@ -9,6 +9,72 @@
   height: 100%;
   display: block;
   z-index: 0;
+  transition:
+    filter 420ms cubic-bezier(0.22, 1, 0.32, 1),
+    transform 560ms cubic-bezier(0.22, 1, 0.32, 1),
+    opacity 360ms ease;
+  transform-origin: 50% 48%;
+  will-change: filter, transform;
+}
+
+/* ——— Epic Seven anime CINEMA mode (fluid ulti transition) ——— */
+.battle-screen.is-cinema .battle-canvas {
+  filter: blur(7px) brightness(0.52) saturate(0.62) contrast(1.08);
+  transform: scale(1.045) translateY(6px);
+  opacity: 0.96;
+}
+.battle-screen.is-cinema .battle-topbar,
+.battle-screen.is-cinema .battle-boss-hud,
+.battle-screen.is-cinema .battle-dock,
+.battle-screen.is-cinema .battle-hint,
+.battle-screen.is-cinema .battle-combo,
+.battle-screen.is-cinema .battle-focus-pill {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition:
+    opacity 300ms ease,
+    transform 420ms cubic-bezier(0.22, 1, 0.32, 1);
+}
+.battle-screen .battle-topbar,
+.battle-screen .battle-boss-hud,
+.battle-screen .battle-dock,
+.battle-screen .battle-hint,
+.battle-screen .battle-combo,
+.battle-screen .battle-focus-pill {
+  transition:
+    opacity 460ms cubic-bezier(0.22, 1, 0.32, 1) 80ms,
+    transform 520ms cubic-bezier(0.22, 1, 0.32, 1) 80ms;
+  will-change: opacity, transform;
+}
+
+/* global anime vignette during cinema */
+.battle-screen::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 78% 62% at 50% 50%, transparent 42%, rgba(0,0,0,0.55) 88%),
+    linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 14%, transparent 86%, rgba(0,0,0,0.58) 100%);
+  transition: opacity 380ms ease;
+}
+.battle-screen.is-cinema::after {
+  opacity: 1;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.32, 1);
+}
+
+/* subtle chromatic drift on canvas during cinema — anime impact */
+.battle-screen.is-cinema .battle-canvas {
+  animation: cinema-chroma 2.4s linear both;
+}
+@keyframes cinema-chroma {
+  0% { filter: blur(7px) brightness(0.52) saturate(0.62) contrast(1.08); }
+  8% { filter: blur(6px) brightness(0.62) saturate(0.9) contrast(1.12) drop-shadow(2px 0 0 rgba(255,60,90,0.35)) drop-shadow(-2px 0 0 rgba(60,160,255,0.35)); }
+  14% { filter: blur(7px) brightness(0.52) saturate(0.62) contrast(1.08); }
+  100% { filter: blur(7px) brightness(0.52) saturate(0.62) contrast(1.08); }
 }
 
 .battle-topbar {
